@@ -68,8 +68,9 @@ Do these in order. Tick each one off here when done.
    - **What stays:** real people who joined a test church to try it just leave it; their accounts stay.
    - Then delete the test passwords section from `TEST-ACCOUNT.md`.
 6. [ ] **Let search engines in (only when you announce the launch):** remove `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` from Vercel's settings, then redeploy (Deployments → the newest → **Redeploy**).
-7. [ ] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches.
-8. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone.
+7. [ ] **Run the live lock check** (read-only, changes nothing): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-lock-check.mjs`. It must end with "LIVE LOCK CHECK: OK". (Run it after removing the test data too; with no test churches left it can only check the set-up, not the forgetful queries.)
+8. [ ] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches.
+9. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone.
 
 ## How to update the site after a future stage
 

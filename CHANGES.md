@@ -990,6 +990,18 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
 - **7–8. DEPLOY.md:** how to make and restore a named Neon backup (`before-real-members` not made yet: JT makes it), and the "Before inviting real members" checklist. Test data not removed.
 - **Checked:** type check and build pass; **two-church test 316 passed, 0 failed** (27 new checks, including "forgetful" queries, photo privacy, password reset, limits and account deletion). Pictures in `../after-ready-for-members/`.
 
+### 22. The database lock checked online, and new test passwords (2 Dec 2026)
+- **A problem found and fixed:** online, the lock was refusing too much rather than too little. Neon runs Postgres 18, where the account that creates the limited `porch_app` account may manage it but not *switch into* it. So from the "Ready for real members" upload (about 06:40 UTC) until the fix went live (about 08:40 UTC), **signed-in screens on porchbook.app failed** with "permission denied to set role". No private data was shown to anyone: the database refused. The app now grants itself the switch when it starts (`porch-foundation.ts`). The two-church test couldn't catch this, because the local database runs as an all-powerful account.
+- **Which account the live app uses:** `neondb_owner`, which owns the tables and may skip row security altogether. So "forcing" row security wouldn't help with that account. The lock instead switches to the separate, limited account `porch_app` for every question asked for a person. `porch_app` isn't a table owner, can't skip row security and can't log in, so the lock always applies to it.
+- **Proved on the live database** with the new read-only `scripts/online-lock-check.mjs` (everything runs in a read-only transaction that's undone; nothing changed). All 46 private church tables have the lock on. Queries that "forget" the church check return **none** of the other church's rows, while still showing the person's own church:
+  - asked as Ben (Alpha), none of Bravo's 5 rows come back;
+  - asked as Cora (Bravo), none of Alpha's 19;
+  - asked as Pastor Bravo, none of Alpha's 19.
+- **The platform owner and private messages:** every path in the app that reads a private message first checks that the reader is one of the two people in that chat. None of the platform owner's tools read messages, and the test helper is switched off online. **Honest limit:** anyone holding the database's master key (NEON-URL.txt, the Neon console) can read everything, including messages, as with any database. Also, the database lock separates *churches*; who may read which chat *inside* a church is checked by the app's code, not yet by the database.
+- **New random passwords** for all 18 test accounts: the 8 online test people and the 10 on JT's computer. They're saved only in `TEST-ACCOUNT.md` (outside the code), and each account was signed out everywhere. All 18 were checked against the database without being shown.
+- **Space:** the live database uses **15.2 MB**. It had no photos stored in it (the online test data has none), so moving photos to Blob didn't change its size.
+- **Checked:** the type check passes; **two-church test 316 passed, 0 failed**; the live lock check passes; the new version's logs show no more "permission denied".
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
