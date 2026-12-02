@@ -406,7 +406,9 @@ export const loadReadDoc = createServerFn({ method: "POST" })
       const pdf = stored[0]?.pdf;
       if (pdf) {
         const { bookFromPdf } = await import("@/lib/porch/pdf-book.server");
-        const result = await bookFromPdf(Buffer.from(pdf, "base64"), "book");
+        const { readStored } = await import("@/lib/porch/stored-file.server");
+        const file = await readStored(pdf, "application/pdf");
+        const result = await bookFromPdf(Buffer.from(file?.bytes ?? new Uint8Array()), "book");
         if ("error" in result) scan = result.error;
         else {
           await sql`update read_docs set body = ${result.body} where key = ${data.key} and porch_id = ${porch}`;
@@ -535,9 +537,12 @@ export const addReadPdf = createServerFn({ method: "POST" })
     const count = await sql.query<{ n: string }>("select count(*)::text as n from read_docs where porch_id = $1", [porch]);
     if (Number(count[0]?.n ?? 0) >= 12) return { ok: false as const, error: "The shelf is full." };
     const key = `book${Date.now().toString(36)}`;
+    // "Ready for real members": the PDF itself goes to Blob storage; the shelf keeps a reference.
+    const { storeFile } = await import("@/lib/porch/stored-file.server");
+    const pdf = await storeFile(`read/p${porch}`, new Uint8Array(Buffer.from(data.file, "base64")), "application/pdf");
     await sql`
       insert into read_docs (porch_id, key, title, body, link, sort, pdf)
-      values (${porch}, ${key}, ${data.title}, '', '', 10, ${data.file})
+      values (${porch}, ${key}, ${data.title}, '', '', 10, ${pdf})
     `;
     return { ok: true as const, key };
   });

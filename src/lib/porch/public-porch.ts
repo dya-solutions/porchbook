@@ -50,6 +50,13 @@ export function ensurePublic(sql: Sql) {
     )`);
     // A private church post can point to a public post it shares (as a link, nothing more).
     await sql.query("alter table posts add column if not exists shared_public_post_id integer references public_posts (id) on delete set null");
+    // How many follow a porch: those who chose to, plus its members. Only the number leaves this
+    // helper (it runs as the owner, so the database lock doesn't hide other churches' members).
+    await sql.query(`create or replace function porch_follower_count(pid integer) returns integer language sql stable security definer set search_path = public as $$
+      select ((select count(*) from porch_follows f where f.porch_id = pid)
+            + (select count(*) from porch_members m where m.porch_id = pid
+                 and not exists (select 1 from porch_follows f2 where f2.porch_id = pid and f2.user_id = m.user_id)))::int
+    $$`);
     // Branches name their main church (Stage 5a adds this too; it may not be there yet on a new database).
     await sql.query("alter table porches add column if not exists main_porch_id integer references porches (id)");
     // The porches a person follows: the ones they chose, plus their own church and its main church,
@@ -248,9 +255,7 @@ export type PorchCard = {
 
 const CARD_SELECT = `
   select c.id, c.name, c.kind, c.ministry_type, c.ministry_other, c.country, c.town, c.description, s.accent, c.verified,
-         (select count(*)::int from porch_follows f where f.porch_id = c.id)
-           + (select count(*)::int from porch_members m where m.porch_id = c.id
-                and not exists (select 1 from porch_follows f2 where f2.porch_id = c.id and f2.user_id = m.user_id)) as followers,
+         porch_follower_count(c.id) as followers,
          follows_porch($1, c.id) as following,
          (c.id = church_of($1) or c.id = (select main_porch_id from porches where id = church_of($1))) as own_church,
          exists (select 1 from porch_admins a where a.user_id = $1 and a.porch_id = c.id and (c.kind = 'ministry' or in_porch($1, c.id))) as admin_here,

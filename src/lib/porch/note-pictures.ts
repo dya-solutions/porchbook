@@ -45,6 +45,9 @@ export const addNotePicture = createServerFn({ method: "POST" })
     const count = await sql.query<{ n: string | number }>("select count(*) as n from note_pictures where user_id = $1 and created_at > now() - interval '1 day'", [context.userId]);
     if (Number(count[0]?.n ?? 0) >= 60) return { ok: false as const, error: "That's a lot of pictures today. Try again tomorrow." };
     const id = newId();
-    await sql.query("insert into note_pictures (id, user_id, picture) values ($1, $2, $3)", [id, context.userId, data.picture]);
+    // "Ready for real members": the picture itself goes to Blob storage; the note keeps a reference.
+    const { storeDataUrl } = await import("@/lib/porch/stored-file.server");
+    const picture = await storeDataUrl("notes", data.picture);
+    await sql.query("insert into note_pictures (id, user_id, picture) values ($1, $2, $3)", [id, context.userId, picture]);
     return { ok: true as const, id };
   });

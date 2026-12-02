@@ -15,6 +15,7 @@ import {
 } from "@/lib/porch/membership";
 import { DetailsFields, reloadAccount } from "@/components/porch/account-screens";
 import { formatWhen } from "@/lib/porch/model";
+import { deleteAccountCheck, deleteMyAccount } from "@/lib/porch/account-delete";
 
 /* ---------- Church admins: People waiting to join ---------- */
 export function WaitingList() {
@@ -170,7 +171,79 @@ export function MyDetailsPage() {
         </form>
       </section>
       {member && churchName ? <LeaveChurch churchName={churchName} /> : null}
+      <DeleteAccount />
     </div>
+  );
+}
+
+/* ---------- Ready for real members: Delete my account, with a clear "are you sure" ---------- */
+function DeleteAccount() {
+  const [asking, setAsking] = useState(false);
+  const [blocked, setBlocked] = useState("");
+  const [password, setPassword] = useState("");
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function open() {
+    setError("");
+    const check = await deleteAccountCheck().catch(() => null);
+    setBlocked(check && !check.ok ? check.reason : "");
+    setAsking(true);
+  }
+  async function remove(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const result = await deleteMyAccount({ data: { password, confirm: sure } }).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setError(result?.error ?? "That didn't go through. Try again.");
+      return;
+    }
+    window.location.replace("/login");
+  }
+  return (
+    <section id="delete-account">
+      <p className="ofc-sec">Delete my account</p>
+      <div className="pb-card ofc-form">
+        {!asking ? (
+          <>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>Delete your Porchbook account and the personal details we keep about you.</p>
+            <button type="button" className="pb-btn2" onClick={() => void open()}>Delete my account</button>
+          </>
+        ) : blocked ? (
+          <>
+            <p style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>Not yet</p>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>{blocked}</p>
+            <button type="button" className="pb-btn2" onClick={() => setAsking(false)}>OK</button>
+          </>
+        ) : (
+          <form onSubmit={remove} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>Delete your account for good?</p>
+            <ul style={{ margin: 0, paddingLeft: 20, fontSize: 15, lineHeight: 1.5, display: "flex", flexDirection: "column", gap: 4 }}>
+              <li><strong>Deleted:</strong> your email, username, profile picture, the details you gave your church (full name, phone and city), your Serve form, your follows and reactions, and any admin role.</li>
+              <li><strong>Stays:</strong> what you posted, commented or sent in your church's porch, now shown as "A former member".</li>
+              <li><strong>This can't be undone.</strong> You'll be signed out on every phone. You can make a new account with the same email later, starting fresh.</li>
+            </ul>
+            <label className="ofc-lbl">
+              Your password
+              <input className="ofc-input" type="password" value={password} autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} />
+            </label>
+            <label className="pb-row" style={{ cursor: "pointer", gap: 10 }}>
+              <input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} style={{ width: 22, height: 22 }} />
+              <span style={{ fontSize: 15 }}>Yes, I'm sure. Delete my account.</span>
+            </label>
+            {error ? <p className="text-danger" style={{ margin: 0, fontSize: 14 }}>{error}</p> : null}
+            <div className="ofc-admin">
+              <button type="submit" className="pb-btn" style={{ background: "var(--pb-danger, #b3261e)", borderColor: "transparent" }} disabled={busy || !sure || !password}>
+                {busy ? "Deleting…" : "Delete my account"}
+              </button>
+              <button type="button" className="pb-btn2" disabled={busy} onClick={() => setAsking(false)}>Keep my account</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -12,9 +12,9 @@ export const Route = createFileRoute("/api/face/$userId")({
         const rows = await sql.query<{ mime: string; data: string }>("select mime, data from profile_faces where user_id = $1", [params.userId]);
         const row = rows[0];
         if (!row) return new Response("No photo", { status: 404 });
-        return new Response(Buffer.from(row.data, "base64"), {
-          headers: { "content-type": row.mime || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" },
-        });
+        // From Blob storage (or the database, for a picture not yet moved).
+        const { storedResponse } = await import("@/lib/porch/stored-file.server");
+        return storedResponse(row.data, row.mime || "image/jpeg", "public, max-age=31536000, immutable");
       },
     },
   },

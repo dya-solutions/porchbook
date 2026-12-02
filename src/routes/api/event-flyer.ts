@@ -20,11 +20,10 @@ export const Route = createFileRoute("/api/event-flyer")({
           [id, v],
         );
         const flyer = rows[0]?.flyer ?? "";
-        const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(flyer);
-        if (!match) return new Response("Missing.", { status: 404 });
-        return new Response(new Uint8Array(Buffer.from(match[2], "base64")), {
-          headers: { "content-type": match[1], "cache-control": "private, max-age=31536000, immutable" },
-        });
+        if (!flyer) return new Response("Missing.", { status: 404 });
+        // From Blob storage (or the database, for a flyer not yet moved).
+        const { storedResponse } = await import("@/lib/porch/stored-file.server");
+        return storedResponse(flyer, "image/jpeg");
       },
     },
   },

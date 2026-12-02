@@ -55,7 +55,10 @@ function checkDetails(details: MemberDetails): string {
 
 let ready: Promise<void> | null = null;
 function ensure(sql: Sql) {
+  // Set-up runs as the database owner (it tidies across churches); the lock applies to the rest.
   ready ??= (async () => {
+    const { asOwner } = await import("@/lib/db");
+    await asOwner(async () => {
     await sql.query(`create table if not exists email_codes (
       user_id text primary key,
       code_hash text not null,
@@ -88,6 +91,10 @@ function ensure(sql: Sql) {
     )`);
     await sql.query("create index if not exists join_requests_porch_idx on join_requests (porch_id, status)");
     await sql.query("create unique index if not exists join_requests_one_waiting on join_requests (user_id) where status = 'waiting'");
+    // The database lock (row-level security) for the two tables made here.
+    const { lockTable } = await import("@/lib/porch/porch-foundation");
+    await lockTable(sql, "join_requests");
+    await lockTable(sql, "member_details");
     // N2: a join request asks for the city (nation and address are no longer asked).
     await sql.query("alter table join_requests add column if not exists city text not null default ''");
     // N2, once (decision 35): the nation and address people already gave are deleted. The phone
@@ -104,6 +111,7 @@ function ensure(sql: Sql) {
          from member_details d
         where d.user_id = m.user_id and d.porch_id = m.porch_id and m.phone = '' and d.phone <> '' and exists (select 1 from done)`,
     );
+    });
   })().catch((error) => {
     ready = null;
     throw error;
@@ -219,6 +227,11 @@ export const sendEmailCode = createServerFn({ method: "POST" })
     if (sentToday >= 6) return { ok: false as const, error: "Too many codes today. Try again tomorrow." };
     const { email, name } = await accountEmail(sql, context.userId);
     if (!email) return { ok: false as const, error: "This account has no email address." };
+    // "Ready for real members": a limit per email address and per device, each hour.
+    const { allowAttempt, currentDevice } = await import("@/lib/porch/abuse-limits.server");
+    if (!(await allowAttempt("codes", email, await currentDevice()))) {
+      return { ok: false as const, error: "Too many codes were asked for. Try again in an hour." };
+    }
     const bytes = new Uint32Array(1);
     crypto.getRandomValues(bytes);
     const code = String(bytes[0] % 1_000_000).padStart(6, "0");
@@ -578,16 +591,17 @@ export const leaveChurch = createServerFn({ method: "POST" })
       };
     }
     const porchId = church.porch_id;
-    await sql.query("delete from porch_members where user_id = $1 and porch_id = $2", [context.userId, porchId]);
-    await sql.query("delete from porch_admins where user_id = $1 and porch_id = $2", [context.userId, porchId]);
-    await sql.query("update profiles set porch_id = null where user_id = $1 and porch_id = $2", [context.userId, porchId]);
-    // Their Serve form and any office they head belong to the church: those go too.
+    // Their Serve form and any office they head belong to the church: those go first, while they
+    // are still a member (the database lock only lets a person reach their own church's rows).
     for (const statement of [
       "delete from serve_forms where user_id = $1 and porch_id = $2",
       "update offices set head_user_id = null where head_user_id = $1 and porch_id = $2",
     ]) {
       await sql.query(statement, [context.userId, porchId]).catch(() => undefined);
     }
+    await sql.query("delete from porch_admins where user_id = $1 and porch_id = $2", [context.userId, porchId]);
+    await sql.query("delete from porch_members where user_id = $1 and porch_id = $2", [context.userId, porchId]);
+    await sql.query("update profiles set porch_id = null where user_id = $1 and porch_id = $2", [context.userId, porchId]);
     return { ok: true as const, name: church.name ?? "" };
   });
 

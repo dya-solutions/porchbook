@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { decidePorch, myPorches, waitingPorches } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
+import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
 const statusName = (status: string) =>
   status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused";
 
@@ -102,9 +103,72 @@ export function PorchApprovals() {
           ))}
         </div>
       ) : null}
+      {porches ? <FileStorage /> : null}
       <Link to="/" search={{ room: "all" } as never} className="pb-link" style={{ alignSelf: "flex-start" }}>
         ← Back
       </Link>
+    </div>
+  );
+}
+
+/** Platform owner: where photos and uploads are kept, and a button to move the old ones to Blob. */
+function FileStorage() {
+  const [status, setStatus] = useState<Extract<Awaited<ReturnType<typeof fileStorageStatus>>, { ok: true }> | null>(null);
+  const [note, setNote] = useState("");
+  const [moving, setMoving] = useState(false);
+  const load = () =>
+    fileStorageStatus()
+      .then((result) => (result.ok ? setStatus(result) : undefined))
+      .catch(() => undefined);
+  useEffect(() => {
+    void load();
+  }, []);
+  if (!status) return null;
+  const left = status.places.reduce((n, p) => n + p.inDatabase, 0);
+  const inBlob = status.places.reduce((n, p) => n + p.inBlob, 0);
+
+  async function moveAll() {
+    setMoving(true);
+    setNote("Moving…");
+    let total = 0;
+    for (let round = 0; round < 400; round += 1) {
+      const result = await moveFilesToBlob().catch(() => null);
+      if (!result?.ok) {
+        setNote(result?.error ?? "That stopped part-way. Press the button again to carry on.");
+        break;
+      }
+      total += result.moved;
+      setNote(`Moved ${total}. ${result.left} left…`);
+      if (result.left === 0 || result.moved === 0) {
+        setNote(result.left === 0 ? `Done: moved ${total}. Everything is in Blob storage now.` : `Moved ${total}. ${result.left} couldn't be moved.`);
+        break;
+      }
+    }
+    setMoving(false);
+    void load();
+  }
+
+  return (
+    <div className="pb-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 6 }}>
+      <p style={{ margin: 0, fontWeight: 700 }}>Photos and uploads</p>
+      <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>
+        {status.connected
+          ? `${inBlob} in Blob storage · ${left} still in the database.`
+          : `Blob storage isn't connected here, so files stay in the database (${left}).`}
+      </p>
+      {status.places
+        .filter((p) => p.inDatabase || p.inBlob)
+        .map((p) => (
+          <p key={p.name} className="pb-quiet" style={{ margin: 0, fontSize: 13 }}>
+            {p.name}: {p.inBlob} in Blob · {p.inDatabase} in the database
+          </p>
+        ))}
+      {note ? <p role="status" style={{ margin: 0, fontSize: 14 }}>{note}</p> : null}
+      {status.connected && left > 0 ? (
+        <button type="button" className="pb-btn" style={{ alignSelf: "flex-start" }} disabled={moving} onClick={() => void moveAll()}>
+          {moving ? "Moving…" : `Move ${left} to Blob storage`}
+        </button>
+      ) : null}
     </div>
   );
 }

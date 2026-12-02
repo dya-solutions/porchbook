@@ -30,6 +30,7 @@
  * a verified id via `@/lib/auth/middleware`.
  */
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
@@ -211,6 +212,19 @@ export const auth = betterAuth({
   // window and reduces auth flicker. See the `auth` skill for the full
   // flicker-prevention guidance (gate on `isPending`; SSR the session).
   session: { cookieCache: { enabled: true, maxAge: 300 } },
+
+  // "Ready for real members": a limit on new accounts per device and per email address, each hour
+  // (see src/lib/porch/abuse-limits.server.ts), so nobody can use up the day's emails.
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+      const { allowAttempt, deviceOf } = await import("@/lib/porch/abuse-limits.server");
+      if (!(await allowAttempt("signups", email, deviceOf(ctx.request?.headers ?? ctx.headers)))) {
+        throw new APIError("TOO_MANY_REQUESTS", { message: "Too many new accounts from here. Try again in an hour." });
+      }
+    }),
+  },
 
   // Local email/password — toggled only via `./email-password` (not a plugin).
   ...(emailAndPasswordEnabled ? { emailAndPassword: { enabled: true } } : {}),

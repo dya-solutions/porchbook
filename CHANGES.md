@@ -980,6 +980,16 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
   Also the phone scroll check, in `../after-scroll-fix/after-5d/`.
 - **Test data on this computer:** the local "scan check" account scan308484 was let into Phaneroo and made a Moderator, for the pictures.
 
+### 21. Ready for real members (2 Dec 2026)
+- **1. Database lock:** the app now tells the database *who is asking* and uses a limited database user (`porch_app`). Postgres "row-level security" then shows only rows from the asker's own church on every private table, even if a line of code forgets the church check. Set-up work and deliberate cross-church jobs (platform owner tools, deleting an account) run as the database owner. Public porch, profiles and porch settings are not locked (public or not private).
+- **2. Photos and uploads in Blob storage** (private store, Frankfurt, `BLOB_STORE_ID`): post photos, profile pictures, office PDFs, Read PDFs, event flyers and note pictures. Files are handed only to people allowed to see them. Existing files: platform owner → Porches waiting for approval → **Photos and uploads** → Move to Blob storage. The "previously" video now uploads straight to the private store. Porch decorations, sounds and radio files stay in the database for now.
+- **3. Forgot password:** under Log in; a 6-digit code by email (Brevo), 15 minutes, once only, signs you out everywhere; same answer whether or not the email has an account.
+- **4. Delete my account:** My details → Delete my account, with "are you sure", password and a tick. Removes email, username, picture, church details, Serve form, follows, reactions, roles and the sign-in; posts stay as "A former member". The only Lead admin must hand over Lead first; the platform owner can't delete here.
+- **5. Limits per hour:** 4 codes per email, 10 codes per device, 5 new accounts per device.
+- **6. Privacy page** rewritten; yellow "[JT, please check: …]" marks for JT.
+- **7–8. DEPLOY.md:** how to make and restore a named Neon backup (`before-real-members` not made yet: JT makes it), and the "Before inviting real members" checklist. Test data not removed.
+- **Checked:** type check and build pass; **two-church test 316 passed, 0 failed** (27 new checks, including "forgetful" queries, photo privacy, password reset, limits and account deletion). Pictures in `../after-ready-for-members/`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

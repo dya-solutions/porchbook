@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { newCode } from "@/lib/porch/porch-join";
-import { dbSource, getSql } from "@/lib/db";
+import { asOwner, dbSource, getSql, runAsUser } from "@/lib/db";
 
 /**
  * Helper for the two-church test (scripts/two-church-test.mjs) ONLY.
@@ -30,9 +30,42 @@ export const Route = createFileRoute("/api/porch-test")({
       POST: async ({ request }) => {
         if (!enabled()) return new Response("Not found", { status: 404 });
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        // The test helper sets up people and churches across churches on purpose: as the owner.
+        // Its "forgetful" action is the exception: it asks AS a person, with no church check.
+        if (body.action === "forgetful") {
+          const userId = await asOwner(() => userIdOf(body.email));
+          const sql = await getSql();
+          const rows = await runAsUser(userId, async () => {
+            const out: Record<string, unknown[]> = {};
+            // Queries that "forget" to say which church: the database lock must still hide other churches' rows.
+            for (const [name, text] of [
+              ["posts", "select body from posts"],
+              ["members", "select user_id, full_name, phone, city from porch_members"],
+              ["messages", "select body from messages"],
+              ["officeNotes", "select body from office_messages"],
+              ["serveForms", "select last_name, phone from serve_forms"],
+              ["joinRequests", "select full_name, phone from join_requests"],
+            ] as const) {
+              out[name] = await sql.query(text).catch((error) => [`error: ${error instanceof Error ? error.message : String(error)}`]);
+            }
+            return out;
+          });
+          return json({ ok: true, rows });
+        }
+        return asOwner(async () => {
         const sql = await getSql();
         try {
           switch (body.action) {
+            case "photoValue": {
+              // How a post's photo is kept: "blob:…" (Blob storage) or the old base64 in the database.
+              const rows = await sql.query<{ photo: string }>("select photo from posts where body = $1 order by id desc limit 1", [String(body.body ?? "")]);
+              return json({ ok: true, start: String(rows[0]?.photo ?? "").slice(0, 40) });
+            }
+            case "oldStylePhoto": {
+              // Put a photo back the old way (base64 in the database), to test moving existing files.
+              await sql.query("update posts set photo = $1 where body = $2", [String(body.photo ?? ""), String(body.body ?? "")]);
+              return json({ ok: true });
+            }
             case "porch": {
               const rows = await sql.query("select id, name, kind, status, verified from porches where id = $1", [Number(body.porchId)]);
               return json({ ok: true, porch: rows[0] ?? null });
@@ -105,6 +138,7 @@ export const Route = createFileRoute("/api/porch-test")({
         } catch (error) {
           return json({ ok: false, error: error instanceof Error ? error.message : String(error) }, 500);
         }
+        });
       },
     },
   },

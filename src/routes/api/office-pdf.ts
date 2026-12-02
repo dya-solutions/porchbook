@@ -27,13 +27,9 @@ export const Route = createFileRoute("/api/office-pdf")({
         const row = rows[0];
         const pdf = view === "hoo" ? row?.pdf || row?.hoo_pdf : row?.pdf;
         if (!pdf) return new Response("That PDF is not here yet.", { status: 404 });
-        return new Response(Buffer.from(pdf, "base64"), {
-          headers: {
-            "content-type": "application/pdf",
-            "content-disposition": "inline",
-            "cache-control": "private, no-store",
-          },
-        });
+        // From Blob storage (or the database, for a PDF not yet moved), after the checks above.
+        const { storedResponse } = await import("@/lib/porch/stored-file.server");
+        return storedResponse(pdf, "application/pdf", "private, no-store");
       },
     },
   },

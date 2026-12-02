@@ -35,6 +35,7 @@ import { isDoNotDisturb, startPresence } from "@/lib/porch/presence-store";
 import { CallCard, useGlassCalls } from "@/components/porch/call-card";
 import { CreditWarningStrip } from "@/components/porch/credit-warning";
 import { WelcomePhone } from "@/components/porch/welcome-phone";
+import { ForgotPassword } from "@/components/porch/forgot-password";
 import { updateIfReady, watchForUpdates } from "@/lib/porch/app-update";
 import { isLite } from "@/lib/porch/lite";
 import { radioPlaying, refreshStation, tuneIn, useFm } from "@/lib/porch/fm-player";
@@ -124,6 +125,8 @@ export function AuthCard({ startMode = "join", note }: { startMode?: "join" | "e
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [done, setDone] = useState("");
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -176,9 +179,27 @@ export function AuthCard({ startMode = "join", note }: { startMode?: "join" | "e
     }
   }
 
+  if (forgot) {
+    return (
+      <div className="rounded-3xl glass-edge bg-card p-5 shadow-sm sm:p-6">
+        <ForgotPassword
+          startEmail={email}
+          onDone={(message, typed) => {
+            setForgot(false);
+            setEmail(typed);
+            setPassword("");
+            setError("");
+            setDone(message);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-3xl glass-edge bg-card p-5 shadow-sm sm:p-6">
       <h2 className="font-display text-2xl text-ink">{mode === "join" ? "Create your account" : "Log in"}</h2>
+      {done && mode === "enter" ? <p className="mt-1 text-sm font-semibold text-pine" role="status">{done}</p> : null}
       {note}
       <p className="mt-1 text-sm text-muted">
         {GROK_PROVIDERS.length > 0
@@ -270,6 +291,11 @@ export function AuthCard({ startMode = "join", note }: { startMode?: "join" | "e
           {pending ? "One moment…" : mode === "join" ? "Create account" : "Log in"}
         </button>
       </form>
+      {mode === "enter" ? (
+        <button type="button" className="mt-3 block text-sm font-medium text-pine" onClick={() => setForgot(true)}>
+          Forgot password?
+        </button>
+      ) : null}
       <button
         type="button"
         className="mt-4 block text-sm font-medium text-pine"

@@ -96,7 +96,13 @@ export const Route = createFileRoute("/api/previously")({
           [porch],
         );
         if (rows[0]?.kind !== "file") return new Response("No uploaded video.", { status: 404 });
-        // Online, the video lives in Vercel Blob (files on disk don't survive on Vercel).
+        // Online, the video lives in the private Blob store: a short-lived signed address to play
+        // it, handed out only to members of the church that uploaded it.
+        if (rows[0].url?.startsWith("blob:")) {
+          const { signedDownload } = await import("@/lib/porch/stored-file.server");
+          const signed = await signedDownload(rows[0].url).catch(() => null);
+          return signed ? Response.redirect(signed, 302) : new Response("That video is missing.", { status: 404 });
+        }
         if (rows[0].url) return Response.redirect(rows[0].url, 302);
         try {
           const bytes = await readFile(videoPath(porch));
@@ -111,6 +117,53 @@ export const Route = createFileRoute("/api/previously")({
         }
       },
       POST: async ({ request }) => {
+        // "Ready for real members": the private Blob store connected the newer way (BLOB_STORE_ID).
+        //   1. {action:"start", name, type}: an admin gets a short-lived signed address;
+        //   2. the phone PUTs the video straight there (it never passes through here: Vercel
+        //      limits a request to 4.5 MB);
+        //   3. {action:"saved", stored}: the church's "previously" video becomes that file.
+        if (process.env.BLOB_STORE_ID && (request.headers.get("content-type") || "").includes("application/json")) {
+          const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+          const session = await auth.api.getSession({ headers: request.headers });
+          if (!session?.user) return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
+          if (!(await founder(session.user.id))) return Response.json({ ok: false, error: "Only an admin can upload this video." }, { status: 403 });
+          const sql = await getSql();
+          const porch = await myPorchId(sql, session.user.id);
+          if (!porch) return Response.json({ ok: false, error: "Join a porch first." }, { status: 403 });
+          const folder = `previously/p${porch}`;
+          if (body.action === "start") {
+            const mime = videoMime(String(body.name ?? "video.mp4"), String(body.type ?? ""));
+            if (!mime) return Response.json({ ok: false, error: "Use an mp4, mov, or webm video." }, { status: 400 });
+            const { signedUpload } = await import("@/lib/porch/stored-file.server");
+            const signed = await signedUpload(folder, mime, MAX_BYTES).catch(() => null);
+            if (!signed) return Response.json({ ok: false, error: "Video storage isn't answering. Try again soon." }, { status: 503 });
+            return Response.json({ ok: true, uploadUrl: signed.url, stored: signed.stored, mime });
+          }
+          if (body.action === "saved") {
+            const stored = typeof body.stored === "string" ? body.stored : "";
+            if (!stored.startsWith(`blob:${folder}/`)) return Response.json({ ok: false, error: "That video isn't this church's." }, { status: 400 });
+            const mime = videoMime(String(body.name ?? "video.mp4"), String(body.type ?? "")) ?? "video/mp4";
+            await sql`
+              create table if not exists previous_clip (
+                id integer primary key,
+                kind text not null,
+                youtube_id text,
+                url text,
+                mime text,
+                updated_at timestamptz not null default now()
+              )
+            `;
+            await porchTables(sql, { key: [["previous_clip", "id"]] });
+            await sql`
+              insert into previous_clip (porch_id, id, kind, youtube_id, url, mime, updated_at)
+              values (${porch}, 1, 'file', null, ${stored}, ${mime}, now())
+              on conflict (porch_id, id) do update
+                set kind = 'file', youtube_id = null, url = ${stored}, mime = ${mime}, updated_at = now()
+            `;
+            return Response.json({ ok: true });
+          }
+          return Response.json({ ok: false, error: "Unknown step." }, { status: 400 });
+        }
         // Online (a Vercel Blob store is connected): the phone sends the video straight to Blob
         // with a one-off token, then tells us its address. Big files never pass through here.
         if (process.env.BLOB_READ_WRITE_TOKEN && (request.headers.get("content-type") || "").includes("application/json")) {

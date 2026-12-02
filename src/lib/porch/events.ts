@@ -389,6 +389,11 @@ export const saveEvent = createServerFn({ method: "POST" })
     if (!data.title) return { ok: false as const, error: "Name the event." };
     if (!data.startsOn) return { ok: false as const, error: "Choose the date it starts." };
     const endsOn = data.endsOn && data.endsOn >= data.startsOn ? data.endsOn : "";
+    // "Ready for real members": the flyer itself goes to Blob storage; the event keeps a reference.
+    if (data.flyer) {
+      const { storeDataUrl } = await import("@/lib/porch/stored-file.server");
+      data.flyer = await storeDataUrl("events", data.flyer);
+    }
     if (data.id) {
       await sql.query(
         `update pb_events set title = $2, starts_on = $3, ends_on = $4, venue = $5, gates = $6, about = $7,

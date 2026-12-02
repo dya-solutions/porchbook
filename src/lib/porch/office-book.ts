@@ -231,7 +231,9 @@ export const loadOfficeFile = createServerFn({ method: "POST" })
         meta = readBookMeta(stored.book ?? "");
       } else {
         const { bookFromPdf } = await import("@/lib/porch/pdf-book.server");
-        const result = await bookFromPdf(Buffer.from(stored.pdf, "base64"));
+        const { readStored } = await import("@/lib/porch/stored-file.server");
+        const file = await readStored(stored.pdf, "application/pdf");
+        const result = await bookFromPdf(Buffer.from(file?.bytes ?? new Uint8Array()));
         const save = async (body: string) => {
           if (keepHoo) await sql`update office_pdfs set hoo_book = ${body} where office_key = ${data.key} and porch_id = ${porch} and part = ${data.part}`;
           else await sql`update office_pdfs set book = ${body} where office_key = ${data.key} and porch_id = ${porch} and part = ${data.part}`;
@@ -371,6 +373,11 @@ export const saveReportPdf = createServerFn({ method: "POST" })
     await filesReady(sql);
     const who = await place(sql, context.userId, data.key);
     if (!who.head) return { ok: false as const, error: "Only the office holder can put a PDF in this book." };
+    // "Ready for real members": the PDF itself goes to Blob storage; the office keeps a reference.
+    if (isPdf && storedPdf) {
+      const { storeFile } = await import("@/lib/porch/stored-file.server");
+      storedPdf = await storeFile(`office/p${porch}`, new Uint8Array(Buffer.from(data.file, "base64")), "application/pdf");
+    }
     const held = await sql.query<{ pdf: string; book: string | null; hoo_pdf: string | null }>(
       "select pdf, book, hoo_pdf from office_pdfs where office_key = $1 and porch_id = $3 and part = $2",
       [data.key, data.part, porch],

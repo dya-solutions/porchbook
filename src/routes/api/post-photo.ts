@@ -5,6 +5,9 @@ import { getSql } from "@/lib/db";
  * A post's photo on its own, so the feed doesn't carry every picture each time.
  * The `v` code (part of the photo's fingerprint) is only handed out inside the
  * feed, so the photo stays private; it also lets the phone keep it for good.
+ * "Ready for real members": the database lock means only members of the post's church find the
+ * post at all, and the photo itself comes from Blob storage (or the database, for older photos
+ * not yet moved).
  */
 export const Route = createFileRoute("/api/post-photo")({
   server: {
@@ -21,12 +24,8 @@ export const Route = createFileRoute("/api/post-photo")({
         );
         const row = rows[0];
         if (!row) return new Response("Missing.", { status: 404 });
-        return new Response(new Uint8Array(Buffer.from(row.photo, "base64")), {
-          headers: {
-            "content-type": row.photo_mime || "image/jpeg",
-            "cache-control": "private, max-age=31536000, immutable",
-          },
-        });
+        const { storedResponse } = await import("@/lib/porch/stored-file.server");
+        return storedResponse(row.photo, row.photo_mime || "image/jpeg");
       },
     },
   },

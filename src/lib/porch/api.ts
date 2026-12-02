@@ -579,9 +579,15 @@ export const createPost = createServerFn({ method: "POST" })
       const owner = await sql<{ user_id: string }>`select user_id from profiles where user_id = ${data.askedTo} and same_porch(user_id, ${context.userId})`;
       if (!owner.length) return { ok: false as const, error: "That person isn't on Porchbook." };
     }
+    // "Ready for real members": the photo itself goes to Blob storage; the post keeps a reference.
+    let photo = data.photo;
+    if (data.photo) {
+      const { storeFile } = await import("@/lib/porch/stored-file.server");
+      photo = await storeFile(`posts/p${church[0].porch_id}`, new Uint8Array(Buffer.from(data.photo, "base64")), data.photoMime || "image/jpeg");
+    }
     await sql`
       insert into posts (author_id, room, body, photo, photo_mime, photo_hash, asked_to)
-      values (${context.userId}, ${data.room}, ${data.body || " "}, ${data.photo}, ${data.photo ? data.photoMime : ""}, ${data.photoHash}, ${data.askedTo})
+      values (${context.userId}, ${data.room}, ${data.body || " "}, ${photo}, ${data.photo ? data.photoMime : ""}, ${data.photoHash}, ${data.askedTo})
     `;
     if (data.askedTo) {
       try {
@@ -632,17 +638,27 @@ export const deletePost = createServerFn({ method: "POST" })
   .handler(async ({ context, data: id }) => {
     if (!id) return { ok: false as const, error: "Missing post." };
     const sql = await getSql();
-    const rows = await sql<{ id: number }>`
-      delete from posts where id = ${id} and author_id = ${context.userId} returning id
+    // "Ready for real members": a removed post's photo file goes too.
+    const dropPhoto = async (photo: string | null | undefined) => {
+      if (!photo?.startsWith("blob:")) return;
+      const { deleteStored } = await import("@/lib/porch/stored-file.server");
+      await deleteStored(photo).catch(() => undefined);
+    };
+    const rows = await sql<{ id: number; photo: string | null }>`
+      delete from posts where id = ${id} and author_id = ${context.userId} returning id, photo
     `;
+    if (rows.length) await dropPhoto(rows[0].photo);
     if (!rows.length) {
       // Stage 5d: a Moderator (or Lead admin) may remove any post in their own church.
       const { canModerate } = await import("@/lib/porch/admin-levels");
       if (await canModerate(sql, context.userId)) {
-        const moderated = await sql<{ id: number }>`
-          delete from posts where id = ${id} and porch_id = my_porch(${context.userId}) returning id
+        const moderated = await sql<{ id: number; photo: string | null }>`
+          delete from posts where id = ${id} and porch_id = my_porch(${context.userId}) returning id, photo
         `;
-        if (moderated.length) return { ok: true as const };
+        if (moderated.length) {
+          await dropPhoto(moderated[0].photo);
+          return { ok: true as const };
+        }
       }
       noteAttempt(context.userId, "remove-post", "Tried to remove a post that is not theirs.");
       return { ok: false as const, error: "You can only remove your own posts." };

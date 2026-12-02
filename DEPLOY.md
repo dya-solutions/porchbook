@@ -9,7 +9,7 @@
 | Code | A **private** GitHub repository called `porchbook` | Never make it public: it contains the `bibles-private` folder. |
 | Website | A Vercel project called `porchbook`, in JT's Vercel account (team DYA) | It is separate from the Numbers Radio project. Its functions run in Frankfurt (fra1), next to the database. |
 | Database | Neon (free), added from the Vercel project's **Storage** tab | Vercel fills in `DATABASE_URL` by itself. The app creates and updates its own tables when it starts. |
-| Photos and files | Vercel Blob (free), added from the **Storage** tab | Vercel fills in `BLOB_STORE_ID` by itself. Files can't be kept on Vercel's disk, so big uploads go here. |
+| Photos and files | Vercel Blob (free, **private** store `porchbook-files`, Frankfurt), added from the **Storage** tab | Vercel fills in `BLOB_STORE_ID` by itself. Since "Ready for real members", every new photo and upload goes here, not into the database. Files are private: the app hands each one only to people allowed to see it. |
 | Emails | Brevo (free plan: 300 emails a day), sending from no-reply@porchbook.app as "Porchbook" | Online, codes are always really emailed. The "code on screen" test mode only works on JT's computer. |
 | Address | porchbook.app and www.porchbook.app → Vercel | Two records in Cloudflare (where porchbook.app's DNS is managed), both set to **DNS only** (grey cloud): `CNAME @ → 3efd5aafdb7b1ce5.vercel-dns-017.com` (or Vercel's A records) and `CNAME www → 3efd5aafdb7b1ce5.vercel-dns-017.com`. On Vercel, www redirects (308) to porchbook.app. |
 | Search engines | Told not to list the site | Controlled by the `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` settings. They stay `1` until JT says we're launching; then remove both and rebuild. |
@@ -22,7 +22,7 @@ None of these are ever in the code or in git.
 | --- | --- | --- |
 | `DATABASE_URL` | The Neon database's address | Added automatically when Neon is connected |
 | `BLOB_STORE_ID` | Which Blob store to use | Added automatically when Blob is connected. Vercel now connects Blob this way, without a separate key. |
-| `BLOB_READ_WRITE_TOKEN` | Lets a phone send a big file straight to Blob | **Not set yet.** Only the "previously" video needs it, and that screen isn't in the app today. Online it says "storage isn't connected" until this is added from the Blob store's page. |
+| `BLOB_READ_WRITE_TOKEN` | The older way of connecting Blob | **Not needed.** Since "Ready for real members", the "previously" video also works with `BLOB_STORE_ID` (the phone gets a short-lived signed address and sends the video straight to the private store). |
 | `BETTER_AUTH_SECRET` | Keeps sign-ins safe | A long random value, made on JT's computer in `ONLINE-SECRET.txt` (next to the code folder, never uploaded) |
 | `BETTER_AUTH_URL` | The site's own address (sign-in only works there) | `https://porchbook.app` |
 | `BREVO_API_KEY` | Lets the site send emails through Brevo | Brevo → your name (top right) → SMTP & API → API Keys → Generate a new API key |
@@ -53,15 +53,23 @@ The script needs the address of the database **the live site uses** (its Product
 - See what's there: `node --env-file=../NEON-URL.txt scripts/online-test-data.mjs show`
 - Add the test churches: `node --env-file=../NEON-URL.txt scripts/online-test-data.mjs add ../TEST-ACCOUNT.md`
 
-## Before launch
+## Before inviting real members (checklist)
 
-1. **Remove all test data in one go.**
-   - First count what would go (nothing is removed): `node --env-file=../NEON-URL.txt scripts/online-test-data.mjs remove`
-   - Then really remove it: `node --env-file=../NEON-URL.txt scripts/online-test-data.mjs remove --yes`
-   - **What goes:** every `@test.porchbook.app` account, both test churches, and everything posted in them.
+Do these in order. Tick each one off here when done.
+
+1. [ ] **Make a named backup** in Neon called `before-real-members` (see "Backups of the database" below). Do this first, before anything else on this list.
+2. [ ] **Move older files to Blob:** sign in as the platform owner → Your account → **Porches waiting for approval** → **Photos and uploads** → press **Move … to Blob storage**. It moves a few at a time and keeps going until it says "Done". (Only the test data's files are there today.)
+3. [ ] **Read the privacy page** (https://porchbook.app/privacy). Every yellow "[JT, please check: …]" mark is something to confirm. Tell Claude the answers; Claude updates the page and removes the marks.
+4. [ ] **Check Brevo:** log in to Brevo, check the sender `no-reply@porchbook.app` is still verified, and send yourself a "Forgot password?" code on porchbook.app to see one arrive.
+5. [ ] **Remove the test data** (the made-up churches and people), **only when real members are about to join**:
+   - First count what would go (nothing is removed): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-test-data.mjs remove`
+   - Then really remove it: `node --no-warnings --env-file=../NEON-URL.txt scripts/online-test-data.mjs remove --yes`
+   - **What goes:** every `@test.porchbook.app` account, both test churches, the test ministry, and everything posted in them.
    - **What stays:** real people who joined a test church to try it just leave it; their accounts stay.
-2. Remove `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` from Vercel's settings and rebuild, so search engines may list the site.
-3. Delete the test passwords section from `TEST-ACCOUNT.md`.
+   - Then delete the test passwords section from `TEST-ACCOUNT.md`.
+6. [ ] **Let search engines in (only when you announce the launch):** remove `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` from Vercel's settings, then redeploy (Deployments → the newest → **Redeploy**).
+7. [ ] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches.
+8. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone.
 
 ## How to update the site after a future stage
 
@@ -74,11 +82,25 @@ The database keeps its data between updates. New tables and columns are added by
 
 ## Backups of the database (Neon branches)
 
-Before a big change to the database, JT makes a free copy in Neon: Vercel → Storage → porchbook → **Open in Neon** → **Branches** → **Create branch** (from the main branch, with the current data).
+A Neon "branch" is a full, free copy of the database at one moment. It's how we make a named backup.
+
+**How to make one** (about a minute):
+1. Vercel → Storage → porchbook → **Open in Neon**.
+2. In Neon, open **Branches** → **Create branch**.
+3. **Parent branch:** the main one the live site uses (`main` or `production`). **Include:** "Current data" (the newest). **Name:** what it's before, for example `before-real-members`.
+4. Press **Create**. Nothing on the live site changes. Add it to the table below.
+
+**How to restore one** (going back to how things were when it was made):
+1. **The code first:** Vercel → **Deployments** → choose the last deployment from before the backup → **Promote** (or **Instant Rollback**). This puts back the code that matches the data.
+2. **The data:** Neon → **Branches** → choose the main branch → **Restore** → choose **From another branch** → pick the backup branch → Restore. Neon keeps the replaced data as a backup branch of its own, so this can be undone too.
+3. Open https://porchbook.app and check it works.
+- **Anything posted after the backup was made is lost** by step 2. With real members, tell them first, and only do it for a serious problem.
+- Restoring only a few rows (not the whole database) is possible too: ask Claude, who can compare the backup branch with the live one.
 
 | Branch | Made | Before |
 | --- | --- | --- |
 | `before-m1-m2` | 25 Nov 2026 | Many porches, steps M1 and M2 (Psalmist; the membership list `porch_members`) |
+| `before-real-members` | **Not made yet: JT, please make it** | Inviting the first real members (step 1 of the checklist above) |
 
 **How to go back to `before-m1-m2` if ever needed** (do both, in this order):
 1. **The code:** in Vercel, open **Deployments**, choose the last deployment *before* "M1 + M2" (commit `4094673`, "Decisions 24-34…"), and press **Promote** (or **Instant Rollback**). The site goes back to the old code straight away.
@@ -93,6 +115,9 @@ Delete old backup branches in Neon once a change has settled, as the free plan a
 ## Good to know
 
 - **The free limits:** Neon has 0.5 GB of database, Blob has 1 GB of files, and Brevo sends 300 emails a day. That's plenty for testing.
-- **Photos in posts** are still kept inside the database, as they are on JT's computer. Only big files (like the "previously" video) go to Blob.
+- **Photos and uploads** (post photos, profile pictures, office PDFs, Read shelf PDFs, event flyers, note pictures, the "previously" video) go to Blob online. On JT's computer they stay in the local database, as before.
+- **Still in the database:** the porch decorations and sounds an admin chooses (porch photo, ground, carpet, ceiling, button and message sounds, covers) and the radio's files. They're small and few; moving them can come later.
+- **The database lock:** the app asks the database as the signed-in person (the role `porch_app`), and Postgres row-level security hands back only that person's church's private rows. Set-up work and the few deliberate cross-church jobs (the platform owner's tools, deleting an account) run as the database owner.
+- **Limits on emails:** at most 4 email codes an hour to one email address, 10 an hour from one device, and 5 new accounts an hour from one device. Together with Brevo's 300 a day, nobody can use them all up from one phone.
 - **Not online yet:** calls between phones (Stage 8 sets up a free way). The test site can show the calls screen, but calls may not connect.
 - **The local copy** on JT's computer keeps working exactly as before. It does not use the online database.

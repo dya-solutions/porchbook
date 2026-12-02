@@ -43,11 +43,16 @@ export const setMyFace = createServerFn({ method: "POST" })
     await ensureFaces(sql);
     const found = await sql.query<{ user_id: string }>("select user_id from profiles where user_id = $1", [context.userId]);
     if (!found.length) return { ok: false as const, error: "Open Porchbook once more, then try again." };
+    // "Ready for real members": the picture goes to Blob storage; the database keeps a reference.
+    const { storeFile, deleteStored } = await import("@/lib/porch/stored-file.server");
+    const before = await sql.query<{ data: string }>("select data from profile_faces where user_id = $1", [context.userId]);
+    const stored = await storeFile("faces", new Uint8Array(Buffer.from(data.image, "base64")), "image/jpeg");
     await sql.query(
       `insert into profile_faces (user_id, mime, data, updated_at) values ($1, 'image/jpeg', $2, now())
        on conflict (user_id) do update set data = excluded.data, mime = excluded.mime, updated_at = now()`,
-      [context.userId, data.image],
+      [context.userId, stored],
     );
+    if (before[0]?.data && before[0].data !== stored) await deleteStored(before[0].data);
     const imageUrl = `/api/face/${encodeURIComponent(context.userId)}?v=${Date.now().toString(36)}`;
     await sql.query("update profiles set image_url = $2 where user_id = $1", [context.userId, imageUrl]);
     return { ok: true as const, imageUrl };

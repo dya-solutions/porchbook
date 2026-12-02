@@ -100,6 +100,46 @@ function toSql(run: Run): Sql {
   return sql;
 }
 
+/**
+ * Porchbook, "Ready for real members" (item 1): the database lock.
+ *
+ * Every ordinary query runs as the limited role `porch_app`, inside a tiny transaction that also
+ * tells the database WHO is asking (`app.user_id`, the signed-in person). Row-level security
+ * policies on every church-private table (porch-foundation.ts: porch_lock) then return only that
+ * person's church's rows, even if a line of code forgets to check. Set-up statements (create,
+ * alter, …) and the start-up itself run as the database's owner, which the policies don't limit.
+ *
+ * Who is asking comes from the request: authMiddleware calls runAsUser(userId, …). Code that must
+ * work across churches on purpose (the platform owner declining a porch, the test helper) wraps
+ * itself in asOwner(…).
+ */
+type DbAsk = { userId?: string; owner?: boolean };
+type Als = { getStore(): DbAsk | undefined; run<R>(store: DbAsk, fn: () => R): R };
+const alsRef = globalThis as typeof globalThis & { __porchDbAls__?: Als };
+async function als(): Promise<Als> {
+  if (!alsRef.__porchDbAls__) {
+    const { AsyncLocalStorage } = await import("node:async_hooks");
+    alsRef.__porchDbAls__ ??= new AsyncLocalStorage<DbAsk>() as unknown as Als;
+  }
+  return alsRef.__porchDbAls__;
+}
+/** Run `fn` with the database knowing who is asking (so it returns only their church's rows). */
+export async function runAsUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  return (await als()).run({ userId }, fn);
+}
+/** Run `fn` as the database's owner: only for work that must cross churches on purpose. */
+export async function asOwner<T>(fn: () => Promise<T>): Promise<T> {
+  return (await als()).run({ owner: true }, fn);
+}
+const SETUP_STATEMENT = /^\s*(create|alter|do|drop|comment|grant|revoke)\b/i;
+/** The lines that switch a transaction to the limited role for one person (ids are checked first). */
+function askAs(): string | null {
+  const store = alsRef.__porchDbAls__?.getStore();
+  if (store?.owner) return null;
+  const id = (store?.userId ?? "").replace(/[^A-Za-z0-9_-]/g, "");
+  return `set local role porch_app; select set_config('app.user_id', '${id}', true);`;
+}
+
 /** A set-up statement (create/alter/do…) that lost a race with another copy of the app. */
 function isSetupRace(text: string, err: unknown): boolean {
   if (!/^\s*(create|alter|do|drop|comment|grant)\b/i.test(text)) return false;
@@ -120,6 +160,22 @@ function createNeonSql(): Promise<Sql> {
     const pool = new Pool({ connectionString: databaseUrl });
     await migrateNeon(pool);
     return toSql(async <T>(text: string, params: unknown[]) => {
+      // The database lock: ordinary queries run as the limited role, for the person asking.
+      const ask = SETUP_STATEMENT.test(text) || !databaseLockReady ? null : askAs();
+      if (ask) {
+        const client = await pool.connect();
+        try {
+          await client.query(`begin; ${ask}`);
+          const res = await client.query(text, params);
+          await client.query("commit");
+          return res.rows as T[];
+        } catch (err) {
+          await client.query("rollback").catch(() => undefined);
+          throw err;
+        } finally {
+          client.release();
+        }
+      }
       // Online, two copies of the app can start at the same moment and set up the same
       // table or function together; Postgres then refuses one of them. The setup is safe
       // to repeat, so wait a moment and try again instead of failing the visit.
@@ -247,10 +303,21 @@ async function createPgliteSql(): Promise<Sql> {
   await pass;
 
   return toSql(async <T>(text: string, params: unknown[]) => {
+    // The database lock (see askAs): one small transaction per ordinary query.
+    const ask = SETUP_STATEMENT.test(text) || !databaseLockReady ? null : askAs();
+    if (ask) {
+      return pg.transaction(async (tx) => {
+        await tx.exec(ask);
+        return (await tx.query<T>(text, params)).rows;
+      });
+    }
     const result = await pg.query<T>(text, params);
     return result.rows;
   });
 }
+
+/** The lock switches on once start-up has made the limited role and the policies. */
+let databaseLockReady = false;
 
 let sqlPromise: Promise<Sql> | null = null;
 
@@ -262,9 +329,11 @@ async function createSql(): Promise<Sql> {
     );
   }
   const sql = await (dbSource === "neon" ? createNeonSql() : createPgliteSql());
-  // Porchbook: porches, porch admins and platform owners, before anything else runs.
+  // Porchbook: porches, porch admins and platform owners, before anything else runs. Start-up
+  // runs as the owner (it sets up tables, the limited role and the policies).
   const { setupPorches } = await import("@/lib/porch/porch-foundation");
-  await setupPorches(sql);
+  await asOwner(() => setupPorches(sql));
+  databaseLockReady = true;
   return sql;
 }
 

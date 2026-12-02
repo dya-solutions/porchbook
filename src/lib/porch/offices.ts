@@ -174,7 +174,13 @@ function threadRoom(actions: OfficeAction[], room: PastorRoom | ""): string {
   return room;
 }
 
+// Set-up (tables, seeds, one-off tidying) runs as the database owner: it works across churches
+// on purpose and never answers a person. The database lock applies to everything else.
 async function ensureOffices(sql: Sql, userId: string) {
+  const { asOwner } = await import("@/lib/db");
+  return asOwner(() => setUpOffices(sql, userId));
+}
+async function setUpOffices(sql: Sql, userId: string) {
   // Each church porch has its own offices (Stage 3b). The office's short key ("pastor") is only
   // unique within a church, so the old links that assumed one set of offices are removed.
   await sql`alter table office_threads drop constraint if exists office_threads_office_key_fkey`;
@@ -272,6 +278,9 @@ async function ensureOffices(sql: Sql, userId: string) {
       removed_at timestamptz
     )
   `;
+  // The database lock (row-level security) for the announcements table made here.
+  const { lockTable } = await import("@/lib/porch/porch-foundation");
+  await lockTable(sql, "office_announcements");
 }
 
 /** Phaneroo's offices, described as in design-reference/Offices.dc.html. */

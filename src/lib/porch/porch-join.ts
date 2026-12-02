@@ -358,14 +358,18 @@ export const decidePorch = createServerFn({ method: "POST" })
     if (!rows.length) return { ok: false as const, error: "That porch isn't waiting any more." };
     if (!data.approve) {
       // A declined porch frees its people; its admins step down. Anyone switched to it moves to
-      // another porch of theirs, if they have one.
-      await sql.query("delete from porch_members where porch_id = $1", [data.id]);
-      await sql.query("delete from porch_admins where porch_id = $1", [data.id]);
-      await sql.query(
-        `update profiles p set porch_id = (select m.porch_id from porch_members m where m.user_id = p.user_id order by m.joined_at, m.porch_id limit 1)
-          where p.porch_id = $1`,
-        [data.id],
-      );
+      // another porch of theirs, if they have one. The platform owner isn't in that church, so
+      // this runs as the database owner (the database lock would otherwise hide its members).
+      const { asOwner } = await import("@/lib/db");
+      await asOwner(async () => {
+        await sql.query("delete from porch_members where porch_id = $1", [data.id]);
+        await sql.query("delete from porch_admins where porch_id = $1", [data.id]);
+        await sql.query(
+          `update profiles p set porch_id = (select m.porch_id from porch_members m where m.user_id = p.user_id order by m.joined_at, m.porch_id limit 1)
+            where p.porch_id = $1`,
+          [data.id],
+        );
+      });
     }
     return { ok: true as const };
   });

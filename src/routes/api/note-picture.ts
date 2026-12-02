@@ -12,11 +12,11 @@ export const Route = createFileRoute("/api/note-picture")({
         const sql = await getSql();
         await ensureNotePictures(sql);
         const rows = await sql.query<{ picture: string }>("select picture from note_pictures where id = $1", [id]);
-        const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(rows[0]?.picture ?? "");
-        if (!match) return new Response("Missing.", { status: 404 });
-        return new Response(new Uint8Array(Buffer.from(match[2], "base64")), {
-          headers: { "content-type": match[1], "cache-control": "private, max-age=31536000, immutable" },
-        });
+        const picture = rows[0]?.picture ?? "";
+        if (!picture) return new Response("Missing.", { status: 404 });
+        // From Blob storage (or the database, for a picture not yet moved).
+        const { storedResponse } = await import("@/lib/porch/stored-file.server");
+        return storedResponse(picture, "image/jpeg");
       },
     },
   },

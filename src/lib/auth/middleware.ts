@@ -43,5 +43,8 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // Reject scripted cross-site/sibling requests before touching per-user data.
     assertSameSiteRequest();
     const userId = await requireUserId(context.bearerToken);
-    return next({ context: { userId } });
+    // Porchbook (the database lock): every query in this request runs for this person, so the
+    // database itself returns only their church's private rows.
+    const { runAsUser } = await import("@/lib/db");
+    return runAsUser(userId, () => next({ context: { userId } }));
   });

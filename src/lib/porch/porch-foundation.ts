@@ -244,8 +244,10 @@ const SETUP: string[] = [
    * N4 (decision 28): the name shown on anything public (the public porch, a ministry's admin
    * team, follows) is the username, never the full name a person gave their church.
    */
+  // "Ready for real members": someone who deleted their account shows as "A former member".
+  `alter table profiles add column if not exists deleted_at timestamptz`,
   `create or replace function public_name(uid text) returns text language sql stable as $$
-     select coalesce(nullif(username, ''), 'A Porchbook member') from profiles where user_id = uid
+     select case when deleted_at is not null then 'A former member' else coalesce(nullif(username, ''), 'A Porchbook member') end from profiles where user_id = uid
    $$`,
   // N4, once: inside a church people show by the full name they gave it (the membership list).
   `with done as (insert into porch_steps (step) values ('church-names-v1') on conflict (step) do nothing returning step)
@@ -442,6 +444,88 @@ const SETUP: string[] = [
    $$`,
 ];
 
+/**
+ * "Ready for real members" (item 1): the database lock (row-level security).
+ *
+ * The app talks to the database as the limited role porch_app and says who is asking
+ * (app.user_id; see db.ts). On every table that holds one church's private rows (it has a
+ * porch_id), a policy lets porch_app see and change ONLY the rows of the church that person is in
+ * (app_porch()). Membership rows and join requests are also visible to the person they're about.
+ * The owner (start-up, set-up, the platform owner's cross-church work) isn't limited.
+ * The small "who is in which church" helpers run as the owner (security definer), so the policies
+ * can use them without going round in circles. Tables made later call porch_lock() themselves.
+ */
+const NOT_LOCKED = [
+  "profiles", // everyone's name and picture (no private details: those are in porch_members)
+  "porch_settings", // accent colours and themes (shown on public pages)
+  "porch_admins",
+  "porch_test_data",
+  "porch_kind_changes",
+  "public_posts", // the public porch: public on purpose
+  "porch_follows",
+  "ministry_team_messages", // a ministry's, checked by "acting as" in code
+];
+const LOCK: string[] = [
+  `create or replace function app_user() returns text language sql stable as $$
+     select nullif(current_setting('app.user_id', true), '')
+   $$`,
+  `create or replace function app_porch() returns integer language sql stable as $$
+     select my_porch(app_user())
+   $$`,
+  `do $$ begin
+     if not exists (select 1 from pg_roles where rolname = 'porch_app') then create role porch_app nologin; end if;
+   end $$`,
+  `do $$ begin
+     if not pg_has_role(current_user, 'porch_app', 'MEMBER') then execute format('grant porch_app to %I', current_user); end if;
+   end $$`,
+  `grant usage on schema public to porch_app`,
+  `grant select, insert, update, delete on all tables in schema public to porch_app`,
+  `grant usage, select, update on all sequences in schema public to porch_app`,
+  `grant execute on all functions in schema public to porch_app`,
+  `alter default privileges in schema public grant select, insert, update, delete on tables to porch_app`,
+  `alter default privileges in schema public grant usage, select, update on sequences to porch_app`,
+  `create or replace function porch_lock(tbl text) returns void language plpgsql as $$
+   begin
+     if to_regclass(format('public.%I', tbl)) is null then return; end if;
+     if tbl = any(array[${NOT_LOCKED.map((t) => `'${t}'`).join(", ")}]) then return; end if;
+     if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = tbl and column_name = 'porch_id') then return; end if;
+     execute format('grant select, insert, update, delete on %I to porch_app', tbl);
+     execute format('alter table %I enable row level security', tbl);
+     if exists (select 1 from pg_policies where schemaname = 'public' and tablename = tbl and policyname = 'porch_only') then return; end if;
+     if tbl in ('porch_members', 'join_requests') then
+       -- a person's own membership or request, or any in the church they're in
+       execute format('create policy porch_only on %I using (user_id = app_user() or porch_id = app_porch()) with check (user_id = app_user() or porch_id = app_porch())', tbl);
+     else
+       execute format('create policy porch_only on %I using (porch_id = app_porch()) with check (porch_id = app_porch())', tbl);
+     end if;
+   end $$`,
+  // The helpers the policies (and the tagging) use run as the owner, so they see every row.
+  `do $$ declare f text; begin
+     foreach f in array array['my_porch(text)', 'church_of(text)', 'in_porch(text,integer)', 'same_porch(text,text)',
+       'is_porch_admin(text)', 'has_admin_level(text,text[])', 'is_admin_of(text,integer)', 'can_act_as(text,integer)',
+       'runs_ministry(text,integer)', 'public_name(text)', 'is_platform_owner(text)', 'follows_porch(text,integer)',
+       'porch_tag(text,text)', 'porch_tag_child(text,text,text)', 'porch_key(text,text)', 'porch_own(text)', 'porch_lock(text)',
+       'post_in_my_porch(text,integer)', 'comment_in_my_porch(text,integer)'] loop
+       if to_regprocedure(f) is not null then execute format('alter function %s security definer set search_path = public', f); end if;
+     end loop;
+   end $$`,
+  // Lock every church-private table there is now.
+  `do $$ declare t text; begin
+     for t in select distinct table_name from information_schema.columns where table_schema = 'public' and column_name = 'porch_id' loop
+       perform porch_lock(t);
+     end loop;
+   end $$`,
+];
+
+/** A table made after start-up locks itself (and tagged tables lock through porchTables). */
+export async function lockTable(sql: Sql, table: string): Promise<void> {
+  // During the very first start-up the lock doesn't exist yet; start-up's last step locks every
+  // table then. Any other failure here is real and must not pass silently.
+  const ready = await sql.query<{ ok: unknown }>("select to_regprocedure('porch_lock(text)') is not null as ok");
+  if (!(ready[0]?.ok === true || ready[0]?.ok === "t")) return;
+  await sql.query("select porch_lock($1)", [table]);
+}
+
 /** Once only: today's founder becomes Phaneroo's first admin. */
 const FOUNDER_TO_ADMIN = `
   with done as (insert into porch_steps (step) values ('founder-to-admin') on conflict (step) do nothing returning step)
@@ -462,6 +546,8 @@ export async function setupPorches(sql: Sql): Promise<void> {
   // Imported here only when setting up, so the two files never load each other at start.
   const { ensurePublic } = await import("@/lib/porch/public-porch");
   await ensurePublic(sql);
+  // The database lock, last: every table and helper exists by now.
+  for (const statement of LOCK) await sql.query(statement);
   await applyLocalSetup(sql);
 }
 
@@ -480,21 +566,25 @@ export async function porchTables(
   for (const table of spec.own ?? []) {
     if (tablesDone.has(table)) continue;
     await sql.query("select porch_own($1)", [table]);
+    await lockTable(sql, table);
     tablesDone.add(table);
   }
   for (const [table, column] of spec.tag ?? []) {
     if (tablesDone.has(table)) continue;
     await sql.query("select porch_tag($1, $2)", [table, column]);
+    await lockTable(sql, table);
     tablesDone.add(table);
   }
   for (const [table, column, parent] of spec.child ?? []) {
     if (tablesDone.has(table)) continue;
     await sql.query("select porch_tag_child($1, $2, $3)", [table, column, parent]);
+    await lockTable(sql, table);
     tablesDone.add(table);
   }
   for (const [table, columns] of spec.key ?? []) {
     if (tablesDone.has(table)) continue;
     await sql.query("select porch_key($1, $2)", [table, columns]);
+    await lockTable(sql, table);
     tablesDone.add(table);
   }
 }

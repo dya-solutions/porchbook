@@ -18,16 +18,16 @@ export const Route = createFileRoute("/api/read-pdf")({
         const key = url.searchParams.get("key") ?? "";
         if (!key || key.length > 40) return new Response("That book is not here.", { status: 404 });
         const sql = await getSql();
-        const rows = await sql.query<{ pdf: string | null }>("select pdf from read_docs where key = $1 and porch_id = my_porch($2)", [key, session.user.id]);
-        const pdf = rows[0]?.pdf;
-        if (!pdf) return new Response("That PDF is not here yet.", { status: 404 });
-        return new Response(Buffer.from(pdf, "base64"), {
-          headers: {
-            "content-type": "application/pdf",
-            "content-disposition": "inline",
-            "cache-control": "private, no-store",
-          },
+        // The sign-in may come from the link (?t=), so tell the database lock who is asking here.
+        const { runAsUser } = await import("@/lib/db");
+        const pdf = await runAsUser(session.user.id, async () => {
+          const rows = await sql.query<{ pdf: string | null }>("select pdf from read_docs where key = $1 and porch_id = my_porch($2)", [key, session.user.id]);
+          return rows[0]?.pdf ?? null;
         });
+        if (!pdf) return new Response("That PDF is not here yet.", { status: 404 });
+        // From Blob storage (or the database, for a PDF not yet moved).
+        const { storedResponse } = await import("@/lib/porch/stored-file.server");
+        return storedResponse(pdf, "application/pdf", "private, no-store");
       },
       POST: async ({ request }) => {
         const session = await auth.api.getSession({ headers: request.headers });
@@ -53,7 +53,9 @@ export const Route = createFileRoute("/api/read-pdf")({
         if (!found.length) return Response.json({ ok: false, error: "That book is not here." }, { status: 404 });
         const book = await bookFromFile(file.name, bytes, kind === "pdf" ? "book" : "plain");
         if ("error" in book) return Response.json({ ok: false, error: book.error }, { status: 400 });
-        const pdf = kind === "pdf" ? bytes.toString("base64") : "";
+        // "Ready for real members": the PDF itself goes to Blob storage; the shelf keeps a reference.
+        const { storeFile } = await import("@/lib/porch/stored-file.server");
+        const pdf = kind === "pdf" ? await storeFile("read", new Uint8Array(bytes), "application/pdf") : "";
         await sql`update read_docs set pdf = ${pdf}, body = ${book.body} where key = ${key} and porch_id = my_porch(${session.user.id})`;
         return Response.json({ ok: true, body: book.body });
       },

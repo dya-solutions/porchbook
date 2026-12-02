@@ -78,7 +78,13 @@ function parseForm(input: unknown): ServeForm {
   };
 }
 
+// Set-up (tables, seeds, one-off tidying) runs as the database owner: it works across churches
+// on purpose and never answers a person. The database lock applies to everything else.
 async function ensureServe(sql: Awaited<ReturnType<typeof getSql>>) {
+  const { asOwner } = await import("@/lib/db");
+  return asOwner(() => setUpServe(sql));
+}
+async function setUpServe(sql: Awaited<ReturnType<typeof getSql>>) {
   await sql`
     create table if not exists serve_forms (
       user_id text primary key,
@@ -103,6 +109,9 @@ async function ensureServe(sql: Awaited<ReturnType<typeof getSql>>) {
   // N2: a Serve form belongs to the church it was filled in for. Forms filled in before take the
   // person's church once; a form follows nobody to another church (leaving a church deletes it).
   await sql`alter table serve_forms add column if not exists porch_id integer references porches (id) on delete cascade`;
+  // The database lock (row-level security): a Serve form is only ever seen inside its church.
+  const { lockTable } = await import("@/lib/porch/porch-foundation");
+  await lockTable(sql, "serve_forms");
   await sql`
     with done as (insert into porch_steps (step) values ('serve-forms-per-church-v1') on conflict (step) do nothing returning step)
     update serve_forms s set porch_id = church_of(s.user_id) where s.porch_id is null and exists (select 1 from done)

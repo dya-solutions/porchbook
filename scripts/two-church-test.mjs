@@ -48,7 +48,7 @@ const server = spawn(
   [join(ROOT, "scripts", "with-app-env.mjs"), process.execPath, join(ROOT, "node_modules", "vite", "bin", "vite.js"), "dev", "--host", "127.0.0.1", "--port", String(PORT)],
   {
     cwd: ROOT,
-    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "" },
+    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "" },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
@@ -64,6 +64,7 @@ async function finish(code) {
   await wait(1500);
   try {
     rmSync(join(ROOT, DB), { recursive: true, force: true });
+    rmSync(join(ROOT, `${DB}-files`), { recursive: true, force: true });
   } catch {
     /* the folder is ignored by git; it can be deleted by hand */
   }
@@ -118,7 +119,13 @@ async function person(name, email) {
     );
   // Opening the feed once creates the person's profile, as the app does.
   await call("lib/porch/api.ts", "getFeed", { filter: "all" });
-  return { name, email, userId, call };
+  /** Open one of the app's addresses as this person, like the phone does for a photo. */
+  const get = (path) =>
+    page.evaluate(async (p) => {
+      const r = await fetch(p);
+      return { status: r.status, text: await r.text() };
+    }, path);
+  return { name, email, userId, call, get, page, context };
 }
 
 try {
@@ -1053,6 +1060,118 @@ try {
   const benFollows = await ben.call("lib/porch/public-porch.ts", "findPorches", { query: "Abe Ministry" });
   const benUnfollows = await ben.call("lib/porch/public-porch.ts", "setFollow", { porchId: ministry?.id, follow: false });
   record("sanity", "feed", "Running a porch means following it, and you can't unfollow it while you're its admin", (benFollows ?? []).some((p) => p.name === "Abe Ministry" && p.following && p.adminHere) && benUnfollows?.ok === false);
+
+  // ---------------- Ready for real members ----------------
+  console.log("\nReady for real members: the database lock");
+  // Queries that "forget" the church check, asked as each person: the database itself must hide other churches' rows.
+  const A_ONLY = ["A private post in Porch A", "+256700000030", "Office note in Porch A", "Private chat inside Porch A", "+256700000002", "Faye Joiner"];
+  const B_ONLY = ["A private post in Porch B"];
+  const forgetBen = await helper("forgetful", { email: ben.email });
+  const forgetAnn = await helper("forgetful", { email: ann.email });
+  const benLeaks = A_ONLY.filter((t) => has(forgetBen?.rows, t));
+  record("isolation", "accounts", "A query that forgets the church check, asked as Ben (B), returns none of A's posts, phones, messages, office notes, serve forms or join requests", forgetBen?.ok === true && benLeaks.length === 0, benLeaks.join(", "));
+  record("sanity", "accounts", "…while the same query still shows Ben his own church's posts", B_ONLY.every((t) => has(forgetBen?.rows, t)));
+  const annLeaks = B_ONLY.filter((t) => has(forgetAnn?.rows, t));
+  record("isolation", "accounts", "The same forgetful query asked as Ann (A) shows A's rows but none of B's", forgetAnn?.ok === true && annLeaks.length === 0 && has(forgetAnn?.rows, "A private post in Porch A") && has(forgetAnn?.rows, "+256700000030"), annLeaks.join(", "));
+  const nell = await person("Nell Nochurch", "nell@two-church.test");
+  const forgetNell = await helper("forgetful", { email: nell.email });
+  const nellRows = Object.values(forgetNell?.rows ?? {}).flat();
+  record("isolation", "accounts", "Asked as someone in no church, the forgetful query returns nothing at all", forgetNell?.ok === true && nellRows.length === 0, JSON.stringify(nellRows).slice(0, 120));
+  const forgetErrors = [forgetBen, forgetAnn, forgetNell].some((f) => has(f?.rows, "error:"));
+  record("sanity", "accounts", "The forgetful queries run (they're hidden by the lock, not by an error)", !forgetErrors);
+
+  console.log("\nReady for real members: photos in Blob storage");
+  const photoBytes = Buffer.from("two-church test photo " + Date.now()).toString("base64");
+  const photoPost = await ann.call("lib/porch/api.ts", "createPost", { room: "proclaim", body: "A photo post in Porch A", photo: photoBytes, photoMime: "image/jpeg", photoHash: "0123456789abcdef" });
+  const photoKept = await helper("photoValue", { body: "A photo post in Porch A" });
+  record("sanity", "feed", "A new post photo is kept in file storage, not in the database", photoPost?.ok === true && String(photoKept?.start ?? "").startsWith("blob:posts/p"), String(photoKept?.start ?? photoPost?.error ?? ""));
+  const photoUrl = ((await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" }))?.posts ?? []).find((p) => p.body === "A photo post in Porch A")?.photo ?? "";
+  const abePhoto = photoUrl ? await abe.get(photoUrl) : null;
+  record("sanity", "feed", "Abe (same church) sees the photo", abePhoto?.status === 200 && abePhoto.text === Buffer.from(photoBytes, "base64").toString());
+  const benPhoto = photoUrl ? await ben.get(photoUrl) : null;
+  record("isolation", "feed", "Ben (other church) can't open that photo even with its exact address", !!photoUrl && benPhoto?.status !== 200, String(benPhoto?.status ?? ""));
+  const benStatus = await ben.call("lib/porch/file-move.ts", "fileStorageStatus");
+  const benMoves = await ben.call("lib/porch/file-move.ts", "moveFilesToBlob");
+  record("isolation", "settings", "Only the platform owner sees the file-storage panel or moves files", benStatus?.ok === false && benMoves?.ok === false);
+  const oldPhoto = Buffer.from("an older photo kept the old way").toString("base64");
+  await helper("oldStylePhoto", { body: "A photo post in Porch A", photo: oldPhoto });
+  const oliveStatus = await olive.call("lib/porch/file-move.ts", "fileStorageStatus");
+  const oliveMoves = await olive.call("lib/porch/file-move.ts", "moveFilesToBlob");
+  const oliveAfter = await olive.call("lib/porch/file-move.ts", "fileStorageStatus");
+  const leftAfter = (oliveAfter?.places ?? []).reduce((n, p) => n + p.inDatabase, 0);
+  const movedValue = await helper("photoValue", { body: "A photo post in Porch A" });
+  const movedUrl = ((await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" }))?.posts ?? []).find((p) => p.body === "A photo post in Porch A")?.photo ?? "";
+  const abeOld = movedUrl ? await abe.get(movedUrl) : null;
+  record("sanity", "feed", "An older photo kept in the database is moved to file storage and still shows to its church", String(movedValue?.start ?? "").startsWith("blob:posts/") && abeOld?.status === 200 && abeOld.text === "an older photo kept the old way");
+  const benOld = movedUrl ? await ben.get(movedUrl) : null;
+  record("isolation", "feed", "…and still not to the other church", benOld?.status !== 200);
+  record("sanity", "settings", "The platform owner moves older files out of the database into file storage", oliveStatus?.ok === true && oliveMoves?.ok === true && oliveMoves.moved >= 1 && leftAfter === 0 && oliveAfter?.ok === true, `moved ${oliveMoves?.moved}, ${leftAfter} left`);
+
+  console.log("\nReady for real members: forgot password");
+  const FP = "lib/porch/forgot-password.ts";
+  const rita = await person("Rita Reset", "rita@two-church.test");
+  const ritaCode = await nell.call(FP, "sendPasswordCode", { email: rita.email });
+  const nobodyCode = await nell.call(FP, "sendPasswordCode", { email: "nobody-here@two-church.test" });
+  record("sanity", "accounts", "Forgot password sends a 6-digit code (shown on screen only in test mode)", ritaCode?.ok === true && /^\d{6}$/.test(ritaCode.testCode ?? ""));
+  record("isolation", "accounts", "An email with no account gets the very same answer (nobody can find out who has an account)", nobodyCode?.ok === true && nobodyCode.message === ritaCode?.message && !nobodyCode.testCode);
+  const fpWrong = await nell.call(FP, "resetPasswordWithCode", { email: rita.email, code: ritaCode?.testCode === "000000" ? "111111" : "000000", password: "A-new-password-1" });
+  record("isolation", "accounts", "A wrong code doesn't change the password", fpWrong?.ok === false);
+  const reset = await nell.call(FP, "resetPasswordWithCode", { email: rita.email, code: ritaCode?.testCode, password: "A-new-password-1" });
+  const signIn = (email, password, headers = {}) =>
+    fetch(`${BASE}/api/auth/sign-in/email`, { method: "POST", headers: { "content-type": "application/json", Origin: BASE, ...headers }, body: JSON.stringify({ email, password }) }).then((r) => r.status);
+  record("sanity", "accounts", "The right code sets the new password: the new one works, the old one doesn't", reset?.ok === true && (await signIn(rita.email, "A-new-password-1")) === 200 && (await signIn(rita.email, PASSWORD)) !== 200);
+  const ritaSession = await rita.get("/api/auth/get-session?disableCookieCache=true");
+  const ritaStillIn = ritaSession.status === 200 && ritaSession.text.includes(rita.userId);
+  record("isolation", "accounts", "Resetting the password signs the person out on every phone", !ritaStillIn);
+  const reuse = await nell.call(FP, "resetPasswordWithCode", { email: rita.email, code: ritaCode?.testCode, password: "Another-password-2" });
+  record("isolation", "accounts", "A code works only once", reuse?.ok === false);
+
+  console.log("\nReady for real members: limits on codes and sign-ups");
+  const flood = [];
+  for (let i = 0; i < 5; i += 1) flood.push(await nell.call(FP, "sendPasswordCode", { email: "flood@two-church.test" }));
+  record("isolation", "accounts", "One email address gets at most 4 codes an hour; the 5th is refused", flood.slice(0, 4).every((r) => r?.ok === true) && flood[4]?.ok === false && /hour/i.test(flood[4]?.error ?? ""));
+  const signUps = [];
+  for (let i = 0; i < 6; i += 1) {
+    const res = await fetch(`${BASE}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "content-type": "application/json", Origin: BASE, "x-forwarded-for": "203.0.113.9" },
+      body: JSON.stringify({ name: `flood${i}`, email: `flood${i}@two-church.test`, password: PASSWORD }),
+    });
+    signUps.push(res.status);
+  }
+  record("isolation", "accounts", "One device can make at most 5 accounts an hour; the 6th is refused", signUps.slice(0, 5).every((s) => s === 200) && signUps[5] === 429, signUps.join(","));
+  const otherDevice = await fetch(`${BASE}/api/auth/sign-up/email`, {
+    method: "POST",
+    headers: { "content-type": "application/json", Origin: BASE, "x-forwarded-for": "203.0.113.10" },
+    body: JSON.stringify({ name: "flood9", email: "flood9@two-church.test", password: PASSWORD }),
+  });
+  record("sanity", "accounts", "…while another device can still sign up", otherDevice.status === 200);
+
+  console.log("\nReady for real members: delete my account");
+  const DA = "lib/porch/account-delete.ts";
+  const deeP = await person("Dee Delete", "dee.delete@two-church.test");
+  await helper("joinPorch", { email: deeP.email, porchId: porchA });
+  await deeP.call("lib/porch/membership.ts", "saveMyDetails", { fullName: "Dee Delete", phone: "+256700000099", city: "Mbarara" });
+  await deeP.call("lib/porch/api.ts", "createPost", { room: "proclaim", body: "Dee's post before leaving" });
+  await deeP.call(PUB, "setFollow", { porchId: porchA, follow: true });
+  if (aPostId) await deeP.call(PUB, "reactPublic", { postId: aPostId, kind: "care" });
+  const followersOfA = async () => ((await ben.call(PUB, "findPorches", { query: "Porch A" })) ?? []).find((p) => p.name === "Porch A")?.followers;
+  const followersBefore = await followersOfA();
+  const annCheck = await ben.call(DA, "deleteAccountCheck");
+  record("sanity", "accounts", "The only Lead admin of a church (Ben, Porch B) is asked to hand over Lead before deleting their account", annCheck?.ok === false && /Lead admin/.test(annCheck?.reason ?? ""));
+  const deeWrongPw = await deeP.call(DA, "deleteMyAccount", { password: "not-it", confirm: true });
+  const deeNotSure = await deeP.call(DA, "deleteMyAccount", { password: PASSWORD, confirm: false });
+  record("isolation", "accounts", "Deleting needs the right password and the \"I'm sure\" tick", deeWrongPw?.ok === false && deeNotSure?.ok === false);
+  const deeGone = await deeP.call(DA, "deleteMyAccount", { password: PASSWORD, confirm: true });
+  record("sanity", "accounts", "A member can delete their account", deeGone?.ok === true, deeGone?.error ?? "");
+  const annFeedDee = await ann.call("lib/porch/api.ts", "getFeed", { filter: "all" });
+  const deePost = (annFeedDee?.posts ?? []).find((p) => p.body === "Dee's post before leaving");
+  record("sanity", "accounts", "Their old church post stays, shown as \"A former member\"", !!deePost && has(deePost, "A former member") && !has(deePost, "Dee Delete"));
+  const forgetAfter = await helper("forgetful", { email: ann.email }).catch(() => null);
+  const deeSignIn = await signIn(deeP.email, PASSWORD);
+  record("sanity", "accounts", "Their details (phone) and sign-in are gone", !has(forgetAfter?.rows, "+256700000099") && deeSignIn !== 200);
+  const followersAfter = await followersOfA();
+  record("sanity", "accounts", "Their follow is gone (Porch A's follower count drops by one)", typeof followersBefore === "number" && followersAfter === followersBefore - 1, `${followersBefore} → ${followersAfter}`);
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));
