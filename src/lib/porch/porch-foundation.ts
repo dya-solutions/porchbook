@@ -475,8 +475,19 @@ const LOCK: string[] = [
   `do $$ begin
      if not exists (select 1 from pg_roles where rolname = 'porch_app') then create role porch_app nologin; end if;
    end $$`,
-  `do $$ begin
-     if not pg_has_role(current_user, 'porch_app', 'MEMBER') then execute format('grant porch_app to %I', current_user); end if;
+  // The app's account must be able to SWITCH to porch_app ("set role"). On Postgres 16+ (Neon runs
+  // 18) the account that creates a role only gets the right to manage it, not to switch into it,
+  // so the switch is granted explicitly. (Fixed 2 Dec 2026: online, the switch was refused.)
+  `do $$ declare can_switch boolean; begin
+     if current_setting('server_version_num')::int >= 160000 then
+       select coalesce(bool_or(a.set_option), false) into can_switch
+         from pg_auth_members a
+        where a.roleid = (select oid from pg_roles where rolname = 'porch_app')
+          and a.member = (select oid from pg_roles where rolname = current_user);
+       if not can_switch then execute format('grant porch_app to %I with set true, inherit false', current_user); end if;
+     elsif not pg_has_role(current_user, 'porch_app', 'MEMBER') then
+       execute format('grant porch_app to %I', current_user);
+     end if;
    end $$`,
   `grant usage on schema public to porch_app`,
   `grant select, insert, update, delete on all tables in schema public to porch_app`,
