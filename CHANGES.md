@@ -1026,8 +1026,23 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
     - a Bravo member is still only in Bravo, and a join request to the branch goes only to the branch;
     - sharing reaches the branch's followers and only public posts;
     - ending works from either side, and declining works.
-  - the after-push check on porchbook.app (results in Claude's report).
-- **Pictures:** `../after-stage7/`.
+  - the after-push check on porchbook.app passed.
+- **Pictures:** :
+  1. Porch settings with Branches;
+  2. Branches before asking;
+  3. finding the main church;
+  4. waiting for approval;
+  5. the main church's Your account showing "1 asking to be your branch";
+  6. the request to approve;
+  7. after approving;
+  8. the branch's side once linked;
+  9. Find porches showing "Branch of";
+  10. the branch's page;
+  11. the main church's page listing its branches;
+  12. the post box with the share tick;
+  13. "Continue as".
+- **Test data on this computer:** Grace Test Church is now a branch of Phaneroo Ministries Mbarara (for the pictures). The after-push check on porchbook.app passed: Ready, lock check OK, 0 errors in the new version's logs.
+- **A slip, fixed:** while taking the pictures, one *local* test password (the org-starter account, which exists only on this computer) was shown in Claude's working output. It has been changed, and the new one is only in .
 
 ## Approved for the redesign stage
 
