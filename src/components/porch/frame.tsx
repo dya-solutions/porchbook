@@ -16,6 +16,7 @@ import { WelcomeScreen } from "@/components/porch/welcome-screen";
 import { JoinChurch, MissingDetails, VerifyEmail, WaitingToJoin, detailsSkipped, useAccount } from "@/components/porch/account-screens";
 import { setUsername, usernameFree, waitingJoinCount } from "@/lib/porch/membership";
 import { myAdminLevel } from "@/lib/porch/admin-levels";
+import { branchRequestCount } from "@/lib/porch/porch-branches";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
 import { BrandLoading } from "@/components/porch/brand-logo";
 import { BottomNav, LookModeChoice, PbIcon, TopBar, usePorchLook } from "@/components/porch/pb-shell";
@@ -1223,6 +1224,8 @@ export function AccountCard({ user }: { user: AppUser }) {
   const [alertNote, setAlertNote] = useState("");
   const [admin, setAdmin] = useState(false);
   const [waitingCount, setWaitingCount] = useState(0);
+  // Stage 7: churches asking to be this church's branches (Lead admins only).
+  const [branchAsks, setBranchAsks] = useState<{ count: number; lead: boolean }>({ count: 0, lead: false });
   // Stage 5d: what this admin's level allows (Lead admins can do everything).
   const [powers, setPowers] = useState<{ level: string | null; membership: boolean; moderator: boolean }>({ level: null, membership: false, moderator: false });
   const [leaving, setLeaving] = useState(false);
@@ -1235,6 +1238,7 @@ export function AccountCard({ user }: { user: AppUser }) {
       .then((result) => {
         setPowers({ level: result.level, membership: result.membership, moderator: result.moderator });
         if (result.membership) void waitingJoinCount().then((r) => setWaitingCount(r.count)).catch(() => undefined);
+        if (result.level === "lead") void branchRequestCount().then(setBranchAsks).catch(() => undefined);
       })
       .catch(() => undefined);
     founderDesk({ data: seed })
@@ -1313,6 +1317,13 @@ export function AccountCard({ user }: { user: AppUser }) {
             <Users className="size-5" aria-hidden="true" />
             People waiting to join
             <small>{waitingCount ? `${waitingCount} waiting · let in or decline` : "Let in or decline join requests"}</small>
+          </Link>
+        ) : null}
+        {branchAsks.lead ? (
+          <Link to="/porch-branches">
+            <Landmark className="size-5" aria-hidden="true" />
+            Branches
+            <small>{branchAsks.count ? `${branchAsks.count} asking to be your branch` : "Main church and branches"}</small>
           </Link>
         ) : null}
         {powers.level ? (

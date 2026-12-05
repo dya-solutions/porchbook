@@ -81,6 +81,21 @@ Do these in order. Tick each one off here when done.
 
 The database keeps its data between updates. New tables and columns are added by the app itself when it starts.
 
+## After every push (Claude does this each time)
+
+Since 5 December 2026, after every push to GitHub, Claude runs one read-only check and tells JT if anything looks wrong:
+
+`node --no-warnings --env-file=../NEON-URL.txt scripts/after-push-check.mjs`
+
+It does three things and ends with **AFTER-PUSH CHECK: OK** (or says what's wrong):
+1. **Waits for Vercel** to build exactly the version just pushed and show it **Ready** (up to 15 minutes). If the build fails, it stops there; the previous version stays live.
+2. Opens a few pages of porchbook.app, then runs the **live lock check** (`scripts/online-lock-check.mjs`): the limited database account works, every private table is locked, and queries that "forget" the church check, asked as test people, return nothing from the other church. It only reads; nothing changes.
+3. Reads the **new version's live logs** and lists any errors. (A Postgres "SSL modes" warning is harmless and ignored.)
+
+If something is wrong and the site is broken: Vercel → Deployments → the previous version → **Promote** (or Instant Rollback) puts the old version back at once.
+
+The two-church test also runs before every push. Its throwaway database now runs as an owner account shaped like Neon's (not all-powerful), and checks that this account may switch to the limited one. That check would have caught the 2 December outage.
+
 ## Backups of the database (Neon branches)
 
 A Neon "branch" is a full, free copy of the database at one moment. It's how we make a named backup.

@@ -251,8 +251,28 @@ async function createPgliteSql(): Promise<Sql> {
   globalRef.__pgliteInstance__ ??= (async () => {
     const { PGlite } = await import("@electric-sql/pglite");
     const dataDir = (process.env.PORCH_LOCAL_DB || "").trim() || ".local-db";
+    // The two-church test (PORCH_DB_LIKE_NEON=1, a fresh throwaway database) connects as an account
+    // shaped like Neon's `neondb_owner`: not all-powerful, but it owns the tables, may create
+    // accounts and skips row security. So a permission problem that would break porchbook.app (like
+    // the 2 December "permission denied to set role") fails the test first. JT's own local database
+    // keeps the all-powerful account, since its tables already belong to it.
+    const likeNeon = process.env.PORCH_DB_LIKE_NEON === "1";
+    if (likeNeon) {
+      const setup = new PGlite({ dataDir });
+      await setup.waitReady;
+      await setup.exec(`
+        do $$ begin
+          if not exists (select 1 from pg_roles where rolname = 'porch_owner') then
+            create role porch_owner login createrole bypassrls nosuperuser;
+          end if;
+        end $$;
+        alter schema public owner to porch_owner;
+      `);
+      await setup.close();
+    }
     const pg = new PGlite({
       dataDir,
+      ...(likeNeon ? { username: "porch_owner" } : {}),
       parsers: {
         [OID_INT8]: Number,
         [OID_DATE]: identity,

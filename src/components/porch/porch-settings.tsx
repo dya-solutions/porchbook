@@ -118,6 +118,18 @@ export function PorchSettings() {
         <span aria-hidden="true">›</span>
       </Link>
 
+      {/* Stage 7: branches (a church's Lead admin; others see a short refusal there). */}
+      {(
+
+        <Link to="/porch-branches" className="pb-card ofc-row" style={{ padding: "14px 16px", textDecoration: "none" }}>
+          <span className="ofc-words">
+            <span className="ofc-name">Branches</span>
+            <span className="ofc-hint">Be a branch of a main church, or approve churches asking to be your branches.</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      )}
+
       <section>
         <p className="ofc-sec">Accent colour</p>
         <p className="pb-quiet" style={{ margin: "0 4px 10px", fontSize: 14 }}>

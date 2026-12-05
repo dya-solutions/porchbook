@@ -1002,6 +1002,33 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
 - **Space:** the live database uses **15.2 MB**. It had no photos stored in it (the online test data has none), so moving photos to Blob didn't change its size.
 - **Checked:** the type check passes; **two-church test 316 passed, 0 failed**; the live lock check passes; the new version's logs show no more "permission denied".
 
+### 23. Clean-ups, and Stage 7: Branches (5 Dec 2026)
+- **Clean-up 1:** `tmp-new-passwords.mjs` is gone from the code. The whole git history was searched: no password was ever saved in git. They live only in `TEST-ACCOUNT.md`, outside the code.
+- **Clean-up 2:** the two-church test now runs the database the way the live site does: as an owner account that is **not** all-powerful (like `neondb_owner`), switching to the limited `porch_app` account for every question. A new check, "the test database runs like the live one", fails if the app can't switch into `porch_app`. The old Monday code fails this check, so that outage would now be caught before reaching porchbook.app. **Honest note:** the local database (PGlite) always connects as an all-powerful account underneath, so the test looks at the switch permission directly rather than waiting for an error.
+- **Clean-up 3:** after every push, Claude now runs `scripts/after-push-check.mjs`. It waits for Vercel to show Ready, opens the main pages, runs the live lock check, and reads the new version's logs for errors. It's written up in `DEPLOY.md` ("After every push").
+- **Stage 7: Branches.**
+  - **Asking:** a church's Lead admin goes to Porch settings → **Branches** → "Ask to become a branch" and picks the main church.
+  - **Deciding:** the main church's Lead admin sees the request under Your account → Branches ("1 asking to be your branch") and taps Approve or Decline.
+  - **Ending:** either side's Lead admin can end the link later; the branch can also cancel a waiting request.
+  - **Public view:** "Branch of [main church]" shows on the branch's public page and in Find porches. The main church's page lists its branches.
+  - **One level only:** a branch can't have branches, and a main church can't also be a branch.
+  - **No access across the link:** members, phone numbers, messages, offices, private posts and join requests stay with each church, both ways. Members still belong to one church: a branch member is not a member of the main church.
+  - **Optional sharing:** when a main church's admin writes a *public* post, a tick "Also show it to the followers of our branches" puts that post in those followers' feeds. Only public posts can be shared; nothing private.
+  - Churches that already said "branch of" when they were started now show as a *request* that the main church's Lead admin decides.
+- **Checked:**
+  - the type check and the build pass;
+  - **two-church test: 341 passed, 0 failed** (25 new checks). With Alpha as the main church and Bravo as its branch, it checks:
+    - only Lead admins can ask, decide or end;
+    - "Branch of" appears and the branch list shows;
+    - only one level is allowed;
+    - forgetful queries return nothing across the link, both ways;
+    - private feeds, member details, offices and messages stay closed both ways;
+    - a Bravo member is still only in Bravo, and a join request to the branch goes only to the branch;
+    - sharing reaches the branch's followers and only public posts;
+    - ending works from either side, and declining works.
+  - the after-push check on porchbook.app (results in Claude's report).
+- **Pictures:** `../after-stage7/`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

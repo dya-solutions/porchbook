@@ -23,6 +23,7 @@ import { Route as ManualRouteImport } from './routes/manual'
 import { Route as MyDetailsRouteImport } from './routes/my-details'
 import { Route as NextRouteImport } from './routes/next'
 import { Route as PorchAdminsRouteImport } from './routes/porch-admins'
+import { Route as PorchBranchesRouteImport } from './routes/porch-branches'
 import { Route as PorchSettingsRouteImport } from './routes/porch-settings'
 import { Route as PorchesWaitingRouteImport } from './routes/porches-waiting'
 import { Route as PorchguyRouteImport } from './routes/porchguy'
@@ -141,6 +142,11 @@ const NextRoute = NextRouteImport.update({
 const PorchAdminsRoute = PorchAdminsRouteImport.update({
   id: '/porch-admins',
   path: '/porch-admins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PorchBranchesRoute = PorchBranchesRouteImport.update({
+  id: '/porch-branches',
+  path: '/porch-branches',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PorchSettingsRoute = PorchSettingsRouteImport.update({
@@ -404,6 +410,7 @@ export interface FileRoutesByFullPath {
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
   '/porch-admins': typeof PorchAdminsRoute
+  '/porch-branches': typeof PorchBranchesRoute
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
   '/porchguy': typeof PorchguyRoute
@@ -469,6 +476,7 @@ export interface FileRoutesByTo {
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
   '/porch-admins': typeof PorchAdminsRoute
+  '/porch-branches': typeof PorchBranchesRoute
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
   '/porchguy': typeof PorchguyRoute
@@ -535,6 +543,7 @@ export interface FileRoutesById {
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
   '/porch-admins': typeof PorchAdminsRoute
+  '/porch-branches': typeof PorchBranchesRoute
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
   '/porchguy': typeof PorchguyRoute
@@ -602,6 +611,7 @@ export interface FileRouteTypes {
     | '/my-details'
     | '/next'
     | '/porch-admins'
+    | '/porch-branches'
     | '/porch-settings'
     | '/porches-waiting'
     | '/porchguy'
@@ -667,6 +677,7 @@ export interface FileRouteTypes {
     | '/my-details'
     | '/next'
     | '/porch-admins'
+    | '/porch-branches'
     | '/porch-settings'
     | '/porches-waiting'
     | '/porchguy'
@@ -732,6 +743,7 @@ export interface FileRouteTypes {
     | '/my-details'
     | '/next'
     | '/porch-admins'
+    | '/porch-branches'
     | '/porch-settings'
     | '/porches-waiting'
     | '/porchguy'
@@ -798,6 +810,7 @@ export interface RootRouteChildren {
   MyDetailsRoute: typeof MyDetailsRoute
   NextRoute: typeof NextRoute
   PorchAdminsRoute: typeof PorchAdminsRoute
+  PorchBranchesRoute: typeof PorchBranchesRoute
   PorchSettingsRoute: typeof PorchSettingsRoute
   PorchesWaitingRoute: typeof PorchesWaitingRoute
   PorchguyRoute: typeof PorchguyRoute
@@ -947,6 +960,13 @@ declare module '@tanstack/react-router' {
       path: '/porch-admins'
       fullPath: '/porch-admins'
       preLoaderRoute: typeof PorchAdminsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/porch-branches': {
+      id: '/porch-branches'
+      path: '/porch-branches'
+      fullPath: '/porch-branches'
+      preLoaderRoute: typeof PorchBranchesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/porch-settings': {
@@ -1310,6 +1330,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyDetailsRoute: MyDetailsRoute,
   NextRoute: NextRoute,
   PorchAdminsRoute: PorchAdminsRoute,
+  PorchBranchesRoute: PorchBranchesRoute,
   PorchSettingsRoute: PorchSettingsRoute,
   PorchesWaitingRoute: PorchesWaitingRoute,
   PorchguyRoute: PorchguyRoute,

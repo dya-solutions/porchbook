@@ -56,6 +56,16 @@ export const Route = createFileRoute("/api/porch-test")({
         const sql = await getSql();
         try {
           switch (body.action) {
+            case "whoAmI": {
+              // Which database account the app runs as, and whether it can switch to porch_app.
+              const rows = await sql.query<{ owner: string; superuser: boolean; can_switch: boolean }>(
+                `select current_user as owner, (select rolsuper from pg_roles where rolname = current_user) as superuser,
+                        coalesce((select bool_or(a.set_option) from pg_auth_members a
+                                   where a.roleid = (select oid from pg_roles where rolname = 'porch_app')
+                                     and a.member = (select oid from pg_roles where rolname = current_user)), false) as can_switch`,
+              );
+              return json({ ok: true, owner: rows[0]?.owner, superuser: rows[0]?.superuser, canSwitch: rows[0]?.can_switch });
+            }
             case "photoValue": {
               // How a post's photo is kept: "blob:…" (Blob storage) or the old base64 in the database.
               const rows = await sql.query<{ photo: string }>("select photo from posts where body = $1 order by id desc limit 1", [String(body.body ?? "")]);

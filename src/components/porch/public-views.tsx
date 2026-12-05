@@ -287,6 +287,7 @@ function PorchResult({ porch, onAsk }: { porch: PorchCard; onAsk: () => void }) 
             {porch.verified ? <Verified /> : null}
           </span>
           <span className="pp-meta">{[porch.typeName, porch.country].filter(Boolean).join(" · ")}</span>
+          {porch.mainName ? <span className="pp-meta">Branch of {porch.mainName}</span> : null}
         </span>
       </Link>
       {porch.description ? <p className="pp-desc">{porch.description}</p> : null}
@@ -341,6 +342,14 @@ export function PorchPublicPage({ porchId, member }: { porchId: number; member: 
         <p className="pp-meta" style={{ textAlign: "center" }}>
           {[porch.typeName, porch.country, page.branches.length ? `${page.branches.length} ${page.branches.length === 1 ? "branch" : "branches"}` : ""].filter(Boolean).join(" · ")}
         </p>
+        {porch.mainId ? (
+          <p className="pp-meta" style={{ textAlign: "center", margin: 0 }}>
+            Branch of{" "}
+            <Link to="/porch/$porchId" params={{ porchId: String(porch.mainId) }} className="pb-link">
+              {porch.mainName}
+            </Link>
+          </p>
+        ) : null}
         <p className="pp-hero-desc">{porch.description || (porch.kind === "church" ? "This church hasn't written a welcome yet." : "This ministry hasn't described itself yet.")}</p>
         {!page.porch.approved ? <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>Only you (its admins) can see this page until Porchbook approves the porch.</p> : null}
         <div className="pp-actions" style={{ justifyContent: "center" }}>
@@ -410,11 +419,18 @@ export function PorchPublicDesk({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [posts, setPosts] = useState<PublicPost[]>([]);
+  // Stage 7: a main church may also show a post to its branches' followers.
+  const [branchCount, setBranchCount] = useState(0);
+  const [toBranches, setToBranches] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(description);
   const load = useCallback(() => {
     myPorchPublicPosts()
-      .then((result) => result.ok && setPosts(result.posts))
+      .then((result) => {
+        if (!result.ok) return;
+        setPosts(result.posts);
+        setBranchCount(result.branchCount);
+      })
       .catch(() => undefined);
   }, []);
   useEffect(() => load(), [load]);
@@ -422,13 +438,14 @@ export function PorchPublicDesk({
   async function post() {
     setBusy(true);
     setError("");
-    const result = await createPublicPost({ data: { body } }).catch(() => null);
+    const result = await createPublicPost({ data: { body, toBranches: toBranches && branchCount > 0 } }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
       setError(result?.error ?? "That didn't post. Try again.");
       return;
     }
     setBody("");
+    setToBranches(false);
     load();
   }
   async function saveWords() {
@@ -453,6 +470,14 @@ export function PorchPublicDesk({
               onChange={(event) => setBody(event.target.value)}
               style={{ resize: "vertical", minHeight: 110 }}
             />
+            {branchCount ? (
+              <label className="pb-row" style={{ cursor: "pointer", gap: 10 }}>
+                <input type="checkbox" checked={toBranches} onChange={(event) => setToBranches(event.target.checked)} style={{ width: 22, height: 22 }} />
+                <span style={{ fontSize: 15 }}>
+                  Also show it to the followers of our {branchCount === 1 ? "branch" : `${branchCount} branches`}
+                </span>
+              </label>
+            ) : null}
             {error ? <p className="text-danger" style={{ margin: 0, fontSize: 14 }}>{error}</p> : null}
             <button type="button" className="pb-btn" disabled={busy || !body.trim()} onClick={() => void post()}>
               {busy ? "Posting…" : "Post publicly"}

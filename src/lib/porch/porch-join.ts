@@ -54,6 +54,9 @@ let ready: Promise<void> | null = null;
 function ensure(sql: Sql) {
   ready ??= (async () => {
     await sql.query("alter table porches add column if not exists main_porch_id integer references porches (id)");
+    // Stage 7: a branch link is "asked" until the main church's Lead admin approves it ("linked").
+    await sql.query("alter table porches add column if not exists branch_status text");
+    await sql.query("alter table porches add column if not exists branch_asked_at timestamptz");
     await sql.query("alter table porches add column if not exists decided_at timestamptz");
     await sql.query("alter table porches drop constraint if exists porches_status_chk");
     await sql.query("alter table porches add constraint porches_status_chk check (status in ('waiting', 'approved', 'suspended', 'declined'))");
@@ -254,6 +257,8 @@ export const startPorch = createServerFn({ method: "POST" })
       ],
     );
     const porchId = made[0].id;
+    // Stage 7: saying "this is a branch" only asks; the main church's Lead admin decides.
+    if (mainPorchId) await sql.query("update porches set branch_status = 'asked', branch_asked_at = now() where id = $1", [porchId]);
     await sql.query("insert into porch_settings (porch_id) values ($1) on conflict do nothing", [porchId]);
     await sql.query("insert into porch_admins (porch_id, user_id, added_by) values ($1, $2, 'started it') on conflict do nothing", [porchId, context.userId]);
     // Whoever starts a church is its first member (and admin). A ministry has admins only.

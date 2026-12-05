@@ -59,12 +59,22 @@ export function ensurePublic(sql: Sql) {
     $$`);
     // Branches name their main church (Stage 5a adds this too; it may not be there yet on a new database).
     await sql.query("alter table porches add column if not exists main_porch_id integer references porches (id)");
+    // Stage 7: the link only counts once the main church's Lead admin approves it ("linked").
+    // Links named before Stage 7 were never approved, so they start as "asked".
+    await sql.query("alter table porches add column if not exists branch_status text");
+    await sql.query("alter table porches add column if not exists branch_asked_at timestamptz");
+    await sql.query("update porches set branch_status = 'asked', branch_asked_at = coalesce(branch_asked_at, created_at) where main_porch_id is not null and branch_status is null");
+    // Stage 7: a main church may also show a public post to the followers of its branches.
+    await sql.query("alter table public_posts add column if not exists to_branches boolean not null default false");
+    await sql.query(`create or replace function main_of(pid integer) returns integer language sql stable as $$
+      select main_porch_id from porches where id = pid and branch_status = 'linked'
+    $$`);
     // The porches a person follows: the ones they chose, plus their own church and its main church,
     // plus every porch they run (any admin level), which they can't unfollow while they're its admin.
     await sql.query(`create or replace function follows_porch(uid text, pid integer) returns boolean language sql stable as $$
       select exists (select 1 from porch_follows f where f.user_id = uid and f.porch_id = pid)
           or pid = church_of(uid)
-          or pid = (select main_porch_id from porches where id = church_of(uid))
+          or pid = main_of(church_of(uid))
           or exists (select 1 from porch_admins a join porches c on c.id = a.porch_id
                       where a.user_id = uid and a.porch_id = pid and (c.kind = 'ministry' or in_porch(uid, pid)))
     $$`);
@@ -165,7 +175,14 @@ export const publicFeed = createServerFn({ method: "POST" })
       "select count(*)::int as n from porches c where c.status = 'approved' and follows_porch($1, c.id)",
       [context.userId],
     );
-    const posts = await postsWhere(sql, context.userId, "follows_porch($1, pp.porch_id)", []);
+    // Stage 7: plus a main church's posts it chose to show to its branches' followers.
+    const posts = await postsWhere(
+      sql,
+      context.userId,
+      `(follows_porch($1, pp.porch_id) or (pp.to_branches and exists (
+          select 1 from porches b where b.main_porch_id = pp.porch_id and b.branch_status = 'linked' and b.status = 'approved' and follows_porch($1, b.id))))`,
+      [],
+    );
     return { following: Number(following[0]?.n ?? 0), posts };
   });
 
@@ -191,8 +208,9 @@ export const reactPublic = createServerFn({ method: "POST" })
 export const createPublicPost = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => {
-    const raw = asRecord(input).body;
-    return { body: typeof raw === "string" ? raw.replace(/[ \t]+/g, " ").trim().slice(0, PUBLIC_POST_MAX) : "" };
+    const record = asRecord(input);
+    const raw = record.body;
+    return { body: typeof raw === "string" ? raw.replace(/[ \t]+/g, " ").trim().slice(0, PUBLIC_POST_MAX) : "", toBranches: record.toBranches === true };
   })
   .handler(async ({ context, data }) => {
     if (!data.body) return { ok: false as const, error: "Write something first." };
@@ -209,7 +227,17 @@ export const createPublicPost = createServerFn({ method: "POST" })
       return { ok: false as const, error: "Only porches post on the public porch. Continue as your porch to post for it." };
     }
     if (porch.status !== "approved") return { ok: false as const, error: `${porch.name} can post publicly once Porchbook approves it.` };
-    const made = await sql.query<{ id: number }>("insert into public_posts (porch_id, author_id, body) values ($1, $2, $3) returning id", [porch.id, context.userId, data.body]);
+    // Stage 7: a main church may also show it to the followers of its linked branches.
+    let toBranches = false;
+    if (data.toBranches) {
+      const branches = await sql.query("select 1 from porches where main_porch_id = $1 and branch_status = 'linked' and status = 'approved' limit 1", [porch.id]);
+      if (!branches.length) return { ok: false as const, error: `${porch.name} has no branches to share with.` };
+      toBranches = true;
+    }
+    const made = await sql.query<{ id: number }>(
+      "insert into public_posts (porch_id, author_id, body, to_branches) values ($1, $2, $3, $4) returning id",
+      [porch.id, context.userId, data.body, toBranches],
+    );
     return { ok: true as const, id: made[0].id };
   });
 
@@ -251,17 +279,22 @@ export type PorchCard = {
   canAskToJoin: boolean;
   /** You run it (you can "Continue as" it). */
   runs: boolean;
+  /** Stage 7: the main church this porch is a (linked) branch of. */
+  mainId: number | null;
+  mainName: string;
 };
 
 const CARD_SELECT = `
   select c.id, c.name, c.kind, c.ministry_type, c.ministry_other, c.country, c.town, c.description, s.accent, c.verified,
          porch_follower_count(c.id) as followers,
          follows_porch($1, c.id) as following,
-         (c.id = church_of($1) or c.id = (select main_porch_id from porches where id = church_of($1))) as own_church,
+         (c.id = church_of($1) or c.id = main_of(church_of($1))) as own_church,
+         bm.id as main_id, bm.name as main_name,
          exists (select 1 from porch_admins a where a.user_id = $1 and a.porch_id = c.id and (c.kind = 'ministry' or in_porch($1, c.id))) as admin_here,
          (c.kind = 'church' and church_of($1) is null) as can_ask,
          can_act_as($1, c.id) as runs
-    from porches c left join porch_settings s on s.porch_id = c.id`;
+    from porches c left join porch_settings s on s.porch_id = c.id
+    left join porches bm on bm.id = c.main_porch_id and c.branch_status = 'linked' and bm.status = 'approved'`;
 
 type CardRow = {
   id: number;
@@ -280,6 +313,8 @@ type CardRow = {
   admin_here: unknown;
   can_ask: unknown;
   runs: unknown;
+  main_id: number | null;
+  main_name: string | null;
 };
 function toCard(row: CardRow): PorchCard {
   return {
@@ -298,6 +333,8 @@ function toCard(row: CardRow): PorchCard {
     adminHere: yes(row.admin_here),
     canAskToJoin: yes(row.can_ask),
     runs: yes(row.runs),
+    mainId: row.main_id ? Number(row.main_id) : null,
+    mainName: row.main_name ?? "",
   };
 }
 
@@ -348,7 +385,7 @@ export const setFollow = createServerFn({ method: "POST" })
     const sql = await getSql();
     await ensurePublic(sql);
     const porch = await sql.query<{ id: number; own: unknown; runs: unknown }>(
-      "select c.id, (c.id = church_of($1) or c.id = (select main_porch_id from porches where id = church_of($1))) as own, exists (select 1 from porch_admins a where a.user_id = $1 and a.porch_id = c.id and (c.kind = 'ministry' or in_porch($1, c.id))) as runs from porches c where c.id = $2 and c.status = 'approved'",
+      "select c.id, (c.id = church_of($1) or c.id = main_of(church_of($1))) as own, exists (select 1 from porch_admins a where a.user_id = $1 and a.porch_id = c.id and (c.kind = 'ministry' or in_porch($1, c.id))) as runs from porches c where c.id = $2 and c.status = 'approved'",
       [context.userId, data.porchId],
     );
     if (!porch[0]) return { ok: false as const, error: "That porch isn't on the public porch." };
@@ -371,7 +408,7 @@ export const porchPage = createServerFn({ method: "POST" })
     // A porch that isn't approved has no public page yet (except for its own admins, to see how it will look).
     if (!row || (row.status !== "approved" && !yes(row.runs))) return { ok: false as const, error: "That porch isn't on the public porch." };
     const branches = await sql.query<{ id: number; name: string; town: string; country: string }>(
-      "select id, name, town, country from porches where main_porch_id = $1 and status = 'approved' order by name",
+      "select id, name, town, country from porches where main_porch_id = $1 and branch_status = 'linked' and status = 'approved' order by name",
       [data.porchId],
     );
     const posts = row.status === "approved" ? await postsWhere(sql, context.userId, "pp.porch_id = $2", [data.porchId]) : [];
@@ -466,5 +503,10 @@ export const myPorchPublicPosts = createServerFn({ method: "POST" })
     const acting = await sql.query<{ id: number | null }>("select acting_porch_id as id from profiles where user_id = $1 and can_act_as($1, acting_porch_id)", [context.userId]);
     if (!acting[0]?.id) return { ok: false as const, posts: [] as PublicPost[] };
     const posts = await postsWhere(sql, context.userId, "pp.porch_id = $2", [acting[0].id], 30);
-    return { ok: true as const, posts };
+    // Stage 7: how many linked branches it has (for "Also show to our branches' followers").
+    const branches = await sql.query<{ n: number }>(
+      "select count(*)::int as n from porches where main_porch_id = $1 and branch_status = 'linked' and status = 'approved'",
+      [acting[0].id],
+    );
+    return { ok: true as const, posts, branchCount: Number(branches[0]?.n ?? 0) };
   });

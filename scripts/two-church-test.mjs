@@ -26,7 +26,7 @@ const require = createRequire(join(ROOT, "package.json"));
 const { chromium } = require("playwright");
 
 /** Areas already made private (Stage 3 adds to this list, one area at a time). */
-const AREAS_DONE = ["details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings"];
+const AREAS_DONE = ["branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings"];
 
 const PORT = 8090;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -48,7 +48,7 @@ const server = spawn(
   [join(ROOT, "scripts", "with-app-env.mjs"), process.execPath, join(ROOT, "node_modules", "vite", "bin", "vite.js"), "dev", "--host", "127.0.0.1", "--port", String(PORT)],
   {
     cwd: ROOT,
-    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "" },
+    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "" },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
@@ -1061,6 +1061,10 @@ try {
   const benUnfollows = await ben.call("lib/porch/public-porch.ts", "setFollow", { porchId: ministry?.id, follow: false });
   record("sanity", "feed", "Running a porch means following it, and you can't unfollow it while you're its admin", (benFollows ?? []).some((p) => p.name === "Abe Ministry" && p.following && p.adminHere) && benUnfollows?.ok === false);
 
+  console.log("\nThe test database runs like the live one");
+  const dbWho = await helper("whoAmI");
+  record("sanity", "accounts", "The test database runs as a Neon-like owner account (not all-powerful), and the app switches to the limited account for people", dbWho?.ok === true && dbWho.owner === "porch_owner" && dbWho.superuser === false && dbWho.canSwitch === true, JSON.stringify(dbWho ?? {}));
+
   // ---------------- Ready for real members ----------------
   console.log("\nReady for real members: the database lock");
   // Queries that "forget" the church check, asked as each person: the database itself must hide other churches' rows.
@@ -1172,6 +1176,90 @@ try {
   record("sanity", "accounts", "Their details (phone) and sign-in are gone", !has(forgetAfter?.rows, "+256700000099") && deeSignIn !== 200);
   const followersAfter = await followersOfA();
   record("sanity", "accounts", "Their follow is gone (Porch A's follower count drops by one)", typeof followersBefore === "number" && followersAfter === followersBefore - 1, `${followersBefore} → ${followersAfter}`);
+
+  // ---------------- Stage 7: Branches ----------------
+  console.log("\nStage 7: Branches (Porch B asks to be a branch of Porch A)");
+  const BR = "lib/porch/porch-branches.ts";
+  const cardOf = async (p, name) => ((await p.call(PUB, "findPorches", { query: name })) ?? []).find((c) => c.name === name);
+  const abeAsks = await abe.call(BR, "askToBeBranch", { mainId: porchB });
+  record("isolation", "branches", "A plain member can't ask for their church to be a branch", abeAsks?.ok === false);
+  const brBenAsks = await ben.call(BR, "askToBeBranch", { mainId: porchA });
+  const benAsksTwice = await ben.call(BR, "askToBeBranch", { mainId: porchA });
+  record("sanity", "branches", "Porch B's Lead admin asks to be a branch of Porch A (once)", brBenAsks?.ok === true && benAsksTwice?.ok === false, brBenAsks?.error ?? "");
+  const asked = await cardOf(nell, "Porch B");
+  record("sanity", "branches", "While only asked, Porch B doesn't show as a branch yet", !!asked && !asked.mainName);
+  const annPanel = await ann.call(BR, "branchPanel");
+  record("sanity", "branches", "Porch A's Lead admin sees Porch B asking", annPanel?.ok === true && (annPanel.waiting ?? []).some((w) => w.name === "Porch B"));
+  const patDecides = await pat.call(BR, "decideBranch", { branchId: porchB, approve: true });
+  const brBenDecides = await ben.call(BR, "decideBranch", { branchId: porchB, approve: true });
+  record("isolation", "branches", "Only the main church's Lead admin decides (not its Public page editor, not the branch itself)", patDecides?.ok === false && brBenDecides?.ok === false);
+  const brAnnApproves = await ann.call(BR, "decideBranch", { branchId: porchB, approve: true });
+  record("sanity", "branches", "Porch A's Lead admin approves", brAnnApproves?.ok === true);
+  const linkedCard = await cardOf(nell, "Porch B");
+  const pageA = await nell.call(PUB, "porchPage", { porchId: porchA });
+  const pageB = await nell.call(PUB, "porchPage", { porchId: porchB });
+  record("sanity", "branches", "Find porches and Porch B's page say \"Branch of Porch A\"; Porch A's page lists Porch B", linkedCard?.mainName === "Porch A" && pageB?.porch?.mainName === "Porch A" && (pageA?.branches ?? []).some((b) => b.name === "Porch B"));
+  const annHasBranches = await ann.call(BR, "askToBeBranch", { mainId: porchB });
+  record("isolation", "branches", "A main church can't also become a branch (one level only)", annHasBranches?.ok === false);
+
+  console.log("\nStage 7: nothing private crosses the link");
+  const fAnn = await helper("forgetful", { email: ann.email });
+  const fBen = await helper("forgetful", { email: ben.email });
+  record("isolation", "branches", "Asked as the main church's Lead admin, a forgetful query returns none of the branch's rows", B_ONLY.every((t) => !has(fAnn?.rows, t)) && has(fAnn?.rows, "A private post in Porch A"));
+  record("isolation", "branches", "Asked as the branch's Lead admin, it returns none of the main church's rows", A_ONLY.every((t) => !has(fBen?.rows, t)) && has(fBen?.rows, "A private post in Porch B"));
+  const annFeedLinked = await ann.call("lib/porch/api.ts", "getFeed", { filter: "all" });
+  const benFeedLinked = await ben.call("lib/porch/api.ts", "getFeed", { filter: "all" });
+  record("isolation", "branches", "Neither church's private feed shows the other's posts", !has(annFeedLinked, "A private post in Porch B") && !has(benFeedLinked, "A private post in Porch A"));
+  const brAnnSeesCara = await ann.call(MB, "memberDetailsOf", { userId: cara.userId });
+  const benSeesAbe = await ben.call(MB, "memberDetailsOf", { userId: abe.userId });
+  record("isolation", "branches", "Neither church's admins see the other's member details (phones)", brAnnSeesCara?.ok === false && benSeesAbe?.ok === false);
+  const annOfficesLinked = await ann.call("lib/porch/offices.ts", "listOffices");
+  const annOpensB = await ann.call("lib/porch/offices.ts", "openOffice", { key: "youth-desk-b" });
+  record("isolation", "branches", "The main church can't see or open the branch's offices", !has(annOfficesLinked, "youth-desk-b") && annOpensB?.ok !== true);
+  const annDmCara = await ann.call("lib/porch/api.ts", "sendMessage", { userId: cara.userId, body: "Main church writing to a branch member" });
+  record("isolation", "branches", "The main church's admin can't message the branch's members", annDmCara?.ok !== true);
+  const caraNow = await helper("person", { email: cara.email });
+  record("isolation", "branches", "A branch member still belongs to one church only (not the main church)", JSON.stringify(caraNow?.porches ?? []) === JSON.stringify([porchB]), JSON.stringify(caraNow?.porches));
+  const bJoiner = await person("Bea Branchjoiner", "bea@two-church.test");
+  await verify(bJoiner);
+  const codeBNow = (await helper("porchInfo", { name: "Porch B" })).porch?.invite_code;
+  const beaAsks = await bJoiner.call(MB, "requestToJoin", { code: codeBNow, fullName: "Bea Branchjoiner", phone: "+256700000077", city: "Kampala" });
+  const benWaitingB = await ben.call(MB, "waitingToJoin");
+  const annWaitingB = await ann.call(MB, "waitingToJoin");
+  record("isolation", "branches", "Someone asking to join the branch shows to the branch's admins, never to the main church's", beaAsks?.ok === true && has(benWaitingB, "Bea Branchjoiner") && !has(annWaitingB, "Bea Branchjoiner") && !has(annWaitingB, "+256700000077"), beaAsks?.error ?? "");
+
+  console.log("\nStage 7: sharing a public post to the branches' followers");
+  await nell.call(PUB, "setFollow", { porchId: porchB, follow: true });
+  await ann.call("lib/porch/porch-join.ts", "actAs", { porchId: porchA });
+  const shared = await ann.call(PUB, "createPublicPost", { body: "Porch A to all its branches", toBranches: true });
+  const notShared = await ann.call(PUB, "createPublicPost", { body: "Porch A only to its own followers" });
+  await ann.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+  const nellFeed = await nell.call(PUB, "publicFeed");
+  record("sanity", "branches", "A main church's post shared to branches reaches someone who follows only the branch", shared?.ok === true && has(nellFeed, "Porch A to all its branches"));
+  record("isolation", "branches", "…but its other posts don't, and nothing private ever does", notShared?.ok === true && !has(nellFeed, "Porch A only to its own followers") && !has(nellFeed, "A private post in Porch A"));
+  await ben.call("lib/porch/porch-join.ts", "actAs", { porchId: porchB });
+  const branchShares = await ben.call(PUB, "createPublicPost", { body: "B has no branches", toBranches: true });
+  await ben.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+  record("isolation", "branches", "A church with no branches can't share to branches", branchShares?.ok === false);
+
+  console.log("\nStage 7: ending a link, from either side");
+  const abeEnds = await abe.call(BR, "endBranchLink", { branchId: porchB });
+  record("isolation", "branches", "A plain member can't end the link", abeEnds?.ok === false);
+  const benEnds = await ben.call(BR, "endBranchLink", { branchId: porchB });
+  const endedCard = await cardOf(nell, "Porch B");
+  const pageAEnded = await nell.call(PUB, "porchPage", { porchId: porchA });
+  record("sanity", "branches", "The branch's Lead admin ends the link: \"Branch of\" and the list entry disappear", benEnds?.ok === true && !endedCard?.mainName && !(pageAEnded?.branches ?? []).length);
+  const nellFeedEnded = await nell.call(PUB, "publicFeed");
+  record("sanity", "branches", "…and the shared post no longer reaches the ex-branch's followers", !has(nellFeedEnded, "Porch A to all its branches"));
+  await ben.call(BR, "askToBeBranch", { mainId: porchA });
+  const annDeclines = await ann.call(BR, "decideBranch", { branchId: porchB, approve: false });
+  const benAfterDecline = await ben.call(BR, "branchPanel");
+  record("sanity", "branches", "Asked again and declined: Porch B has no main church", annDeclines?.ok === true && benAfterDecline?.ok === true && !benAfterDecline.main);
+  await ben.call(BR, "askToBeBranch", { mainId: porchA });
+  await ann.call(BR, "decideBranch", { branchId: porchB, approve: true });
+  const annEnds = await ann.call(BR, "endBranchLink", { branchId: porchB });
+  const benAfterEnd = await ben.call(BR, "branchPanel");
+  record("sanity", "branches", "The main church's Lead admin can end the link too", annEnds?.ok === true && benAfterEnd?.ok === true && !benAfterEnd.main);
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));

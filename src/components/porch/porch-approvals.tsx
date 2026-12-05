@@ -77,7 +77,7 @@ export function PorchApprovals() {
               </p>
             ) : null}
             {porch.mainName ? (
-              <p className="ofc-hint" style={{ whiteSpace: "normal" }}>Says it is a branch of {porch.mainName} (linking comes later)</p>
+              <p className="ofc-hint" style={{ whiteSpace: "normal" }}>Asks to be a branch of {porch.mainName} ({porch.mainName}'s Lead admin decides that)</p>
             ) : null}
           </div>
           <div className="ofc-admin">
