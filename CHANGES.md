@@ -1027,7 +1027,7 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
     - sharing reaches the branch's followers and only public posts;
     - ending works from either side, and declining works.
   - the after-push check on porchbook.app passed.
-- **Pictures:** :
+- **Pictures:** `../after-stage7/`:
   1. Porch settings with Branches;
   2. Branches before asking;
   3. finding the main church;
@@ -1042,7 +1042,7 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
   12. the post box with the share tick;
   13. "Continue as".
 - **Test data on this computer:** Grace Test Church is now a branch of Phaneroo Ministries Mbarara (for the pictures). The after-push check on porchbook.app passed: Ready, lock check OK, 0 errors in the new version's logs.
-- **A slip, fixed:** while taking the pictures, one *local* test password (the org-starter account, which exists only on this computer) was shown in Claude's working output. It has been changed, and the new one is only in .
+- **A slip, fixed:** while taking the pictures, one *local* test password (the org-starter account, which exists only on this computer) was shown in Claude's working output. It has been changed, and the new one is only in `TEST-ACCOUNT.md`.
 
 ## Approved for the redesign stage
 
