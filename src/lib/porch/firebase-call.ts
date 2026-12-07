@@ -10,12 +10,13 @@ type FirebaseEnv = {
 export type FirebaseMember = { uid: string; name: string };
 
 function env(): FirebaseEnv {
-  const bag = import.meta.env as Record<string, string | undefined>;
+  // 8 Dec 2026: name each setting. Reading the whole import.meta.env made the build copy every
+  // setting into phones' code, including the Git details of the latest version.
   return {
-    apiKey: bag.VITE_FIREBASE_API_KEY,
-    authDomain: bag.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: bag.VITE_FIREBASE_PROJECT_ID,
-    appId: bag.VITE_FIREBASE_APP_ID,
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
   };
 }
 

@@ -342,6 +342,33 @@ export const waitingPorches = createServerFn({ method: "POST" })
     };
   });
 
+/**
+ * 8 Dec 2026 (JT): the platform owner's list of blocked attempts (someone trying something they're not
+ * allowed to). They used to be emailed to the original creator; now they're only shown here.
+ */
+export const blockedAttempts = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    if (!(await isOwner(sql, context.userId))) return { ok: false as const, error: "Only the platform owner sees this list.", attempts: [] };
+    const rows = await sql
+      .query<{ id: number; who: string | null; church: string | null; detail: string; at: string }>(
+        `select g.id, p.display_name as who, c.name as church, g.detail,
+                to_char(g.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at
+           from guard_attempts g
+           left join profiles p on p.user_id = g.user_id
+           left join porches c on c.id = my_porch(g.user_id)
+          where g.created_at > now() - interval '30 days'
+          order by g.created_at desc
+          limit 50`,
+      )
+      .catch(() => []);
+    return {
+      ok: true as const,
+      attempts: rows.map((row) => ({ id: row.id, who: row.who ?? "Someone signed out", church: row.church ?? "", detail: row.detail, at: row.at })),
+    };
+  });
+
 /** The platform owner approves or declines a waiting porch. */
 export const decidePorch = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

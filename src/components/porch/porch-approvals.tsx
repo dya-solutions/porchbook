@@ -2,7 +2,7 @@
 // anyone who started or runs a porch.
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { decidePorch, myPorches, waitingPorches } from "@/lib/porch/porch-join";
+import { blockedAttempts, decidePorch, myPorches, waitingPorches } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
 import { shown as featureShown } from "@/lib/porch/on-hold";
@@ -104,10 +104,51 @@ export function PorchApprovals() {
           ))}
         </div>
       ) : null}
+      {porches ? <BlockedAttempts /> : null}
       {porches ? <FileStorage /> : null}
       <Link to="/" search={{ room: "all" } as never} className="pb-link" style={{ alignSelf: "flex-start" }}>
         ← Back
       </Link>
+    </div>
+  );
+}
+
+/** Platform owner (8 Dec 2026): what people tried and were refused, the last 30 days. No emails. */
+function BlockedAttempts() {
+  const [list, setList] = useState<Extract<Awaited<ReturnType<typeof blockedAttempts>>, { ok: true }>["attempts"] | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    blockedAttempts()
+      .then((result) => setList(result.ok ? result.attempts : []))
+      .catch(() => setList([]));
+  }, []);
+  if (!list) return null;
+  const when = (at: string) => new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const shownList = open ? list : list.slice(0, 5);
+  return (
+    <div className="pb-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div>
+        <p style={{ margin: 0, fontWeight: 700 }}>Blocked attempts</p>
+        <p className="pb-quiet" style={{ margin: "2px 0 0", fontSize: 14 }}>
+          Things people tried that Porchbook refused, in the last 30 days. Nothing was changed.
+        </p>
+      </div>
+      {list.length === 0 ? <p className="pb-quiet" style={{ margin: 0, fontSize: 15 }}>None.</p> : null}
+      {shownList.map((item) => (
+        <div key={item.id} className="pb-lite-row" style={{ display: "block", padding: "8px 0", borderTop: "1px solid var(--pb-line, #e6e2d6)" }}>
+          <p style={{ margin: 0, fontSize: 15 }}>
+            <strong>{item.who}</strong>
+            {item.church ? <span className="pb-quiet"> · {item.church}</span> : null}
+          </p>
+          <p style={{ margin: "2px 0 0", fontSize: 15 }}>{item.detail}</p>
+          <p className="pb-quiet" style={{ margin: "2px 0 0", fontSize: 13 }}>{when(item.at)}</p>
+        </div>
+      ))}
+      {list.length > 5 ? (
+        <button type="button" className="pb-btn2" style={{ alignSelf: "flex-start", minHeight: 44 }} onClick={() => setOpen((v) => !v)}>
+          {open ? "Show fewer" : `Show all ${list.length}`}
+        </button>
+      ) : null}
     </div>
   );
 }

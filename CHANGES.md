@@ -1152,6 +1152,12 @@ Everything below is **switched off, not deleted** (switches in `on-hold.ts`). Th
   - the PorchGuy's shared screen is closed while he's on hold;
   - Porch B's Lead admin can't reset a Porch A member's password, remove their photo or take them off the roll.
 
+### 27. Blocked attempts shown to the platform owner; no build details in the app (8 Dec 2026)
+- **Blocked attempts** (someone trying something they're not allowed to) now show in Porches waiting for approval, for the platform owner only: who, their church, what they tried and when, for the last 30 days (the latest 5, with "Show all"). No emails.
+- **Build details removed from the app's code.** One file read every app setting at once, so the build copied all of them into phones' code, including the GitHub name, login and latest commit message. It now reads only the four settings it needs.
+- The undo-point tags are on GitHub too.
+- Checked: the type check and the build pass; **two-church test: 357 passed, 0 failed**. New checks: the platform owner sees blocked attempts and a church's Lead admin doesn't; the built app's code holds no build details.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

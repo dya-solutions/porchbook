@@ -1368,6 +1368,16 @@ try {
   const ad8_abeStill = await helper("person", { email: abe.email });
   record("sanity", "admin", "Porch B's Lead admin can't remove a Porch A member's photo or take them off the roll", ad8_otherFace && ad8_otherRoll && Array.isArray(ad8_abeStill?.porches) && ad8_abeStill.porches.length > 0);
 
+  // Blocked attempts are shown to the platform owner (Porches waiting for approval), never emailed.
+  const ad8_ownerList = await olive.call("lib/porch/porch-join.ts", "blockedAttempts");
+  const ad8_benList = await ben.call("lib/porch/porch-join.ts", "blockedAttempts").catch(() => null);
+  record(
+    "sanity",
+    "admin",
+    `The platform owner sees blocked attempts (${ad8_ownerList?.attempts?.length ?? 0} listed, including Porch B's password try); a church's Lead admin doesn't`,
+    ad8_ownerList?.ok === true && (ad8_ownerList.attempts ?? []).some((a) => /outside their church/.test(a.detail)) && ad8_benList?.ok !== true,
+  );
+
   // ---------------- 8 Dec 2026: outside addresses ----------------
   // So an address of the original creator (or a service we never agreed) can never come back.
   console.log("\nOutside addresses");
@@ -1387,6 +1397,11 @@ try {
     }
   }
   record("sanity", "outside", `The built app's code names none of them (${o8Hits.join("; ") || "none found"})`, existsSync(o8Assets) && o8Hits.length === 0);
+  // The build must not copy its settings (Git name, login, commit messages) into phones' code.
+  const o8EnvHits = existsSync(o8Assets)
+    ? readdirSync(o8Assets).filter((f) => f.endsWith(".js") && /VITE_VERCEL_GIT|VERCEL_GIT_COMMIT|GIT_COMMIT_AUTHOR|BASE_URL:[^,]{1,8},DEV:/.test(readFileSync(join(o8Assets, f), "utf8")))
+    : ["no build"];
+  record("sanity", "outside", `The built app's code holds no build details (Git name, login, commit messages) (${o8EnvHits.join(", ") || "none found"})`, o8EnvHits.length === 0);
   // The app's own source: no creator address written in as a default.
   const o8Source = ["src/lib/porch/line-call.ts", "src/routes/api/line-relay.ts", "src/lib/porch/audio-worker.server.ts", "src/lib/porch/guard.server.ts", "src/lib/porch/trouble.ts"].map((f) => readFileSync(join(ROOT, f), "utf8"));
   record("sanity", "outside", "No creator address is written into the calls, sound, blocked-attempts or Feedback code", o8Source.every((text) => !/(?:https?|wss?):\/\/[^"'`\s]*(onrender\.com|formsubmit\.co)/.test(text)));
