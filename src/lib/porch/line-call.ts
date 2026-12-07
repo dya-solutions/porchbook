@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { shown } from "@/lib/porch/on-hold";
 
-const LINE: string =
-  (import.meta.env.VITE_CALL_LINE as string | undefined) || "wss://porchbook-calls.onrender.com";
+// 8 Dec 2026: no built-in address any more. The old default was the original creator's call server;
+// our own free setup comes in Stage 8 and will be a setting, not written into the code.
+const LINE: string = (import.meta.env.VITE_CALL_LINE as string | undefined) || "";
 
 const EMOJI = [
   "😀", "😎", "🤖", "👻", "🐶", "🐱", "🦊", "🐼", "🐸", "🐵", "🦁", "🐯", "🐨", "🐙", "🦋", "🐢",
@@ -850,7 +851,7 @@ let connecting: Promise<void> | null = null;
 
 export async function goOnline(name: string) {
   // Calls are switched off until Stage 8 (on-hold.ts): never open the line.
-  if (!shown("calls")) return;
+  if (!shown("calls") || !LINE) return;
   const clean = name.trim().slice(0, 128);
   if (yielded || clean.length < 2) return;
   // One join at a time; a second call while one is in flight would open a

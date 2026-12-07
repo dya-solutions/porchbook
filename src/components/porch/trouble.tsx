@@ -343,10 +343,16 @@ export function TroubleBar() {
       void fileNote("local");
       return;
     }
+    // Porchbook's own tips (written into the app, nothing sent anywhere).
     const known = hintFor(shown) || hintFor(words);
     if (known) {
       setHelp(known);
       setStep("answer");
+      return;
+    }
+    // 8 Dec 2026: the AI helper is off (on-hold.ts, aiHelp), so the report goes straight to the church.
+    if (!featureShown("aiHelp")) {
+      void fileNote("unclear");
       return;
     }
     setBusy(true);

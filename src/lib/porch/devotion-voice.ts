@@ -12,7 +12,7 @@ function rec(input: unknown): Record<string, unknown> {
   return input && typeof input === "object" ? (input as Record<string, unknown>) : {};
 }
 async function isFounder(sql: Sql, userId: string) {
-  const me = await sql.query<{ is_founder: boolean }>("select is_porch_admin($1) as is_founder", [userId]);
+  const me = await sql.query<{ is_founder: boolean }>("select (is_porch_admin($1) and church_of($1) = 1) as is_founder", [userId]);
   return boolish(me[0]?.is_founder);
 }
 async function settings(sql: Sql) {

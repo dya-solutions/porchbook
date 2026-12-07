@@ -8,6 +8,8 @@ import { createMiddleware, createStart } from "@tanstack/react-start";
  * the database itself returns only their church's private rows. Signed out: no church rows at all.
  */
 const databaseKnowsWhoIsAsking = createMiddleware().server(async ({ next, request }) => {
+  // 8 Dec 2026: before anything else, the server refuses unagreed outside addresses.
+  await import("@/lib/outside-guard.server");
   // ONLY a `*.server` module here, so nothing of the sign-in system reaches the browser.
   const { withDatabaseUser } = await import("@/lib/db-user.server");
   return withDatabaseUser(request, async () => next());

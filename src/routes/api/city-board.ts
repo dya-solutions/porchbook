@@ -62,7 +62,7 @@ async function sessionOf(request: Request) {
 
 async function founder(userId: string) {
   const sql = await getSql();
-  const me = await sql.query<{ is_founder: unknown }>("select is_porch_admin($1) as is_founder", [userId]);
+  const me = await sql.query<{ is_founder: unknown }>("select (is_porch_admin($1) and church_of($1) = 1) as is_founder", [userId]);
   return boolish(me[0]?.is_founder);
 }
 
@@ -111,6 +111,9 @@ export const Route = createFileRoute("/api/city-board")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        // 8 Dec 2026: the porch guy's screen is one board shared by every church (no church tag). Off
+        // while the PorchGuy is on hold; when he returns only Phaneroo's Lead admin changes it.
+        if (!shown("porchGuy")) return new Response("Not found", { status: 404 });
         const session = await sessionOf(request);
         if (!session?.user) return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
         const url = new URL(request.url);
@@ -139,6 +142,7 @@ export const Route = createFileRoute("/api/city-board")({
         });
       },
       POST: async ({ request }) => {
+        if (!shown("porchGuy")) return new Response("Not found", { status: 404 });
         const session = await sessionOf(request);
         if (!session?.user) return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
         if (!(await founder(session.user.id))) {
@@ -238,6 +242,7 @@ export const Route = createFileRoute("/api/city-board")({
         }
       },
       DELETE: async ({ request }) => {
+        if (!shown("porchGuy")) return new Response("Not found", { status: 404 });
         const session = await sessionOf(request);
         if (!session?.user) return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
         if (!(await founder(session.user.id))) {

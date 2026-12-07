@@ -1127,6 +1127,31 @@ Everything below is **switched off, not deleted** (switches in `on-hold.ts`). Th
   - a Lead admin's page says "Lead admin", and another church's Lead admin gets Admin tools while a plain member doesn't;
   - the old founder note isn't returned to another church.
 
+### 26. Calls confirmed off, the creator's addresses blocked, admin actions kept to one church (8 Dec 2026)
+**Calls (A07), confirmed.** Calls stay switched off, and nothing can reach the creator's call server any more:
+- The calls code no longer has the creator's addresses written in as a fallback. The phone part (`line-call.ts`) only connects if our own call address is set (`VITE_CALL_LINE`, not set), and the server parts (`line-relay.ts`, `audio-worker.server.ts`) refuse unless our own server addresses are set.
+- Checked on this computer with the 15-second check, and in the live site's code (see the report).
+
+**Outside addresses.** The server now has a list of addresses it refuses to contact (`src/lib/outside-guard.server.ts`): the original creator's (onrender.com, formsubmit.co, porch.team), the Grok app builder's (grok.me, grok.com, app-builder-testing.com, x.ai) and services we never agreed (all for features on hold). A refused request never leaves the server.
+- The emails of blocked attempts to the creator's personal address were already removed (entry 24). Blocked attempts are only kept in the database now.
+- Feedback's "Try this first" AI helper sent what members typed to x.ai (Grok's AI). It's switched off (`aiHelp`). Porchbook's own hints still show, and every problem report goes straight to the church.
+- grok.com is no longer trusted to steer Porchbook from a surrounding page.
+- `scripts/live-code-scan.mjs` lists every outside address written in the live site's code.
+
+**Admin actions kept to one church.** I went through every admin and owner action that writes to a table without a church tag.
+- The radio studio, the devotional voice settings, the PorchGuy's credit and his shared screen (the city board) are one set of settings for every church. Before, any church's Lead admin (or Head of Communications) could change them for everyone, including deleting radio files. Now only Phaneroo's Lead admin can, and nobody while those features are on hold. The PorchGuy's screen answers "not found" to everyone while he's on hold.
+- Reset password (switched off since entry 25) would have let any church's Lead admin reset anyone's password, even the platform owner's. If it ever comes back, it only works on a plain member of the admin's own church.
+- Everything else was already limited: the FAQ, porch approvals, file moving and storage are platform-owner only; looks, sounds, offices, events, books, the roll, photos and groups are limited to the person's own church by the database lock or by the code.
+
+**Checked:**
+- the type check and the build pass;
+- **two-church test: 355 passed, 0 failed**. New checks:
+  - the server refuses the creator's and unagreed addresses, and still allows the agreed ones;
+  - the built app's code names none of the blocked addresses, and the calls, sound, blocked-attempts and Feedback code has no creator address written in;
+  - another church's Lead admin can't change the shared radio, devotional voice or PorchGuy settings;
+  - the PorchGuy's shared screen is closed while he's on hold;
+  - Porch B's Lead admin can't reset a Porch A member's password, remove their photo or take them off the roll.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

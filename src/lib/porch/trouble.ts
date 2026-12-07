@@ -1,3 +1,4 @@
+import { shown } from "@/lib/porch/on-hold";
 import { createServerFn } from "@tanstack/react-start";
 import { porchTables } from "@/lib/porch/porch-foundation";
 import { getSql } from "@/lib/db";
@@ -91,6 +92,8 @@ export const askPorch = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) => {
+    // 8 Dec 2026: switched off (on-hold.ts, aiHelp): nothing is sent to x.ai.
+    if (!shown("aiHelp")) return { ok: false as const, error: "He could not answer just now." };
     const apiKey = process.env.XAI_API_KEY;
     if (!apiKey || !data.words) return { ok: false as const, error: "He could not answer just now." };
     const res = await fetch("https://api.x.ai/v1/chat/completions", {

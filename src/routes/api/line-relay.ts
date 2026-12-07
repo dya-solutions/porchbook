@@ -10,7 +10,8 @@ import { ensureDbReady, getSql } from "@/lib/db";
  * is waiting for them. Signed-in members only, and a phone can only join the
  * line as its own account.
  */
-const RELAY_URL = (process.env.CALL_RELAY_URL || "https://porchbook-calls.onrender.com/relay").trim();
+// 8 Dec 2026: no built-in address any more (the old default was the original creator's call server).
+const RELAY_URL = (process.env.CALL_RELAY_URL || "").trim();
 
 function about(request: Request) {
   const ua = (request.headers.get("user-agent") || "").replace(/\s+/g, " ");
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/api/line-relay")({
     handlers: {
       POST: async ({ request }) => {
         // Calls are switched off until Stage 8 (on-hold.ts): nothing is passed to any call server.
-        if (!shown("calls")) return new Response("Calls are switched off.", { status: 404 });
+        if (!shown("calls") || !RELAY_URL) return new Response("Calls are switched off.", { status: 404 });
         await ensureDbReady();
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session?.user) return Response.json({ error: "Sign in first." }, { status: 401 });

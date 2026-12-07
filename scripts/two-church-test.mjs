@@ -1342,6 +1342,55 @@ try {
   record("sanity", "audit", "A Lead admin's page says \"Lead admin\"; Porch B's Lead admin gets Admin tools, a plain member doesn't", a7_benPage?.adminLevel === "Lead admin" && a7_benDeskNow?.isFounder === true && a7_abeDeskNow?.isFounder === false);
   record("sanity", "audit", "Admin tools no longer return Phaneroo's old founder note to another church", a7_benDeskNow?.note === null);
 
+  // ---------------- 8 Dec 2026: admin actions stay in one church ----------------
+  // Settings shared by every church (the radio, the devotional voice, the PorchGuy and his screen) are
+  // Phaneroo's alone: another church's Lead admin can't change them for everyone.
+  console.log("\nAdmin actions (8 Dec)");
+  const ad8_shared = [
+    await a7_refused(ben.call("lib/porch/fm-mixer.ts", "saveMixer", { settings: {}, auto: false })),
+    await a7_refused(ben.call("lib/porch/nuggets.ts", "saveNuggetSettings", { breaksOn: true, every: 3 })),
+    await a7_refused(ben.call("lib/porch/bible-radio.ts", "saveBibleSettings", { on: true, every: 3 })),
+    await a7_refused(ben.call("lib/porch/radio-storage.ts", "radioStorage", {})),
+    await a7_refused(ben.call("lib/porch/devotion-voice.ts", "chooseVoice", { voice: "test-voice" })),
+    await a7_refused(ben.call("lib/porch/devotion-voice.ts", "saveVoiceWords", { opening: "Porch B was here", closing: "" })),
+    await a7_refused(ben.call("lib/porch/porch-guy.ts", "setGuyCredit", { credit: 1 })),
+  ];
+  record("sanity", "admin", `Another church's Lead admin can't change the shared radio, devotional voice or PorchGuy settings (${ad8_shared.filter(Boolean).length} of ${ad8_shared.length} refused)`, ad8_shared.every(Boolean), ad8_shared.join(","));
+  const ad8_board = await ben.page.evaluate(async () => [
+    (await fetch("/api/city-board")).status,
+    (await fetch("/api/city-board?drop=1&id=x", { method: "POST" })).status,
+  ]);
+  record("sanity", "admin", `The porch guy's shared screen is closed to every church while he's on hold (${ad8_board.join(", ")})`, ad8_board.every((s) => s === 404));
+  const ad8_otherReset = await a7_refused(ben.call("lib/porch/password-reset.ts", "founderResetPassword", { userId: abe.userId, password: "Nothing-changes-9" }));
+  record("sanity", "admin", "Porch B's Lead admin can't reset a Porch A member's password", ad8_otherReset);
+  const ad8_otherFace = await a7_refused(ben.call("lib/porch/faces.ts", "removeFace", { userId: abe.userId }));
+  const ad8_otherRoll = await a7_refused(ben.call("lib/porch/roll.ts", "removeMember", { userId: abe.userId }));
+  const ad8_abeStill = await helper("person", { email: abe.email });
+  record("sanity", "admin", "Porch B's Lead admin can't remove a Porch A member's photo or take them off the roll", ad8_otherFace && ad8_otherRoll && Array.isArray(ad8_abeStill?.porches) && ad8_abeStill.porches.length > 0);
+
+  // ---------------- 8 Dec 2026: outside addresses ----------------
+  // So an address of the original creator (or a service we never agreed) can never come back.
+  console.log("\nOutside addresses");
+  const o8 = await helper("outsideGuard");
+  record("sanity", "outside", `The server refuses the creator's and unagreed addresses before anything leaves (${o8?.refused?.length ?? 0} of ${o8?.tries?.length ?? 0} refused)`, o8?.ok === true && o8.refused.length === o8.tries.length);
+  record("sanity", "outside", "…and still allows the agreed ones (Brevo, YouTube, fonts, Vercel Blob, phaneroo.org)", o8?.agreedAllowed === true);
+  // What phones run: the built app's own code files must not name any blocked address.
+  const o8Assets = join(ROOT, ".vercel", "output", "static", "assets");
+  const { readdirSync, existsSync } = await import("node:fs");
+  const o8Hits = [];
+  if (existsSync(o8Assets)) {
+    const blocked = (o8?.hosts ?? []).map((h) => h.replace(/\./g, "\\."));
+    const pattern = new RegExp(`(?:https?|wss?)://(?:[a-z0-9-]+\\.)*(?:${blocked.join("|")})\\b`, "i");
+    for (const file of readdirSync(o8Assets).filter((f) => f.endsWith(".js"))) {
+      const hit = readFileSync(join(o8Assets, file), "utf8").match(pattern);
+      if (hit) o8Hits.push(`${hit[0]} in ${file}`);
+    }
+  }
+  record("sanity", "outside", `The built app's code names none of them (${o8Hits.join("; ") || "none found"})`, existsSync(o8Assets) && o8Hits.length === 0);
+  // The app's own source: no creator address written in as a default.
+  const o8Source = ["src/lib/porch/line-call.ts", "src/routes/api/line-relay.ts", "src/lib/porch/audio-worker.server.ts", "src/lib/porch/guard.server.ts", "src/lib/porch/trouble.ts"].map((f) => readFileSync(join(ROOT, f), "utf8"));
+  record("sanity", "outside", "No creator address is written into the calls, sound, blocked-attempts or Feedback code", o8Source.every((text) => !/(?:https?|wss?):\/\/[^"'`\s]*(onrender\.com|formsubmit\.co)/.test(text)));
+
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));
   const notYet = results.filter((r) => !r.pass && r.kind === "isolation" && !AREAS_DONE.includes(r.area));

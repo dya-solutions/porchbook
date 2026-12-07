@@ -11,13 +11,18 @@ function refuseWhileOnHold() {
  */
 export function audioWorkerBase() {
   refuseWhileOnHold();
-  return (process.env.AUDIO_WORKER_URL || "https://porchbook-audio.onrender.com").replace(/\/+$/, "");
+  // 8 Dec 2026: no built-in address (the old default was the original creator's server).
+  const base = (process.env.AUDIO_WORKER_URL || "").replace(/\/+$/, "");
+  if (!base) throw new Error("No sound server is set.");
+  return base;
 }
 
 /** The calls server's older copy of the worker (used for video sound until Porchbook Audio is up). */
 export function callsWorkerBase() {
   refuseWhileOnHold();
-  const relay = process.env.CALL_RELAY_URL || "https://porchbook-calls.onrender.com/relay";
+  // 8 Dec 2026: no built-in address (the old default was the original creator's server).
+  const relay = process.env.CALL_RELAY_URL || "";
+  if (!relay) throw new Error("No call server is set.");
   return relay.replace(/\/relay\/?$/, "");
 }
 

@@ -69,6 +69,11 @@ export const ON_HOLD = {
   ministryNotice: true,
   /** K49/K50 old look: the small "User's complaints" and "Edit words" links under pages (both are in Your account). */
   oldFooterLinks: true,
+  /**
+   * 8 Dec 2026: Feedback's AI helper sent what members typed to x.ai (Grok's AI service), which we
+   * never agreed. Off: every problem report now goes straight to the church.
+   */
+  aiHelp: true,
   /** The Porchbook Manual (its card on My porch and the book). Replaced by the FAQ on 21 Nov (decision 23). */
   manual: true,
 } as const;

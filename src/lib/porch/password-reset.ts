@@ -41,6 +41,15 @@ export const founderResetPassword = createServerFn({ method: "POST" })
     if (!data.userId || data.userId === context.userId) {
       return { ok: false as const, error: "Choose another member. Change your own password from your account." };
     }
+    // 8 Dec 2026: only a member of the admin's own church, and never another admin or the platform owner.
+    const mine = await sql.query<{ ok: unknown }>(
+      "select (in_porch($1, my_porch($2)) and not is_porch_admin($1) and not is_platform_owner($1)) as ok",
+      [data.userId, context.userId],
+    );
+    if (!boolish(mine[0]?.ok)) {
+      noteAttempt(context.userId, "password-reset", "Tried to reset the password of someone outside their church.");
+      return { ok: false as const, error: "That person is not a member of your church." };
+    }
     if (data.password.length < MIN) {
       return { ok: false as const, error: `Use at least ${MIN} characters.` };
     }

@@ -3,7 +3,7 @@ export function isGrokEmbedderOrigin(origin: string): boolean {
     const url = new URL(origin);
     if (url.protocol !== "https:" && url.protocol !== "http:") return false;
     const host = url.hostname.toLowerCase();
-    if (host === "grok.com" || host.endsWith(".grok.com")) return true;
+    // 8 Dec 2026: grok.com is no longer trusted to steer Porchbook from a surrounding page.
     if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return true;
     return false;
   } catch {
