@@ -1144,9 +1144,12 @@ function MyTwenty() {
         </form>
         </TourSlot>
       ) : null}
-      <Link to="/app" search={{ stay: false }} className="get-android block text-center text-sm font-semibold text-pine">
-        Get the Android app
-      </Link>
+      {/* A10 (7 Dec 2026): the Android app is the original creator's; hidden until we have our own. */}
+      {shown("androidApp") ? (
+        <Link to="/app" search={{ stay: false }} className="get-android block text-center text-sm font-semibold text-pine">
+          Get the Android app
+        </Link>
+      ) : null}
       <PeepHole />
     </div>
   );

@@ -1090,7 +1090,8 @@ Everything below is **switched off, not deleted** (switches in `on-hold.ts`). Th
 - A11 **My Space**. First, every My Space note was copied into its writer's own My notebook, as one note called "From My Space", oldest first with the date of each line.
   - The copy runs by itself once per server start and never copies twice.
   - My Space is gone from Chat, and the server takes no new notes there.
-  - Opening an old My Space link says "Your notes moved", with a button to My notebook.
+  - Opening an old My Space link says "Your notes moved", with a button that opens My notebook directly.
+- A10, found while taking the after pictures: the "Get the Android app" link under the Tour was still showing. It is now hidden too.
 - R01 Import old Porchbook, R02 the shelf decoration tools (Covers, Butterflies, Titles, Resize books), R03 the "Changed to Ministry" notice.
 - R04–R07 were already off; checked again.
 

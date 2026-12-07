@@ -614,10 +614,11 @@ function ReadPage() {
     const drop = placePart("read", () => (where.current.open ? { ...where.current } : null));
     const kept = takePart<{ open: string; noteId: string }>("read");
     // A link straight to today's devotional (the post box's slide): /read?open=devotion
+    // or to My notebook (the old My Space page, 7 Dec 2026): /read?open=notebook
     const asked = new URLSearchParams(window.location.search).get("open");
-    if (asked === "devotion") {
+    if (asked === "devotion" || asked === "notebook") {
       window.history.replaceState(null, "", window.location.pathname);
-      void openBook("devotion");
+      void openBook(asked);
     } else if (kept?.open === "note" && kept.noteId) void openNoteById(kept.noteId);
     else if (kept?.open) void openBook(kept.open);
     return drop;
