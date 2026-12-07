@@ -7,7 +7,7 @@ import { audioWorkerBase } from "@/lib/porch/audio-worker.server";
 
 export const NUGGET_ID_BASE = 10_000_000; // nugget tracks on the radio get ids above this
 const bool = (v: unknown) => v === true || v === 1 || v === "1" || v === "t" || v === "true";
-const siteOrigin = () => (process.env.BETTER_AUTH_URL || "https://porchbook.vercel.app").replace(/\/+$/, "");
+const siteOrigin = () => (process.env.BETTER_AUTH_URL || "https://porchbook.app").replace(/\/+$/, "");
 
 export type Segment = { s: number; e: number; t: string };
 
@@ -75,7 +75,7 @@ function seconds(text: string) {
 
 /** The newest episodes in a speaker's podcast, saved (new ones only). Returns how many were new. */
 export async function readFeed(sql: Sql, speakerId: number, feedUrl: string) {
-  const res = await fetch(feedUrl, { headers: { "user-agent": "Porchbook/1.0 (+https://porchbook.vercel.app)" }, signal: AbortSignal.timeout(20000) }).catch(() => {
+  const res = await fetch(feedUrl, { headers: { "user-agent": "Porchbook/1.0 (+https://porchbook.app)" }, signal: AbortSignal.timeout(20000) }).catch(() => {
     throw new Error("Couldn't reach the podcast. Try again in a moment.");
   });
   if (!res.ok) throw new Error(`The podcast feed answered ${res.status}.`);

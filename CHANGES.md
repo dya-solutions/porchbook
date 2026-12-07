@@ -1044,6 +1044,34 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
 - **Test data on this computer:** Grace Test Church is now a branch of Phaneroo Ministries Mbarara (for the pictures). The after-push check on porchbook.app passed: Ready, lock check OK, 0 errors in the new version's logs.
 - **A slip, fixed:** while taking the pictures, one *local* test password (the org-starter account, which exists only on this computer) was shown in Claude's working output. It has been changed, and the new one is only in `TEST-ACCOUNT.md`.
 
+### 24. Urgent: no more connections to the original creator's servers (7 Dec 2026)
+- **Calls are switched off** until Stage 8 (new switch `calls` in `on-hold.ts`). Until now, every signed-in phone, on porchbook.app too, connected to the creator's call server (`porchbook-calls.onrender.com`) and gave it the person's account number and name.
+  - Now there are no call buttons anywhere (People, profiles, chats, groups, "on the porch").
+  - The Calls lobby sends people back to the porch.
+  - The phone never opens that connection, and our own call addresses (relay, ring, decline, call setup) answer "switched off" without passing anything on.
+- **Blocked attempts are no longer emailed to the creator.** When the app refused something (for example someone trying to approve a branch for a church they don't lead), it emailed the creator's personal address through formsubmit.co. Now these are only recorded in our own database.
+- **The creator's Android app is hidden** (audit item A10, new switch `androidApp`):
+  - the "Open the app / Download the Android app" page;
+  - "Keep Porchbook running";
+  - the app-update card;
+  - the `porch.apk` download, whose file moved from `public/` to `kept-files/` so the site no longer offers it (kept, not deleted).
+- **The radio's sound servers** (the creator's `porchbook-audio` and `porchbook-calls` on onrender.com) now refuse to be used while the radio is on hold, in case any old radio code is ever reached.
+- **Checked everything else in the live app:**
+  - The live database stores no working links to the creator's services. Its only leftover is an unused default storage address with no keys; it belongs to the radio, which is on hold.
+  - The old Grok sign-in code only works on grok.me addresses, so it never runs on porchbook.app.
+  - Firebase has no settings, so it never starts.
+  - Today's devotional is still read from phaneroo.org (Phaneroo's own public website, not the creator's).
+- **Checked:**
+  - the type check and the build pass;
+  - **two-church test: 347 passed, 0 failed**. 6 new checks:
+    - a signed-in phone reaches none of the creator's servers in 15 seconds over 5 screens (only Google Fonts and YouTube);
+    - the Calls lobby and the app page are gone;
+    - the 4 call addresses answer 404;
+    - the apk is no longer offered;
+    - blocked attempts aren't emailed;
+    - there are no call buttons on People.
+  - On this computer, the same 15-second check as in the audit, over 7 screens with two test accounts, now reaches only Google Fonts.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

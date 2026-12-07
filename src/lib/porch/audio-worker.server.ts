@@ -1,13 +1,22 @@
+import { shown } from "@/lib/porch/on-hold";
+
+/** 7 Dec 2026: these servers belong to the original creator. Nothing may reach them while the radio is on hold. */
+function refuseWhileOnHold() {
+  if (!shown("radio")) throw new Error("The radio is on hold: its sound servers are switched off.");
+}
+
 /**
  * Where the radio's sound work runs: its own server, Porchbook Audio (Render),
  * kept apart from the calls server so heavy jobs never slow a call down.
  */
 export function audioWorkerBase() {
+  refuseWhileOnHold();
   return (process.env.AUDIO_WORKER_URL || "https://porchbook-audio.onrender.com").replace(/\/+$/, "");
 }
 
 /** The calls server's older copy of the worker (used for video sound until Porchbook Audio is up). */
 export function callsWorkerBase() {
+  refuseWhileOnHold();
   const relay = process.env.CALL_RELAY_URL || "https://porchbook-calls.onrender.com/relay";
   return relay.replace(/\/relay\/?$/, "");
 }
@@ -15,6 +24,7 @@ export function callsWorkerBase() {
 let known: { base: string; at: number } | null = null;
 /** Porchbook Audio if it answers, otherwise the calls server (remembered for 10 minutes). */
 export async function videoWorkerBase() {
+  refuseWhileOnHold();
   if (known && Date.now() - known.at < 10 * 60 * 1000) return known.base;
   let base = callsWorkerBase();
   try {

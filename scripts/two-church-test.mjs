@@ -16,7 +16,7 @@
  * as "not private yet" instead of failing the test.
  */
 import { spawn } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1260,6 +1260,41 @@ try {
   const annEnds = await ann.call(BR, "endBranchLink", { branchId: porchB });
   const benAfterEnd = await ben.call(BR, "branchPanel");
   record("sanity", "branches", "The main church's Lead admin can end the link too", annEnds?.ok === true && benAfterEnd?.ok === true && !benAfterEnd.main);
+
+  // ---------------- 7 Dec 2026: no connection to the original creator's servers ----------------
+  console.log("\nNo connection to the original creator's servers");
+  const CREATOR_HOSTS = ["onrender.com", "formsubmit.co", "grok.me", "grok.com", "app-builder-testing.com", "firebaseapp.com", "firebaseio.com", "identitytoolkit.googleapis.com", "porch.team"];
+  const watchPage = await ann.context.newPage();
+  const reached = new Set();
+  watchPage.on("websocket", (ws) => reached.add(new URL(ws.url()).host));
+  watchPage.on("request", (r) => reached.add(new URL(r.url()).host));
+  for (const path of ["/", "/people", "/messages", "/read", "/offices"]) {
+    await watchPage.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await watchPage.waitForTimeout(path === "/" ? 15000 : 3000);
+  }
+  const creatorReached = [...reached].filter((h) => CREATOR_HOSTS.some((c) => h === c || h.endsWith(`.${c}`)));
+  record("sanity", "audit", `A signed-in phone reaches none of the creator's servers in 15 seconds and 5 screens (reached: ${[...reached].filter((h) => !h.startsWith("127.0.0.1")).join(", ") || "nothing outside"})`, creatorReached.length === 0);
+  await watchPage.goto(`${BASE}/calls`, { waitUntil: "domcontentloaded" }).catch(() => {});
+  await watchPage.waitForTimeout(3000);
+  const callsGone = new URL(watchPage.url()).pathname === "/";
+  await watchPage.goto(`${BASE}/app`, { waitUntil: "domcontentloaded" }).catch(() => {});
+  await watchPage.waitForTimeout(3000);
+  const appGone = new URL(watchPage.url()).pathname === "/";
+  record("sanity", "audit", "The Calls lobby and the Android app page send people back to the porch", callsGone && appGone);
+  const post = (path) => ann.page.evaluate(async (p) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, path);
+  const callStatuses = [await post("/api/line-relay"), await post("/api/line-decline"), (await ann.get("/api/ring")).status, (await ann.get("/api/calling/ice-config")).status];
+  record("sanity", "audit", `The call relay, decline, ring and call-setup addresses are switched off (statuses ${callStatuses.join(", ")})`, callStatuses.every((code) => code === 404));
+  const apk = await watchPage.request.get(`${BASE}/porch.apk`).catch(() => null);
+  const apkBody = apk ? await apk.body() : Buffer.alloc(0);
+  record("sanity", "audit", "The creator's Android app file is no longer offered for download", apkBody.length < 100000 && !String(apk?.headers()["content-type"] ?? "").includes("android"));
+  const guardFile = readFileSync(join(ROOT, "src", "lib", "porch", "guard.server.ts"), "utf8");
+  record("sanity", "audit", "Blocked attempts are only recorded here, never emailed anywhere", !guardFile.includes("fetch(") && !guardFile.includes("://"));
+  const peopleHtml = await ann.call("lib/porch/api.ts", "listPeople").catch(() => null);
+  await watchPage.goto(`${BASE}/people`, { waitUntil: "domcontentloaded" }).catch(() => {});
+  await watchPage.waitForTimeout(5000);
+  const callButtons = await watchPage.locator("button[aria-label^='Call '], button[aria-label^='Video call ']").count();
+  record("sanity", "audit", "No call buttons on the People screen", callButtons === 0 && peopleHtml !== undefined);
+  await watchPage.close();
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));

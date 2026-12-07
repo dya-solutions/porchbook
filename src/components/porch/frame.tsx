@@ -525,7 +525,7 @@ function NameMenu({
             </button>
           )}
           {alertNote ? <p className="px-3 pb-1 text-xs text-muted">{alertNote}</p> : null}
-          {inPorchApp() ? (
+          {inPorchApp() && featureShown("androidApp") ? (
             <button
               type="button"
               className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-ink"
@@ -981,6 +981,8 @@ export function AppFrame({
   }, []);
 
   useEffect(() => {
+    // Calls are switched off until Stage 8: never connect to the (creator's) call server or Firebase.
+    if (!featureShown("calls")) return;
     return watchFirebaseMember((firebaseUser) => {
       if (firebaseUser) claimLine(firebaseUser.uid, firebaseUser.name);
       else if (!firebaseReady() && user?.id) claimLine(user.id, user.displayName ?? "");
@@ -1119,8 +1121,8 @@ export function AppFrame({
               {featureShown("radio") ? <NuggetLink /> : null}
               {newScreen ? null : <p className="porch-property">Property of {owner}</p>}
               <WordsEditor />
-              <KeepRunning />
-              <AppUpdateCard />
+              {featureShown("androidApp") ? <KeepRunning /> : null}
+              {featureShown("androidApp") ? <AppUpdateCard /> : null}
             </div>
           </div>
         </main>

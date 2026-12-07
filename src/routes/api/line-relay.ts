@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { shown } from "@/lib/porch/on-hold";
 import { auth } from "@/lib/auth/server";
 import { ensureDbReady, getSql } from "@/lib/db";
 
@@ -22,6 +23,8 @@ export const Route = createFileRoute("/api/line-relay")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // Calls are switched off until Stage 8 (on-hold.ts): nothing is passed to any call server.
+        if (!shown("calls")) return new Response("Calls are switched off.", { status: 404 });
         await ensureDbReady();
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session?.user) return Response.json({ error: "Sign in first." }, { status: 401 });

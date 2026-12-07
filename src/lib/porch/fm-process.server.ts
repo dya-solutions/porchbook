@@ -4,7 +4,7 @@ import type { Sql } from "@/lib/db";
 import { videoWorkerBase } from "@/lib/porch/audio-worker.server";
 
 function siteOrigin() {
-  return (process.env.BETTER_AUTH_URL || "https://porchbook.vercel.app").replace(/\/+$/, "");
+  return (process.env.BETTER_AUTH_URL || "https://porchbook.app").replace(/\/+$/, "");
 }
 
 /**

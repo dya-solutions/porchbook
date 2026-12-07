@@ -36,6 +36,19 @@ export const ON_HOLD = {
    * olive frame, one accent colour per church, Light or Dark per member. Kept, switched off.
    */
   churchThemes: true,
+  /**
+   * One-to-one voice and video calls (7 Dec 2026, audit item A07). Today's calls run on the original
+   * creator's call server (porchbook-calls.onrender.com) and Firebase, so they're switched off: no call
+   * buttons, no Calls lobby, and no phone connects to that server. They come back in Stage 8 on our own
+   * free setup (BUILD-BRIEF.md section 5).
+   */
+  calls: true,
+  /**
+   * The Android app parts (7 Dec 2026, audit item A10): the /app page, "Keep Porchbook running", the
+   * app-update card and the porch.apk download. That app (app.porch.team) is the original creator's.
+   * Hidden until Porchbook has its own app. The apk file was moved out of public/ to kept-files/.
+   */
+  androidApp: true,
   /** The Porchbook Manual (its card on My porch and the book). Replaced by the FAQ on 21 Nov (decision 23). */
   manual: true,
 } as const;

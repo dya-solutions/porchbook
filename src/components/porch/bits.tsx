@@ -11,6 +11,7 @@ import { Phone, Video } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import porchButterfly from "@/assets/porch-butterfly.png";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 
 const SIZES = {
   sm: "size-8 text-sm",
@@ -361,6 +362,8 @@ export function CallLink({
   className?: string;
 }) {
   const navigate = useNavigate();
+  // Calls are switched off until Stage 8 (on-hold.ts): no call buttons anywhere.
+  if (!featureShown("calls")) return null;
   return (
     <button
       type="button"

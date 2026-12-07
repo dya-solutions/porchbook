@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { shown } from "@/lib/porch/on-hold";
 import { useEffect, useRef, useState } from "react";
 import { listPeople } from "@/lib/porch/api";
 import { AppFrame } from "@/components/porch/frame";
@@ -23,6 +24,10 @@ import {
 } from "@/lib/porch/line-call";
 
 export const Route = createFileRoute("/calls")({
+  // Calls are switched off until Stage 8 (on-hold.ts): old links go to the porch.
+  beforeLoad: () => {
+    if (!shown("calls")) throw redirect({ to: "/", search: { room: "all" } as never });
+  },
   validateSearch: (search: Record<string, unknown>): { to: string; name: string; video: string; answer?: string } => ({
     ...(typeof search.answer === "string" && search.answer ? { answer: search.answer } : {}),
     to: typeof search.to === "string" ? search.to : "",

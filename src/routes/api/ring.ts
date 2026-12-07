@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { shown } from "@/lib/porch/on-hold";
 import { auth } from "@/lib/auth/server";
 import { getSql } from "@/lib/db";
 import { ensureCallRing, lookupRing } from "@/lib/porch/call-ask";
@@ -8,6 +9,8 @@ export const Route = createFileRoute("/api/ring")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        // Calls are switched off until Stage 8 (on-hold.ts): nothing is passed to any call server.
+        if (!shown("calls")) return new Response("Calls are switched off.", { status: 404 });
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session?.user) return Response.json({ call: null }, { status: 401 });
         const sql = await getSql();

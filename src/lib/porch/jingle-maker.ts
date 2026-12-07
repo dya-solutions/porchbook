@@ -8,7 +8,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
  */
 const rec = (input: unknown): Record<string, unknown> => (input && typeof input === "object" ? (input as Record<string, unknown>) : {});
 const AZURE_VOICE = /^az:[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9]+Neural$/;
-const siteOrigin = () => (process.env.BETTER_AUTH_URL || "https://porchbook.vercel.app").replace(/\/+$/, "");
+const siteOrigin = () => (process.env.BETTER_AUTH_URL || "https://porchbook.app").replace(/\/+$/, "");
 
 export type JingleVoice = { name: string; label: string; gender: string; accent: string; styles: string[] };
 export type JingleDraft = { id: number; words: string; status: string; error: string; url: string; durationSec: number };

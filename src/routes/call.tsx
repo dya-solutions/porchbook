@@ -1,8 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { shown } from "@/lib/porch/on-hold";
 import { AppFrame } from "@/components/porch/frame";
 import { PersonCallView } from "@/components/porch/groups-view";
 
 export const Route = createFileRoute("/call")({
+  // Calls are switched off until Stage 8 (on-hold.ts): old links go to the porch.
+  beforeLoad: () => {
+    if (!shown("calls")) throw redirect({ to: "/", search: { room: "all" } as never });
+  },
   validateSearch: (search: Record<string, unknown>): { userId: string; join: string; video: string; pick: string } => ({
     userId: typeof search.userId === "string" ? search.userId : "",
     join: search.join === "1" ? "1" : "",

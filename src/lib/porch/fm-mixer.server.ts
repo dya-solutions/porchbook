@@ -17,7 +17,7 @@ function workerBase() {
   return audioWorkerBase();
 }
 function siteOrigin() {
-  return (process.env.BETTER_AUTH_URL || "https://porchbook.vercel.app").replace(/\/+$/, "");
+  return (process.env.BETTER_AUTH_URL || "https://porchbook.app").replace(/\/+$/, "");
 }
 
 export async function readMixer(sql: Sql) {

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { shown } from "@/lib/porch/on-hold";
 
 const LINE: string =
   (import.meta.env.VITE_CALL_LINE as string | undefined) || "wss://porchbook-calls.onrender.com";
@@ -848,6 +849,8 @@ export function savedCallName() {
 let connecting: Promise<void> | null = null;
 
 export async function goOnline(name: string) {
+  // Calls are switched off until Stage 8 (on-hold.ts): never open the line.
+  if (!shown("calls")) return;
   const clean = name.trim().slice(0, 128);
   if (yielded || clean.length < 2) return;
   // One join at a time; a second call while one is in flight would open a

@@ -1,10 +1,15 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
+import { shown } from "@/lib/porch/on-hold";
 import { useEffect } from "react";
 import { primaryButtonClass } from "@/components/porch/bits";
 
 const PACKAGE = "app.porch.team";
 
 export const Route = createFileRoute("/app")({
+  // The Android app is the original creator's, so this page is hidden (on-hold.ts, androidApp).
+  beforeLoad: () => {
+    if (!shown("androidApp")) throw redirect({ to: "/", search: { room: "all" } as never });
+  },
   validateSearch: (search: Record<string, unknown>): { stay: boolean } => ({
     stay: search.stay === true || search.stay === "true" || search.stay === "1" || search.stay === 1,
   }),

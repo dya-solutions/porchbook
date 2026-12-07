@@ -11,7 +11,7 @@ import { audioWorkerBase } from "@/lib/porch/audio-worker.server";
  */
 export const BIBLE_ID_BASE = 20_000_000; // piece ids on the radio
 const bool = (v: unknown) => v === true || v === 1 || v === "1" || v === "t" || v === "true";
-const siteOrigin = () => (process.env.BETTER_AUTH_URL || "https://porchbook.vercel.app").replace(/\/+$/, "");
+const siteOrigin = () => (process.env.BETTER_AUTH_URL || "https://porchbook.app").replace(/\/+$/, "");
 
 export const bookName = (book: number) => BOOKS[book - 1]?.name ?? `Book ${book}`;
 export const bookChapters = (book: number) => BOOKS[book - 1]?.chapters ?? 1;

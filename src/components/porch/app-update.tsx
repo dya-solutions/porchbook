@@ -1,4 +1,5 @@
 import { useBackLayer } from "@/lib/porch/back-stack";
+import { shown } from "@/lib/porch/on-hold";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { W } from "@/components/porch/words";
@@ -17,6 +18,8 @@ const OFFER = "porch-app-update";
 
 /** True when a newer app is ready (and the card is now showing); false to carry on refreshing. */
 export async function checkForAppUpdate(onLater: () => void): Promise<boolean> {
+  // The Android app is the original creator's: no update offers while it's hidden (on-hold.ts).
+  if (!shown("androidApp")) return false;
   const host = window as Host;
   if (!host.PorchApp) return false; // the website: nothing to install
   try {

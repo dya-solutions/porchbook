@@ -11,7 +11,7 @@ import type { OnAir } from "@/lib/porch/fm-schedule";
 const time = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, "0")}`;
 
 export function nuggetLink(id: number) {
-  const origin = typeof window === "undefined" ? "https://porchbook.vercel.app" : window.location.origin;
+  const origin = typeof window === "undefined" ? "https://porchbook.app" : window.location.origin;
   return `${origin}/?nugget=${id}`;
 }
 
