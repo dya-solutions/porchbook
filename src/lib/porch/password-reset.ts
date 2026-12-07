@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
+import { shown } from "@/lib/porch/on-hold";
 
 /**
  * Founder-only: give a member a temporary password when they forget theirs.
@@ -26,6 +27,8 @@ export const founderResetPassword = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    // A06 (7 Dec 2026): switched off. Members reset their own password with "Forgot password".
+    if (!shown("memberPasswordReset")) return { ok: false as const, error: "This is switched off." };
     const sql = await getSql();
     const me = await sql.query<{ is_founder: boolean }>(
       "select is_porch_admin($1) as is_founder",

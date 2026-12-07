@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { touchProfile } from "@/lib/porch/api";
 import { claimAllLegacy, ensureLegacy, type LegacyMember } from "@/lib/porch/legacy-claim";
 import type { Seed } from "@/lib/porch/model";
+import { shown } from "@/lib/porch/on-hold";
 
 /** Founder: bring in the members backup downloaded from the old Grok Porchbook. */
 
@@ -53,6 +54,8 @@ export const importLegacy = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), text: str(raw.text, 4_000_000) };
   })
   .handler(async ({ context, data }) => {
+    // R01 (7 Dec 2026): switched off.
+    if (!shown("legacyImport")) return { ok: false as const, error: "This is switched off." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     const me = await sql.query<{ is_founder: unknown }>("select is_porch_admin($1) as is_founder", [context.userId]);

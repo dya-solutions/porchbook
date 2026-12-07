@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { claimLegacy } from "@/lib/porch/legacy-claim";
 import { placeNewProfile } from "@/lib/porch/porch-foundation";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 import {
   FILTERS,
   REACTIONS,
@@ -992,7 +993,13 @@ export const getPerson = createServerFn({ method: "POST" })
        limit 12`,
       [data.userId, context.userId],
     );
+    const level = await sql.query<{ level: string | null }>(
+      "select level from porch_admins where user_id = $1 and porch_id = my_porch($2) and is_admin_of($1, porch_id)",
+      [data.userId, context.userId],
+    );
+    const { levelName } = await import("@/lib/porch/admin-levels");
     return {
+      adminLevel: level[0]?.level ? levelName(level[0].level) : "",
       profile: mapProfile(row, isSelf),
       posts: posts.map((post) => ({
         id: num(post.id),
@@ -1147,7 +1154,9 @@ export const listThreads = createServerFn({ method: "POST" })
        order by lm.created_at desc`,
       [context.userId],
     );
-    const threads: ThreadSummary[] = rows.map((row) => ({
+    const threads: ThreadSummary[] = rows
+      .filter((row) => featureShown("mySpace") || row.other_id !== context.userId)
+      .map((row) => ({
       otherUserId: row.other_id,
       otherName: row.other_id === context.userId ? "My Space" : row.other_name,
       otherImage: row.other_id === context.userId ? null : row.other_image,
@@ -1309,6 +1318,7 @@ export const sendMessage = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     if (!data.userId) return { ok: false as const, error: "Choose someone to message." };
     if (!data.body) return { ok: false as const, error: "Write a note first." };
+    if (data.userId === context.userId && !featureShown("mySpace")) return { ok: false as const, error: "Notes to yourself now live in My notebook." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     const { ensureChat } = await import("@/lib/porch/chat");
@@ -1417,8 +1427,10 @@ export const founderDesk = createServerFn({ method: "POST" })
       `select body,
         to_char(created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at
        from founder_notes
+       where my_porch($1) = 1
        order by created_at desc
        limit 1`,
+      [context.userId],
     );
     const row = notes[0];
     return {

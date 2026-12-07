@@ -10,6 +10,7 @@ import { CallLink, LinkText, quietButtonClass } from "@/components/porch/bits";
 import { PbAvatar, useConversationOpen } from "@/components/porch/pb-shell";
 import { onlineState, usePorch } from "@/lib/porch/presence-store";
 import { Fault } from "@/components/porch/trouble";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 
 function dayLabel(iso: string) {
   const t = Date.parse(iso);
@@ -128,6 +129,19 @@ export function ThreadView({ userId }: { userId: string }) {
           Back to messages
         </Link>
       </div>
+    );
+  }
+  if (page.isSelf && !featureShown("mySpace")) {
+    // A11: My Space is off. Its notes were copied into My notebook ("From My Space").
+    return (
+      <div className="pb"><div className="pb-card" style={{ padding: "28px 20px", textAlign: "center" }}>
+        <h1 className="pb-ttl">Your notes moved</h1>
+        <p className="pb-quiet" style={{ margin: "6px 0 0" }}>Everything you wrote in My Space is now in My notebook, in a note called "From My Space".</p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 14, flexWrap: "wrap" }}>
+          <a href="/read?open=notebook" className="pb-btn">Open My notebook</a>
+          <Link to="/messages" className="pb-btn2">Back to Chat</Link>
+        </div>
+      </div></div>
     );
   }
   const profile = page.profile;

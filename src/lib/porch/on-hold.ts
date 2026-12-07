@@ -49,6 +49,26 @@ export const ON_HOLD = {
    * Hidden until Porchbook has its own app. The apk file was moved out of public/ to kept-files/.
    */
   androidApp: true,
+  // ---- Switched off by JT on 7 Dec 2026 after the feature audit (FEATURE-AUDIT.md). Kept, not deleted:
+  // after a week with no problems, their code is deleted (with the unused code the audit found). ----
+  /** A05: Admin tools → Delete events (one button that wiped every event video, flyer and announcement). */
+  deleteAllEvents: true,
+  /** A06: Reset password on a member's page (the founder setting a member's password). */
+  memberPasswordReset: true,
+  /** A08: "You appear as" (Online / Do not disturb / Hidden). "Show me on the porch" stays; Do not disturb returns with calls. */
+  appearAs: true,
+  /** A09: the "Property of [church]" line at the bottom of screens. */
+  propertyLine: true,
+  /** A11: My Space in Chat (its notes were moved into each person's My notebook). */
+  mySpace: true,
+  /** R01: Admin tools → Import old Porchbook (members backup). */
+  legacyImport: true,
+  /** R02: the shelf decoration tools (Covers, Butterflies, Titles, Resize books). */
+  shelfDecor: true,
+  /** R03: the "Changed to Ministry on 26 November" notice in Porches waiting for approval. */
+  ministryNotice: true,
+  /** K49/K50 old look: the small "User's complaints" and "Edit words" links under pages (both are in Your account). */
+  oldFooterLinks: true,
   /** The Porchbook Manual (its card on My porch and the book). Replaced by the FAQ on 21 Nov (decision 23). */
   manual: true,
 } as const;

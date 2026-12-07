@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { requirePhaneroo } from "@/lib/porch/phaneroo-only";
 
 const BATCH = 15;
 
@@ -111,6 +112,7 @@ export const loadMissionSms = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     await ensureTables(sql);
@@ -153,6 +155,7 @@ export const prepareMissionSms = createServerFn({ method: "POST" })
     return { body: typeof raw.body === "string" ? clip(raw.body, 640) : "", seed: parseSeed(raw) };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     if (!data.body) return { ok: false as const, error: "Write the message first." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -229,6 +232,7 @@ export const missionSmsPdf = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     if (!Number.isInteger(data.sendId)) return { ok: false as const, error: "That record is not here." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -335,6 +339,7 @@ export const missionReportPdf = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     await ensureTables(sql);

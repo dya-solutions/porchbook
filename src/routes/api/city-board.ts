@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { auth } from "@/lib/auth/server";
 import { getSql } from "@/lib/db";
+import { shown } from "@/lib/porch/on-hold";
 
 const MAX_BYTES = 48 * 1024 * 1024;
 const CHUNK_BYTES = 700_000;
@@ -145,6 +146,8 @@ export const Route = createFileRoute("/api/city-board")({
         }
         const url = new URL(request.url);
         const id = safeId(url.searchParams.get("id") ?? "");
+        // A05 (7 Dec 2026): the wipe-all button is switched off; refuse it here too.
+        if (url.searchParams.get("drop") === "all" && !shown("deleteAllEvents")) return Response.json({ ok: false, error: "This is switched off." }, { status: 404 });
         if (url.searchParams.get("drop") === "all") {
           const sql = await ensure();
           const rows = await sql.query<{ id: string }>("select id from city_board where kind <> 'dash' and dropped is not true");

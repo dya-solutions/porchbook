@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { myPorchId, porchTables } from "@/lib/porch/porch-foundation";
-import { getSql } from "@/lib/db";
+import { asOwner, getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
@@ -37,6 +37,33 @@ function linkOf(value: unknown): string {
 }
 
 let preparing: Promise<void> | null = null;
+
+/**
+ * A11 (7 Dec 2026): My Space is switched off. Before it went, everything people had written to
+ * themselves there is copied into their My notebook, one note per My Space, oldest first, with the
+ * date of each line. Safe to run again: a note that was already made is left as it is.
+ */
+export async function moveMySpaceNotes(sql: Awaited<ReturnType<typeof getSql>>) {
+  const found = await sql<{ ok: boolean }>`
+    select to_regclass('messages') is not null and to_regclass('conversations') is not null
+      and exists (select 1 from information_schema.columns where table_name = 'messages' and column_name = 'deleted_at')
+      and to_regclass('message_hides') is not null as ok
+  `;
+  if (!found[0]?.ok) return;
+  await sql`
+    insert into notebook_notes (id, user_id, title, body, updated_at)
+    select 'myspace-' || c.id, c.low_user_id, 'From My Space',
+           string_agg(to_char((m.created_at at time zone 'utc') + interval '3 hours', 'DD Mon YYYY, HH24:MI') || chr(10) || m.body, chr(10) || chr(10) order by m.created_at, m.id),
+           max(m.created_at)
+    from conversations c
+    join messages m on m.conversation_id = c.id
+    where c.low_user_id = c.high_user_id
+      and m.deleted_at is null
+      and not exists (select 1 from message_hides h where h.message_id = m.id and h.user_id = c.low_user_id)
+    group by c.id, c.low_user_id
+    on conflict (id) do nothing
+  `;
+}
 
 async function prepare(sql: Awaited<ReturnType<typeof getSql>>) {
   await sql`
@@ -78,6 +105,8 @@ async function prepare(sql: Awaited<ReturnType<typeof getSql>>) {
   await sql`alter table notebook_notes add column if not exists kind text not null default 'personal'`;
   // Deleted notes wait a minute (for Undo), then go for good.
   await sql`alter table notebook_notes add column if not exists deleted_at timestamptz`;
+  // Every person's My Space, in every church: run as the database owner (each note goes back to its own writer).
+  await asOwner(() => moveMySpaceNotes(sql));
   await porchTables(sql, { key: [["read_docs", "key"]] });
   await shelfFor(sql, 1);
   await sql`alter table read_docs add column if not exists pdf text not null default ''`;

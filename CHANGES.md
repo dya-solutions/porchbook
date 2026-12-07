@@ -1072,6 +1072,60 @@ Each entry says what changed, why, and which rules changed. Since 19 November 20
     - there are no call buttons on People.
   - On this computer, the same 15-second check as in the audit, over 7 screens with two test accounts, now reaches only Google Fonts.
 
+### 25. JT's decisions after the feature audit (7 Dec 2026)
+Everything below is **switched off, not deleted** (switches in `on-hold.ts`). The unused code goes after a week with no problems.
+
+**Phaneroo Ministries Mbarara only (A01–A04).** My 20, Transport, the H.O.O board and "Message the My 20s" now belong to Phaneroo alone (`phaneroo-only.ts`).
+- Every other church: the My 20 and Transport doors are always off, and they aren't offered in Porch settings → Tour doors, so no admin can switch them on.
+- The H.O.O board and "Message the My 20s" don't show in other churches' offices.
+- The server refuses all of these for anyone outside Phaneroo, even if asked directly.
+- The Missions office page now has a back button while it opens (and if it can't open).
+
+**Removed (switched off):**
+- A05 "Delete events" (the wipe-all button). The server refuses it too. It also wasn't limited to one church, so it could have wiped everyone's events.
+- A06 "Reset password" on a member's page. The server refuses it; members use "Forgot password".
+- A08 "You appear as". "Show me on the porch" stays. "Do not disturb" returns with calls in Stage 8.
+- A09 the "Property of [church]" footer.
+- A10 the Android app parts (done in entry 24).
+- A11 **My Space**. First, every My Space note was copied into its writer's own My notebook, as one note called "From My Space", oldest first with the date of each line.
+  - The copy runs by itself once per server start and never copies twice.
+  - My Space is gone from Chat, and the server takes no new notes there.
+  - Opening an old My Space link says "Your notes moved", with a button to My notebook.
+- R01 Import old Porchbook, R02 the shelf decoration tools (Covers, Butterflies, Titles, Resize books), R03 the "Changed to Ministry" notice.
+- R04–R07 were already off; checked again.
+
+**Fixes:**
+- K19: the volunteers PDF prints the church's own name, not "Phaneroo Ministries Mbarara".
+- K24: the Shelf tools no longer flash on office pages while they load.
+- K34: "No role yet" is gone. If the person is an admin, their page shows their level (for example "Lead admin").
+- K51: Admin tools appear for each church's Lead admins, and for Membership admins with only The roll.
+  - They open reliably now (before, the panel could miss the tap while Home was still loading).
+  - "Message everyone" goes to the person's own church only (it already did).
+- Found while doing K51: the Admin tools data call also returned Phaneroo's last old "founder note" to any church's admin. It's now Phaneroo-only. Nothing in the app showed it.
+
+**Redesigned in the brand** (BRAND.md colours and fonts, 44px+ taps):
+- K15 **Notifications**: the light sheet, pill filters, cards for each notification, a quiet "Back" under an opened post. The old leather header and bright green are gone.
+- K51 **Admin tools**: a titled panel with a close button and the same list rows as Your account, grouped as Your church, Sounds and Rhemaclip.
+- K12 **Rhemaclip setter**: inside Admin tools, with brand fields and buttons.
+- K21 **Feedback**: a light sheet with two outlined choices and icons instead of the two black buttons.
+- K30 **Shelf tools and "Add another book"**: a white card with outlined keys, a brand field and a green Add.
+- K33 **People**: the bright call icons went with calls (entry 24); the list is now plain names.
+- K41 **Porchbook Lite**: an on/off switch row in Your account instead of the "LITE" pill.
+- K49 **User's complaints** and K50 **Edit words**: the small footer links under pages are off. Both are rows in Your account, and the "Editing words" bar and its box are in the brand look.
+
+**Checked:**
+- the type check and the build pass;
+- **two-church test: 347 passed, 0 failed**. The old A-versus-B checks for Transport, My 20, the H.O.O board and "Message the My 20s" now check that both test churches are refused. The Tour-doors check uses Pray instead of My 20. New checks:
+  - My 20 and Transport answer Phaneroo but refuse another church;
+  - another church can't see or switch on their doors;
+  - wipe-all events is refused;
+  - the member password reset and the old import are refused;
+  - My Space notes reach their writer's notebook and nobody else's;
+  - My Space takes no new notes and is gone from Chat;
+  - the volunteers PDF shows the church's own name;
+  - a Lead admin's page says "Lead admin", and another church's Lead admin gets Admin tools while a plain member doesn't;
+  - the old founder note isn't returned to another church.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

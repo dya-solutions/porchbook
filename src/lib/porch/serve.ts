@@ -333,14 +333,18 @@ export const downloadServe = createServerFn({ method: "POST" })
        order by lower(s.last_name), lower(s.first_name)`,
       [context.userId],
     );
+    // K19: the church's own name on every page, not Phaneroo's.
+    const church =
+      (await sql.query<{ name: string | null }>("select (select name from porches where id = my_porch($1)) as name", [context.userId]))[0]?.name ||
+      "Your church";
     const pages: string[] = [];
     if (rows.length === 0) {
-      pages.push("BT /F1 18 Tf 48 760 Td (Volunteers) Tj ET\nBT /F1 12 Tf 48 730 Td (Phaneroo Ministries Mbarara) Tj ET\nBT /F1 12 Tf 48 700 Td (No one has asked to serve yet.) Tj ET");
+      pages.push(`BT /F1 18 Tf 48 760 Td (Volunteers) Tj ET\nBT /F1 12 Tf 48 730 Td (${pdfText(church)}) Tj ET\nBT /F1 12 Tf 48 700 Td (No one has asked to serve yet.) Tj ET`);
     }
     for (const row of rows) {
       const lines = [
         [18, `${row.first_name} ${row.last_name}`],
-        [12, "Phaneroo Ministries Mbarara"],
+        [12, church],
         [11, `Phone  ${row.phone}`],
         [11, `Email  ${row.email}`],
         [11, `Gender  ${row.gender}`],

@@ -2,6 +2,7 @@
 // full themes are switched off), the devotional, and which Tour doors the porch shows.
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { PHANEROO_ONLY_DOORS } from "@/lib/porch/phaneroo-only";
 import { setPorchAccent, setPorchTheme, setTourDoors, TOUR_DOORS } from "@/lib/porch/porch-look";
 import { ACCENTS, type AccentId } from "@/lib/porch/brand";
 import { shown } from "@/lib/porch/on-hold";
@@ -189,7 +190,7 @@ export function PorchSettings() {
           Switch off the doors your porch doesn't use. Nothing is deleted; switch a door back on any time.
         </p>
         <div className="pb-card ofc-list" style={{ marginTop: 0 }}>
-          {TOUR_DOORS.map((door) => {
+          {TOUR_DOORS.filter((door) => look?.phaneroo || !(PHANEROO_ONLY_DOORS as readonly string[]).includes(door.key)).map((door) => {
             const on = !(off ?? []).includes(door.key);
             return (
               <label key={door.key} className="ofc-row ps-door">

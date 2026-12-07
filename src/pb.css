@@ -1182,3 +1182,189 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 }
 .adm-level small { color: var(--pb-quiet); font-size: 13px; }
 .adm-level.is-on { border-color: var(--pb-main); box-shadow: 0 0 0 1px var(--pb-main); }
+
+/* ---- Admin tools (K51, 7 Dec 2026): the same list rows as Your account ---- */
+.pb-desk-wrap { padding: 4px 16px 12px; box-sizing: border-box; }
+.pb-desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 0; }
+.pb-desk-head > span { display: flex; flex-direction: column; }
+.pb-desk { padding: 4px 0; display: flex; flex-direction: column; overflow: hidden; }
+.pb .pb-desk > button,
+.pb .pb-desk > a,
+.pb .pb-desk > label {
+  min-height: 52px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: none;
+  border: none;
+  color: var(--pb-text);
+  font: 600 16px "Source Sans 3", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.pb .pb-desk > button:hover,
+.pb .pb-desk > a:hover { background: var(--pb-raised); }
+.pb .pb-desk > * + * { border-top: 1px solid var(--pb-line); }
+.pb .pb-desk small { color: var(--pb-quiet); font-weight: 400; font-size: 13px; margin-left: auto; text-align: right; }
+/* A tool that is open (its form) sits inside the card with room around it. */
+.pb .pb-desk > div,
+.pb .pb-desk > form { margin: 0; padding: 14px 16px; display: grid; gap: 10px; }
+.pb .pb-desk > div p,
+.pb .pb-desk > form p { color: var(--pb-quiet); font-size: 14px; margin: 0; }
+.pb .pb-desk > div button,
+.pb .pb-desk > div label,
+.pb .pb-desk > div select,
+.pb .pb-desk > form button {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--pb-line-3);
+  background: transparent;
+  color: var(--pb-text);
+  font: 700 15px "Source Sans 3", sans-serif;
+  padding: 0 16px;
+}
+.pb .pb-desk > div button:hover,
+.pb .pb-desk > div label:hover { background: var(--pb-raised); }
+.pb .pb-desk > form .pb-btn { background: var(--pb-main); color: var(--pb-on-main); border: none; }
+.pb .pb-desk input[type="text"],
+.pb .pb-desk input[type="url"],
+.pb .pb-desk input:not([type]),
+.pb .pb-desk-field {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--pb-line-2);
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font: 400 16px "Source Sans 3", sans-serif;
+  padding: 10px 14px;
+}
+.pb .pb-desk-field { min-height: 110px; resize: vertical; }
+.pb .pb-desk-label { display: grid; gap: 6px; font-weight: 700; color: var(--pb-text); }
+.pb .pb-desk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pb .pb-desk button[type="submit"] { background: var(--pb-main); color: var(--pb-on-main); border-color: transparent; }
+.pb .pb-desk button[type="submit"]:disabled { opacity: 0.45; }
+
+/* ---- Notifications (K15, 7 Dec 2026): the bell's sheet in the brand look ---- */
+.note-shade:has(.note-sheet.is-brand) { background: rgba(31, 36, 22, 0.45); }
+.note-sheet.is-brand {
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  border: 1px solid var(--pb-line);
+  border-radius: 24px;
+  box-shadow: 0 18px 48px rgba(31, 36, 22, 0.22);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+}
+.note-sheet.is-brand .note-head { background: none; border: 0; box-shadow: none; color: var(--pb-text); padding: 16px 14px 6px 20px; }
+.note-sheet.is-brand .note-head h3 { font: 500 24px Fredoka, "Source Sans 3", system-ui, sans-serif; color: var(--pb-text); }
+.note-sheet.is-brand .note-head .pb-iconbtn { width: 44px; height: 44px; opacity: 1; color: var(--pb-text); border: 1px solid var(--pb-line-2); border-radius: 22px; display: grid; place-items: center; background: var(--pb-card); }
+.note-sheet.is-brand .note-tabs { padding: 8px 16px 12px; gap: 8px; border-bottom: 1px solid var(--pb-line); }
+.note-sheet.is-brand .note-tabs button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 1px solid var(--pb-line-2);
+  background: var(--pb-card);
+  color: var(--pb-text);
+  font: 600 15px "Source Sans 3", sans-serif;
+}
+.note-sheet.is-brand .note-tabs button.is-on { background: var(--pb-main); color: var(--pb-on-main); border-color: var(--pb-main); }
+.note-sheet.is-brand .note-list { padding: 4px 12px 12px; }
+.note-sheet.is-brand .note-day { color: var(--pb-quiet); font: 700 13px "Source Sans 3", sans-serif; letter-spacing: 0.06em; padding: 14px 6px 6px; }
+.note-sheet.is-brand .note-item {
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--pb-line);
+  border-radius: 18px;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  min-height: 64px;
+}
+.note-sheet.is-brand .note-item.is-new { background: var(--pb-second-card); border-color: color-mix(in srgb, var(--pb-second) 35%, transparent); box-shadow: none; }
+.note-sheet.is-brand .note-av { width: 44px; height: 44px; font: 700 15px "Source Sans 3", sans-serif; }
+.note-sheet.is-brand .note-av em { background: var(--pb-card); border: 1px solid var(--pb-line-2); box-shadow: none; }
+.note-sheet.is-brand .note-tx { font-size: 15px; line-height: 1.4; }
+.note-sheet.is-brand .note-tx b { color: var(--pb-text); font-weight: 700; }
+.note-sheet.is-brand .note-tx q { color: var(--pb-quiet); font-style: normal; font-size: 14px; }
+.note-sheet.is-brand .note-tx small { color: var(--pb-quiet); font: 400 13px "Source Sans 3", sans-serif; }
+.note-sheet.is-brand .note-dot { width: 10px; height: 10px; margin-top: 0; background: var(--pb-second); box-shadow: none; }
+.note-sheet.is-brand .note-empty { color: var(--pb-quiet); font-style: normal; font-size: 15px; }
+.note-sheet.is-brand .note-foot { min-height: 52px; color: var(--pb-main); font: 700 15px "Source Sans 3", sans-serif; border-top: 1px solid var(--pb-line); background: var(--pb-card); }
+.note-sheet.is-brand .note-waiting { margin: 4px 0 8px; border-radius: 18px; background: var(--pb-second-card); color: var(--pb-text); border: 1px solid color-mix(in srgb, var(--pb-second) 35%, transparent); min-height: 64px; }
+.note-sheet.is-brand .note-waiting-go { color: var(--pb-main); }
+/* A post opened from a notification */
+.note-shade .post-open-sheet.is-brand { background: var(--pb-bg); }
+.post-open-sheet.is-brand .post-back {
+  background: var(--pb-card);
+  color: var(--pb-text);
+  border: 1px solid var(--pb-line-3);
+  border-radius: 16px;
+  letter-spacing: 0;
+  min-height: 52px;
+  font: 700 16px "Source Sans 3", sans-serif;
+}
+
+/* ---- Feedback (K21, 7 Dec 2026): the sheet and its two choices in the brand look ---- */
+.fb-shade { background: rgba(31, 36, 22, 0.45); }
+.pb.fb-sheet { background: var(--pb-card); color: var(--pb-text); border: 1px solid var(--pb-line); border-radius: 24px; padding: 20px; box-shadow: 0 18px 48px rgba(31, 36, 22, 0.22); }
+.pb.fb-sheet h2 { font: 500 22px Fredoka, "Source Sans 3", system-ui, sans-serif; color: var(--pb-text); }
+.pb.fb-sheet p { font-size: 15px; color: var(--pb-text); }
+.pb .fb-choice {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px;
+  border-radius: 16px; border: 1px solid var(--pb-line-2); background: var(--pb-card); color: var(--pb-text);
+  font: 700 16px "Source Sans 3", sans-serif; text-align: left;
+}
+.pb .fb-choice svg { color: var(--pb-main); flex: none; }
+.pb .fb-choice:hover { background: var(--pb-raised); }
+.pb .fb-choice.is-praise { border-color: var(--pb-line-2); color: var(--pb-text); }
+.pb .fb-choice.is-praise svg { color: var(--pb-accent); }
+.pb.fb-sheet textarea { border-radius: 14px; border: 1px solid var(--pb-line-2); background: var(--pb-bg); color: var(--pb-text); font: 400 16px "Source Sans 3", sans-serif; padding: 12px 14px; }
+.pb.fb-sheet button.bg-pine { min-height: 48px; border-radius: 14px; background: var(--pb-main); color: var(--pb-on-main); font: 700 16px "Source Sans 3", sans-serif; padding: 0 20px; }
+.pb.fb-sheet button.text-muted { min-height: 48px; border-radius: 14px; border: 1px solid var(--pb-line-3); color: var(--pb-text); font: 700 16px "Source Sans 3", sans-serif; padding: 0 18px; }
+.pb.fb-sheet button.text-muted.px-0 { padding: 0 18px; }
+
+/* ---- Read → Shelf tools (K30, 7 Dec 2026): the brand look ---- */
+.tools-panel.is-brand { background: var(--pb-card); border: 1px solid var(--pb-line); border-radius: 20px; box-shadow: none; padding: 14px; color: var(--pb-text); }
+.tools-panel.is-brand .tools-title { color: var(--pb-quiet); font: 700 13px "Source Sans 3", sans-serif; letter-spacing: 0.06em; margin: 0 2px 10px; }
+.tools-panel.is-brand .tool-key {
+  min-height: 48px; border-radius: 14px; border: 1px solid var(--pb-line-2); background: var(--pb-card); color: var(--pb-text);
+  box-shadow: none; transform: none; font: 700 15px "Source Sans 3", sans-serif; text-shadow: none;
+}
+html .tools-panel.is-brand .tool-key { background: var(--pb-card) !important; border: 1px solid var(--pb-line-2); }
+html .tools-panel.is-brand .tool-key:hover { background: var(--pb-raised) !important; }
+html .tools-panel.is-brand .tool-key.is-on { background: var(--pb-main) !important; color: var(--pb-on-main) !important; }
+html .tools-panel.is-brand .tool-key.is-danger { background: #a3261b !important; color: #fff !important; }
+.tools-panel.is-brand .tool-key svg { color: var(--pb-main); filter: none; }
+.tools-panel.is-brand .tool-key:hover { background: var(--pb-raised); }
+.tools-panel.is-brand .tool-key.is-on { background: var(--pb-main); color: var(--pb-on-main); border-color: var(--pb-main); box-shadow: none; transform: none; }
+.tools-panel.is-brand .tool-key.is-on svg { color: var(--pb-on-main); }
+.tools-panel.is-brand .tool-key.is-danger { background: #a3261b; color: #fff; border-color: #a3261b; }
+.tools-panel.is-brand .tools-hint { color: var(--pb-quiet); font-size: 14px; }
+.tools-panel.is-brand .tools-add input { min-height: 48px; border-radius: 14px; border: 1px solid var(--pb-line-2); background: var(--pb-bg); color: var(--pb-text); font: 400 16px "Source Sans 3", sans-serif; }
+.tools-panel.is-brand .tools-add input::placeholder { color: var(--pb-quiet); }
+.tools-panel.is-brand .tools-add button { min-height: 48px; border-radius: 14px; background: var(--pb-main); color: var(--pb-on-main); font: 700 16px "Source Sans 3", sans-serif; padding: 0 20px; }
+
+/* ---- Your account: Porchbook Lite as an on/off row (K41, 7 Dec 2026) ---- */
+.pb-lite-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; border-top: 1px solid var(--pb-line); }
+.pb-lite-row > span { flex: 1; display: flex; flex-direction: column; }
+.pb-lite-row strong { font: 600 16px "Source Sans 3", sans-serif; color: var(--pb-text); }
+.pb-lite-row small { font-size: 13px; color: var(--pb-quiet); }
+
+/* ---- Edit words (K50, 7 Dec 2026): the editing bar and the box, in the brand look ---- */
+.w-strip { background: var(--pb-card) !important; color: var(--pb-text) !important; border: 1px solid var(--pb-line-2) !important; box-shadow: 0 8px 24px rgba(31, 36, 22, 0.18); font: 600 14px "Source Sans 3", sans-serif; padding: 6px 6px 6px 16px !important; }
+.w-strip button { background: var(--pb-main) !important; color: var(--pb-on-main) !important; min-height: 40px; padding: 0 16px !important; font: 700 15px "Source Sans 3", sans-serif !important; }
+.w-shade { background: rgba(31, 36, 22, 0.45); }
+.w-box { background: var(--pb-card); border: 1px solid var(--pb-line); border-radius: 24px; padding: 20px; color: var(--pb-text); gap: 10px; }
+.w-box-head { font: 500 22px Fredoka, "Source Sans 3", system-ui, sans-serif; color: var(--pb-text); }
+.w-box-orig { font-size: 14px; color: var(--pb-quiet); }
+.w-box textarea { border: 1px solid var(--pb-line-2); border-radius: 14px; background: var(--pb-bg); color: var(--pb-text); padding: 12px 14px; font: 400 16px "Source Sans 3", sans-serif; }
+.w-box-note { font-size: 13px; color: var(--pb-quiet); }
+.w-box-err { font-size: 14px; color: #a3261b; }
+.w-box-row button { min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--pb-line-3); background: transparent; color: var(--pb-text); font: 700 15px "Source Sans 3", sans-serif; }
+.w-box-row button.is-save { background: var(--pb-main); color: var(--pb-on-main); border-color: var(--pb-main); }
+.w-strip { max-width: calc(100vw - 24px); box-sizing: border-box; }

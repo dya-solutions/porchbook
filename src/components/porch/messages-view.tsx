@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { alertPermission, enableAlerts } from "@/lib/porch/alerts";
@@ -110,7 +111,7 @@ export function MessagesView() {
     <div>
       <h1 className="font-display text-3xl text-ink">Messages</h1>
       <p className="mt-1 text-muted">Private messages between you and one person.</p>
-      {userId ? (
+      {featureShown("mySpace") && userId ? (
         <Link
           to="/messages/$userId"
           params={{ userId }}

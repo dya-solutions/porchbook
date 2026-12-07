@@ -12,6 +12,7 @@ import { FacePicker, FounderRemoveFace } from "@/components/porch/face-picker";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { AccountCard } from "@/components/porch/frame";
 import { Avatar, CallLink, LinkText, PostWindow, KeptPhoto, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 
 export function ProfileView({ userId }: { userId: string }) {
   const user = useCurrentUser();
@@ -81,9 +82,11 @@ export function ProfileView({ userId }: { userId: string }) {
                 </span>
               )}
             </div>
-            <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 15 }}>
-              {[profile.role, profile.team].filter(Boolean).join(" · ") || "No role yet"}
-            </p>
+            {[profile.role, profile.team, page.adminLevel].some(Boolean) ? (
+              <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 15 }}>
+                {[profile.role, profile.team].filter(Boolean).join(" · ") || page.adminLevel}
+              </p>
+            ) : null}
             {!page.isSelf && onlineState(profile.userId) ? (
               <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--pb-second)" }}>
                 <span className="pb-dot" />
@@ -109,7 +112,7 @@ export function ProfileView({ userId }: { userId: string }) {
             Message
           </Link>
         )}
-        {!page.isSelf ? <FounderReset userId={profile.userId} name={profile.displayName} /> : null}
+        {!page.isSelf && featureShown("memberPasswordReset") ? <FounderReset userId={profile.userId} name={profile.displayName} /> : null}
         {!page.isSelf && profile.imageUrl ? <FounderRemoveFace userId={profile.userId} onRemoved={() => setTick((value) => value + 1)} /> : null}
         {page.isSelf && editing ? (
           <EditForm

@@ -3,6 +3,7 @@ import { porchTables } from "@/lib/porch/porch-foundation";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { TRANSPORT_PHONE } from "@/lib/porch/transport-points";
+import { requirePhaneroo } from "@/lib/porch/phaneroo-only";
 
 /**
  * Transport, run by the Transport team: the event (name, date, pickup and gates times, phone),
@@ -185,6 +186,7 @@ export const saveTransportEvent = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     const who = await canArrange(sql, context.userId);
     if (!who.arrange) return { ok: false as const, error: "Only the Transport team sets the event." };
@@ -217,6 +219,7 @@ export const saveTransportEvent = createServerFn({ method: "POST" })
 export const listTransportTeam = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     const who = await canArrange(sql, context.userId);
     if (!who.founder) return { ok: false as const, ids: [] as string[] };
@@ -228,6 +231,7 @@ export const setTransportTeam = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => ({ userId: text(rec(input).userId, 80), on: rec(input).on === true }))
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     const who = await canArrange(sql, context.userId);
     if (!who.founder) return { ok: false as const, error: "Only an admin chooses the Transport team." };
@@ -313,6 +317,7 @@ async function guard(userId: string) {
 export const loadTransportBoard = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    await requirePhaneroo(context.userId);
     const { sql, who, event } = await guard(context.userId);
     if (!who.arrange) return { ok: false as const, error: "Only the Transport team sees this." };
     const board = await readBoard(sql, event.id);
@@ -340,6 +345,7 @@ export const saveTransportBus = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const { sql, who, event } = await guard(context.userId);
     if (!who.arrange) return { ok: false as const, error: "Only the Transport team changes buses." };
     if (!data.name) return { ok: false as const, error: "Name the bus, e.g. Bus 1." };
@@ -366,6 +372,7 @@ export const dropTransportBus = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => ({ id: Number(rec(input).id) || 0 }))
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const { sql, who, event } = await guard(context.userId);
     if (!who.arrange) return { ok: false as const, error: "Only the Transport team changes buses." };
     const sent = await sql.query<{ n: string | number }>("select count(*) as n from transport_rides where event_id = $1 and bus_id = $2", [event.id, data.id]);
@@ -383,6 +390,7 @@ export const setTransportStop = createServerFn({ method: "POST" })
     return { stage: text(raw.stage, 120), busId: Number(raw.busId) || 0, pickup: hhmm(raw.pickup) };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const { sql, who, event } = await guard(context.userId);
     if (!who.arrange) return { ok: false as const, error: "Only the Transport team changes buses." };
     if (!data.stage) return { ok: false as const, error: "Choose a stage." };
@@ -410,6 +418,7 @@ export const sendTransportBus = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => ({ id: Number(rec(input).id) || 0, note: text(rec(input).note, 160) }))
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const { sql, who, event } = await guard(context.userId);
     if (!who.arrange) return { ok: false as const, error: "Only the Transport team sends confirmations." };
     const board = await readBoard(sql, event.id);
@@ -448,6 +457,7 @@ export const sendTransportBus = createServerFn({ method: "POST" })
 export const rideNews = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     const event = await currentEvent(sql, context.userId);
     const rows = await sql.query<{ seen: unknown }>("select seen from transport_rides where event_id = $1 and user_id = $2", [event.id, context.userId]);
@@ -458,6 +468,7 @@ export const rideNews = createServerFn({ method: "POST" })
 export const seenRideNews = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     const event = await currentEvent(sql, context.userId);
     await sql.query("update transport_rides set seen = true where event_id = $1 and user_id = $2", [event.id, context.userId]);

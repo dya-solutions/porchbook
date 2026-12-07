@@ -10,7 +10,7 @@ import { KeepRunning, OPEN_KEEP, inPorchApp } from "@/components/porch/keep-runn
 import { AppUpdateCard, checkForAppUpdate } from "@/components/porch/app-update";
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { warmDevotion } from "@/lib/porch/devotion-cache";
-import { LiteKey, LiteOffer } from "@/components/porch/lite-bits";
+import { LiteOffer, LiteRow } from "@/components/porch/lite-bits";
 import { NoteBell } from "@/components/porch/note-bell";
 import { WelcomeScreen } from "@/components/porch/welcome-screen";
 import { JoinChurch, MissingDetails, VerifyEmail, WaitingToJoin, detailsSkipped, useAccount } from "@/components/porch/account-screens";
@@ -22,7 +22,7 @@ import { BrandLoading } from "@/components/porch/brand-logo";
 import { BottomNav, LookModeChoice, PbIcon, TopBar, usePorchLook } from "@/components/porch/pb-shell";
 import { NuggetLink } from "@/components/porch/nugget-bits";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CircleHelp, House, Landmark, Mail, Megaphone, MessageCircle, Share2, Users, Bell, AudioLines, RefreshCw, Eye, EyeOff, Palette } from "lucide-react";
+import { CircleHelp, House, Landmark, Mail, Megaphone, MessageCircle, Share2, Users, Bell, AudioLines, RefreshCw, Eye, EyeOff, Palette, X } from "lucide-react";
 import { HomeTourSwitch, ThemePlate, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { ButtonSoundSetter, useButtonSound } from "@/components/porch/button-sound";
 import { MessageSoundSetter } from "@/components/porch/message-sound";
@@ -113,7 +113,7 @@ export function WelcomeClassic() {
           <AuthCard />
         </div>
       </div>
-      <p className="pt-10 text-center text-sm text-muted">Property of Phaneroo Ministries Mbarara</p>
+      {featureShown("propertyLine") ? <p className="pt-10 text-center text-sm text-muted">Property of Phaneroo Ministries Mbarara</p> : null}
     </main>
   );
 }
@@ -560,7 +560,7 @@ function NameMenu({
             Themes
             <span className="ml-auto text-xs text-muted">buttons, top bar, post box</span>
           </button>
-          <PresenceChoice />
+          {featureShown("appearAs") ? <PresenceChoice /> : null}
           <button
             type="button"
             role="menuitem"
@@ -593,17 +593,29 @@ function UnreadCount({ count }: { count: number }) {
 const DESK_EVENT = "porch-founder-desk";
 export const REFRESH_EVENT = "porch-refresh-app";
 
+// Open or shut across page changes: the panel lives on Home, and "Admin tools" on Your account
+// first goes Home, so the frame is drawn again there. Remembering it here keeps it open.
+let deskOpen = false;
+
 export function toggleFounderDesk() {
   if (typeof window === "undefined") return;
+  deskOpen = !deskOpen;
   window.dispatchEvent(new Event(DESK_EVENT));
 }
 
+/**
+ * K51 (7 Dec 2026): Admin tools, for each church's own admins, in the brand look.
+ * A Lead admin sees everything; a Membership admin sees the roll. Each tool still checks the
+ * level on the server, so nobody can use what their level doesn't allow.
+ */
 function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
-  const [isFounder, setIsFounder] = useState(false);
-  const [shown, setShown] = useState(false);
+  const [lead, setLead] = useState(false);
+  const [membership, setMembership] = useState(false);
+  const [shown, setShown] = useState(deskOpen);
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
+  const [sent, setSent] = useState("");
   const [pending, setPending] = useState(false);
   const seed = {
     displayName: user.displayName ?? "",
@@ -617,8 +629,12 @@ function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
     const load = () => {
       founderDesk({ data: seed })
         .then((result) => {
-          if (cancel) return;
-          setIsFounder(result.isFounder);
+          if (!cancel) setLead(result.isFounder);
+        })
+        .catch(() => undefined);
+      myAdminLevel()
+        .then((result) => {
+          if (!cancel) setMembership(result.membership);
         })
         .catch(() => undefined);
     };
@@ -631,14 +647,14 @@ function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
   }, [user.id, seed.displayName, seed.email, seed.imageUrl]);
 
   useEffect(() => {
-    const toggle = () => setShown((value) => !value);
+    const toggle = () => setShown(deskOpen);
     window.addEventListener(DESK_EVENT, toggle);
     return () => window.removeEventListener(DESK_EVENT, toggle);
   }, []);
 
-  // The founder also gets a warning strip when the AI or the devotional voice runs low.
-  const strip = isFounder && featureShown("devotionVoice") ? <CreditWarningStrip /> : null;
-  if (!(home && isFounder && shown)) return strip;
+  // A Lead admin also gets a warning strip when the AI or the devotional voice runs low.
+  const strip = lead && featureShown("devotionVoice") ? <CreditWarningStrip /> : null;
+  if (!(home && (lead || membership) && shown)) return strip;
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -652,59 +668,88 @@ function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
     }
     setBody("");
     setOpen(false);
-    const fresh = await founderDesk({ data: seed });
-    setIsFounder(fresh.isFounder);
+    setSent("Sent to everyone in your church.");
   }
 
   return (
-    <section className="rounded-3xl glass-edge bg-card p-4">
+    <section className="pb pb-column pb-desk-wrap" aria-label="Admin tools">
       {strip}
-      {open ? (
-          <form onSubmit={send} className="">
-            <label className="grid gap-1 text-sm font-medium text-ink">
+      <div className="pb-desk-head">
+        <span>
+          <h2 className="pb-ttl" style={{ fontSize: 22 }}>Admin tools</h2>
+          <span className="pb-quiet" style={{ fontSize: 14 }}>{lead ? "Lead admin" : "Membership admin"}</span>
+        </span>
+        <button type="button" className="pb-iconbtn" aria-label="Close admin tools" onClick={toggleFounderDesk}>
+          <X className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <p className="ofc-sec">Your church</p>
+      <div className="pb-card pb-desk">
+        {lead ? (
+          open ? (
+            <form onSubmit={send} className="pb-desk-form">
+              <label className="pb-desk-label">
+                Message everyone
+                <textarea
+                  className="pb-desk-field"
+                  value={body}
+                  maxLength={500}
+                  onChange={(event) => setBody(event.target.value)}
+                  placeholder="A message for everyone in your church"
+                />
+              </label>
+              <Fault text={error} />
+              <div className="pb-desk-actions">
+                <button type="submit" className="pb-btn" disabled={pending || !body.trim()}>
+                  {pending ? "Sending…" : "Send to everyone"}
+                </button>
+                <button type="button" className="pb-btn2" onClick={() => setOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" onClick={() => { setSent(""); setOpen(true); }}>
+              <Megaphone className="size-5" aria-hidden="true" />
               Message everyone
-              <textarea
-                className={`${fieldClass} min-h-24 !text-post`}
-                value={body}
-                maxLength={500}
-                onChange={(event) => setBody(event.target.value)}
-                placeholder="A message for the whole team"
-              />
-            </label>
-            <Fault text={error} />
-            <div className="mt-3 flex gap-2">
-              <button type="submit" className={primaryButtonClass} disabled={pending || !body.trim()}>
-                {pending ? "Sending…" : "Send to everyone"}
-              </button>
-              <button type="button" className={quietButtonClass} onClick={() => setOpen(false)}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : (
-          <button type="button" className={`${quietButtonClass} px-0`} onClick={() => setOpen(true)}>
-            Message everyone
-          </button>
-        )}
-      <Link to="/roll" className={`${quietButtonClass} mt-3 px-0`}>
+              <small>{sent || "To each member"}</small>
+            </button>
+          )
+        ) : null}
+        <Link to="/roll">
+          <Users className="size-5" aria-hidden="true" />
           The roll
+          <small>Everyone in your church</small>
         </Link>
-      <ButtonSoundSetter />
-      <MessageSoundSetter />
-      {/* The old photo and texture settings are hidden (BUILD-BRIEF.md decision 2); a logo and cover photo come later. */}
-      {featureShown("oldLooks") ? (
+      </div>
+
+      {lead ? (
         <>
-          <HeaderPhotoSetter />
-          <CallLookSetter />
-          <GroundSetter />
-          <ShelfSetter />
-          <HideSetter />
-          <DoorSetter />
+          <p className="ofc-sec">Sounds</p>
+          <div className="pb-card pb-desk">
+            <ButtonSoundSetter />
+            <MessageSoundSetter />
+          </div>
+          <p className="ofc-sec">Rhemaclip</p>
+          <div className="pb-card pb-desk">
+            <RhemaSetter />
+          </div>
+          {/* The old photo and texture settings are hidden (BUILD-BRIEF.md decision 2); a logo and cover photo come later. */}
+          {featureShown("oldLooks") ? (
+            <div className="pb-card pb-desk">
+              <HeaderPhotoSetter />
+              <CallLookSetter />
+              <GroundSetter />
+              <ShelfSetter />
+              <HideSetter />
+              <DoorSetter />
+            </div>
+          ) : null}
+          {featureShown("legacyImport") ? <LegacyImportSetter /> : null}
+          {featureShown("deleteAllEvents") ? <ClearEvents /> : null}
         </>
       ) : null}
-      <LegacyImportSetter />
-      <RhemaSetter />
-      <ClearEvents />
     </section>
   );
 }
@@ -1119,7 +1164,7 @@ export function AppFrame({
               {pathname === "/calls" ? null : <AskNews />}
               {pathname === "/calls" || !featureShown("radio") ? null : <RadioNews />}
               {featureShown("radio") ? <NuggetLink /> : null}
-              {newScreen ? null : <p className="porch-property">Property of {owner}</p>}
+              {newScreen || !featureShown("propertyLine") ? null : <p className="porch-property">Property of {owner}</p>}
               <WordsEditor />
               {featureShown("androidApp") ? <KeepRunning /> : null}
               {featureShown("androidApp") ? <AppUpdateCard /> : null}
@@ -1355,7 +1400,7 @@ export function AccountCard({ user }: { user: AppUser }) {
             <small>Theme and Tour doors</small>
           </Link>
         ) : null}
-        {admin ? (
+        {admin || powers.membership ? (
           <button
             type="button"
             onClick={() => {
@@ -1364,16 +1409,17 @@ export function AccountCard({ user }: { user: AppUser }) {
           >
             <Landmark className="size-5" aria-hidden="true" />
             Admin tools
-            <small>Message everyone, the roll, sounds</small>
+            <small>{admin ? "Message everyone, the roll, sounds" : "The roll"}</small>
           </button>
         ) : null}
         {powers.moderator ? (
           <button type="button" onClick={() => window.dispatchEvent(new Event(COMPLAINTS_EVENT))}>
             <MessageCircle className="size-5" aria-hidden="true" />
             User's complaints
+            <small>What members reported</small>
           </button>
         ) : null}
-        {admin ? <EditWordsButton /> : null}
+        {admin ? <EditWordsButton account /> : null}
         <button
           type="button"
           disabled={leaving}
@@ -1388,10 +1434,8 @@ export function AccountCard({ user }: { user: AppUser }) {
       </div>
       <div className="pb-card" style={{ marginTop: 12, padding: "4px 0" }}>
         <LookModeChoice />
-        <PresenceChoice />
-        <div style={{ padding: "8px 16px" }}>
-          <LiteKey />
-        </div>
+        {featureShown("appearAs") ? <PresenceChoice /> : null}
+        <LiteRow />
       </div>
     </section>
   );

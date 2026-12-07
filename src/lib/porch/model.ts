@@ -129,6 +129,8 @@ export type PersonPage = {
   profile: Profile | null;
   posts: ProfilePost[];
   isSelf: boolean;
+  /** K34: their admin level in this church ("Lead admin"…), shown when they have no role. */
+  adminLevel?: string;
 };
 
 export type Seed = {

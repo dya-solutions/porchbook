@@ -529,8 +529,9 @@ try {
   record("isolation", "offices", "Ben, head of B's pastor's office, sees none of Porch A's office notes", !has(benOffice, "Abe Member") && !has(benOffice, "Office note in Porch A"));
   const benReadsBook = await ben.call("lib/porch/office-book.ts", "loadOfficeBook", { key: "pastor" });
   record("isolation", "offices", "Ben can't read Porch A's office book", !has(benReadsBook, "A secret office book"));
-  const benHoo = await ben.call("lib/porch/hoo-reports.ts", "loadHooBoard");
-  record("isolation", "offices", "Ben's report-writer picker shows only his own church", !has(benHoo, "Ann Admin") && !has(benHoo, "Abe Member"));
+  // 7 Dec 2026 (A03): the H.O.O board is Phaneroo's alone, so Porch B is refused.
+  const benHoo = await ben.call("lib/porch/hoo-reports.ts", "loadHooBoard").then((r) => r).catch((e) => ({ refused: String(e) }));
+  record("isolation", "offices", "The H.O.O board is refused to Porch B (Phaneroo only) and shows nothing of Porch A", has(benHoo, "only for Phaneroo") && !has(benHoo, "Ann Admin") && !has(benHoo, "Abe Member"));
   await ben.call("lib/porch/offices.ts", "saveCalendar", { key: "pastor", body: "Porch B calendar" });
   const annCalendar = await ann.call("lib/porch/offices.ts", "openOffice", { key: "pastor", room: "calendar" });
   record("isolation", "offices", "Ben's office calendar doesn't change Porch A's", !has(annCalendar, "Porch B calendar"));
@@ -631,12 +632,13 @@ try {
   record("sanity", "settings", "A member (Abe) can't switch Tour doors off", abeDoors?.ok === false);
   const allOff = await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["pray", "my20", "events", "groups", "serve", "transport", "feedback"] });
   record("sanity", "settings", "A porch must keep at least one Tour door", allOff?.ok === false);
-  const benDoors = await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["my20", "transport"] });
+  // My 20 and Transport are always off outside Phaneroo (7 Dec 2026), so Ben switches off Pray.
+  const benDoors = await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["pray"] });
   const benDoorLook = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
   const abeDoorLook = await abe.call("lib/porch/porch-look.ts", "myPorchLook");
   const oliveDoorLook = await olive.call("lib/porch/porch-look.ts", "myPorchLook");
-  record("sanity", "settings", "Ben switches off My 20 and Transport for Porch B", benDoors?.ok === true && (benDoorLook?.tourOff ?? []).join(",") === "my20,transport");
-  record("isolation", "settings", "Porch B's switched-off Tour doors don't change Porch A's or Phaneroo's Tour", (abeDoorLook?.tourOff ?? []).length === 0 && (oliveDoorLook?.tourOff ?? []).length === 0);
+  record("sanity", "settings", "Ben switches off Pray for Porch B", benDoors?.ok === true && (benDoorLook?.tourOff ?? []).includes("pray"));
+  record("isolation", "settings", "Porch B's switched-off Tour doors don't change Porch A's or Phaneroo's Tour", !(abeDoorLook?.tourOff ?? []).includes("pray") && (oliveDoorLook?.tourOff ?? []).length === 0);
 
   // ---- Devotional (Stage 4d): new churches start with none; Phaneroo keeps phaneroo.org ----
   const oliveDevShelf = await olive.call("lib/porch/read.ts", "loadReadShelf");
@@ -699,36 +701,30 @@ try {
   const benServeForm = await ben.call("lib/porch/serve.ts", "loadServe");
   record("isolation", "serve", "A Serve form belongs to its church: Abe sees his A form; Ben (B) has none", abeServeForm?.sent === true && abeServeForm?.form?.lastName === "Servant" && benServeForm?.sent === false);
 
-  // ---- Transport ----
-  const annStage = await ann.call("lib/porch/transport.ts", "saveTransportStage", { place: "Kakoba", stage: "Kakoba stage A" });
-  record("sanity", "transport", "Ann can name a transport stage", annStage?.ok === true);
-  const abeRide = await abe.call("lib/porch/transport.ts", "saveTransport", { place: "Kakoba", venue: "pmm" });
-  record("sanity", "transport", "Abe can ask for a ride", abeRide?.ok === true);
-  const annTransport = await ann.call("lib/porch/transport.ts", "loadTransport");
-  record("sanity", "transport", "Ann sees Abe on her transport list", has(annTransport?.groups, "Abe Member"));
-  const benTransport = await ben.call("lib/porch/transport.ts", "loadTransport");
-  record("isolation", "transport", "Ben's transport doesn't show Porch A's riders or stages", !has(benTransport, "Abe Member") && !has(benTransport, "Kakoba stage A"));
-  record("isolation", "transport", "Porch B has its own transport event", benTransport?.event?.id !== annTransport?.event?.id);
-  await ben.call("lib/porch/transport.ts", "saveTransportStage", { place: "Kakoba", stage: "Porch B stage" });
-  const abeTransport = await abe.call("lib/porch/transport.ts", "loadTransport");
-  record("isolation", "transport", "Ben's stage doesn't reach Porch A's riders", !has(abeTransport, "Porch B stage"));
-  const benTeam = await ben.call("lib/porch/transport-board.ts", "setTransportTeam", { userId: abe.userId, on: true });
-  const annTeam = await ann.call("lib/porch/transport-board.ts", "listTransportTeam");
-  record("isolation", "transport", "Ben can't put Abe (Porch A) on a transport team", benTeam?.ok === true && !has(annTeam, abe.userId));
-
-  // ---- My 20 and its text messages ----
-  const abeTwenty = await abe.call("lib/porch/my20.ts", "saveMyTwenty", { rows: [{ name: "Abe friend", phone: "+256700000001" }], centre: "Kakoba" });
-  record("sanity", "my20", "Abe can save his My 20", abeTwenty?.ok === true);
-  const annTwenty = await ann.call("lib/porch/my20.ts", "downloadMyTwenty");
-  record("sanity", "my20", "Ann (A's admin) gets Abe's list", pdfText(annTwenty).includes("Abe friend"));
-  const benTwenty = await ben.call("lib/porch/my20.ts", "downloadMyTwenty");
-  record("isolation", "my20", "Ben's \"everyone's lists\" has no Porch A lists", !pdfText(benTwenty).includes("Abe friend"));
-  await ben.call("lib/porch/my20.ts", "resetMyTwenty");
-  const abeTwentyAfter = await abe.call("lib/porch/my20.ts", "loadMyTwenty");
-  record("isolation", "my20", "Ben's \"delete everyone's lists\" leaves Porch A's lists alone", Number(abeTwentyAfter?.sent) === 1);
+  // ---- Transport, My 20 and its text messages ----
+  // 7 Dec 2026 (JT's decision A01–A04): these are Phaneroo Ministries Mbarara's alone. Porch A and
+  // Porch B are other churches, so every one of these is now refused for them (the old checks of
+  // A-versus-B privacy became "nobody outside Phaneroo gets in").
+  const outside = (p) => p.then((r) => r?.ok === false).catch((e) => String(e).includes("only for Phaneroo"));
+  const transportRefused = [
+    await outside(ann.call("lib/porch/transport.ts", "saveTransportStage", { place: "Kakoba", stage: "Kakoba stage A" })),
+    await outside(abe.call("lib/porch/transport.ts", "saveTransport", { place: "Kakoba", venue: "pmm" })),
+    await outside(ann.call("lib/porch/transport.ts", "loadTransport")),
+    await outside(ben.call("lib/porch/transport.ts", "loadTransport")),
+    await outside(ben.call("lib/porch/transport-board.ts", "setTransportTeam", { userId: abe.userId, on: true })),
+    await outside(ann.call("lib/porch/transport-board.ts", "listTransportTeam")),
+  ];
+  record("isolation", "transport", "Transport is refused to Porch A and Porch B (Phaneroo only)", transportRefused.every(Boolean), transportRefused.join(","));
+  const my20Refused = [
+    await outside(abe.call("lib/porch/my20.ts", "saveMyTwenty", { rows: [{ name: "Abe friend", phone: "+256700000001" }], centre: "Kakoba" })),
+    await outside(ann.call("lib/porch/my20.ts", "downloadMyTwenty")),
+    await outside(ben.call("lib/porch/my20.ts", "resetMyTwenty")),
+    await outside(abe.call("lib/porch/my20.ts", "loadMyTwenty")),
+  ];
+  record("isolation", "my20", "My 20 is refused to Porch A and Porch B (Phaneroo only)", my20Refused.every(Boolean), my20Refused.join(","));
   await ben.call("lib/porch/offices.ts", "setOfficeHead", { key: "missions", userId: ben.userId });
-  const benSms = await ben.call("lib/porch/mission-sms.ts", "loadMissionSms");
-  record("isolation", "my20", "Ben's mission text messages wouldn't reach Porch A's My 20 numbers", benSms?.isHead === true && Number(benSms?.count) === 0);
+  const smsRefused = await outside(ben.call("lib/porch/mission-sms.ts", "loadMissionSms"));
+  record("isolation", "my20", "\"Message the My 20s\" is refused to Porch B's Missions head (Phaneroo only)", smsRefused);
 
   // ---- Pray (prayer music) ----
   const annPrayer = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://www.youtube.com/watch?v=AAAAAAAAAAA" });
@@ -1295,6 +1291,56 @@ try {
   const callButtons = await watchPage.locator("button[aria-label^='Call '], button[aria-label^='Video call ']").count();
   record("sanity", "audit", "No call buttons on the People screen", callButtons === 0 && peopleHtml !== undefined);
   await watchPage.close();
+
+  // ---------------- 7 Dec 2026: JT's decisions after the feature audit ----------------
+  console.log("\nAfter the feature audit (7 Dec)");
+  const a7_refused = (promise) => promise.then((r) => r?.ok === false).catch(() => true);
+  // A01–A04: My 20, Transport, the H.O.O board and "Message the My 20s" are Phaneroo's alone.
+  const a7_benMy20 = await a7_refused(ben.call("lib/porch/my20.ts", "loadMyTwenty"));
+  const a7_benTransport = await a7_refused(ben.call("lib/porch/transport.ts", "loadTransport"));
+  const a7_oliveMy20 = await olive.call("lib/porch/my20.ts", "loadMyTwenty").then(() => true).catch((e) => !String(e).includes("only for Phaneroo"));
+  record("sanity", "audit", "My 20 and Transport answer Phaneroo's members but refuse another church", a7_benMy20 && a7_benTransport && a7_oliveMy20);
+  const a7_benLook = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
+  await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: [] }).catch(() => null);
+  const a7_benLookAfter = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
+  const a7_oliveLook = await olive.call("lib/porch/porch-look.ts", "myPorchLook");
+  record(
+    "sanity",
+    "audit",
+    "Another church can't see or switch on the My 20 and Transport doors; Phaneroo can",
+    ["my20", "transport"].every((d) => a7_benLook?.tourOff?.includes(d) && a7_benLookAfter?.tourOff?.includes(d)) && a7_benLook?.phaneroo === false && a7_oliveLook?.phaneroo === true,
+  );
+  // A05, A06, R01: switched off on the server too, not just hidden.
+  const a7_wipe = await ann.page.evaluate(async () => (await fetch("/api/city-board?drop=all", { method: "POST" })).status);
+  record("sanity", "audit", `"Delete events" (wipe everything) is refused (status ${a7_wipe})`, a7_wipe === 404);
+  const a7_reset = await a7_refused(ann.call("lib/porch/password-reset.ts", "founderResetPassword", { userId: abe.userId, password: "Nothing-changes-9" }));
+  const a7_legacy = await a7_refused(ann.call("lib/porch/legacy.ts", "importLegacy", { json: "{}" }));
+  record("sanity", "audit", "Resetting a member's password and importing the old Porchbook are refused", a7_reset && a7_legacy);
+  // A11: My Space is off; what people wrote there is now in their My notebook.
+  await helper("seedMySpace", { email: ben.email, text: "A note Ben kept in My Space" });
+  const a7_benNotes = await ben.call("lib/porch/read.ts", "listNotes");
+  const a7_moved = (a7_benNotes?.notes ?? []).find((n) => n.title === "From My Space");
+  const a7_movedBody = a7_moved ? await ben.call("lib/porch/read.ts", "openNote", { id: a7_moved.id }) : null;
+  const a7_abeNotes = await abe.call("lib/porch/read.ts", "listNotes");
+  record(
+    "sanity",
+    "audit",
+    "My Space notes were moved into the writer's own My notebook (and nobody else's)",
+    has(a7_movedBody, "A note Ben kept in My Space") && !has(a7_abeNotes, "From My Space"),
+  );
+  const a7_benToSelf = await ben.call("lib/porch/api.ts", "sendMessage", { userId: ben.userId, body: "new note" });
+  const a7_benThreads = await ben.call("lib/porch/api.ts", "listThreads").catch(() => null);
+  record("sanity", "audit", "My Space takes no new notes and no longer shows in Chat", a7_benToSelf?.ok === false && !has(a7_benThreads, "My Space"));
+  // K19: the volunteers PDF prints the church's own name.
+  const a7_pdf = await ben.call("lib/porch/serve.ts", "downloadServe");
+  const a7_pdfText = a7_pdf?.ok ? Buffer.from(a7_pdf.pdf, "base64").toString("latin1") : "";
+  record("sanity", "audit", "The volunteers PDF prints the church's own name, not Phaneroo's", a7_pdfText.includes("Porch B") && !a7_pdfText.includes("Phaneroo"));
+  // K34 and K51: a Lead admin's page shows their level; Admin tools are for each church's Lead admins.
+  const a7_benPage = await ann.call("lib/porch/api.ts", "getPerson", { userId: ann.userId });
+  const a7_benDeskNow = await ben.call("lib/porch/api.ts", "founderDesk");
+  const a7_abeDeskNow = await abe.call("lib/porch/api.ts", "founderDesk");
+  record("sanity", "audit", "A Lead admin's page says \"Lead admin\"; Porch B's Lead admin gets Admin tools, a plain member doesn't", a7_benPage?.adminLevel === "Lead admin" && a7_benDeskNow?.isFounder === true && a7_abeDeskNow?.isFounder === false);
+  record("sanity", "audit", "Admin tools no longer return Phaneroo's old founder note to another church", a7_benDeskNow?.note === null);
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));

@@ -6,7 +6,8 @@ import { ChevronLeft, Maximize2, Send, SquareCheck, Trash2 } from "lucide-react"
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { actionName, listOffices, listOfficeHolders, openOffice, OFFICE_ACTIONS, OFFICE_PARTS, OFFICES, postAnnouncement, saveCalendar, setOfficeDoor, setOfficeHead, sendOfficeNote, sendOfficial, setPrayerStatus, statusName, type OfficeCard } from "@/lib/porch/offices";
 import { ActionIcon, ActionTile, StatusTag, YourRequests } from "@/components/porch/office-screens";
-import { useConversationOpen } from "@/components/porch/pb-shell";
+import { useConversationOpen, usePorchLook } from "@/components/porch/pb-shell";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 import { Avatar, LinkText, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { playOfficeBell } from "@/lib/porch/button-sound-play";
 import { BookHide } from "@/components/porch/hide";
@@ -568,7 +569,9 @@ export function BookShelf({
     });
   }
 
-  if (!canEmpty && !ready && parts.length === 0 && !(remembered?.books.length)) return null;
+  // K24 (7 Dec 2026): nothing at all until the office's shelf has loaded, so "Shelf tools" never
+  // flash on an office page that turns out to have no books.
+  if (!ready && parts.length === 0 && !(remembered?.books.length)) return null;
   if (!canEmpty && ready && shelf.length === 0) return null;
   // No books and nobody here to add them: no shelf and no shelf tools.
   if (ready && shelf.length === 0 && !canWrite) return null;
@@ -651,19 +654,21 @@ export function BookShelf({
       <div className="tools-panel mx-1">
         <p className="tools-title">Shelf tools</p>
         <div className="tools-row">
-          <button
-            type="button"
-            className={`tool-key${adjusting ? " is-on" : ""}`}
-            aria-pressed={adjusting}
-            onClick={() => {
-              setAdjusting((value) => !value);
-              setPicking(false);
-              setChosen([]);
-            }}
-          >
-            <Maximize2 aria-hidden="true" />
-            {adjusting ? "Done" : "Resize books"}
-          </button>
+          {featureShown("shelfDecor") ? (
+            <button
+              type="button"
+              className={`tool-key${adjusting ? " is-on" : ""}`}
+              aria-pressed={adjusting}
+              onClick={() => {
+                setAdjusting((value) => !value);
+                setPicking(false);
+                setChosen([]);
+              }}
+            >
+              <Maximize2 aria-hidden="true" />
+              {adjusting ? "Done" : "Resize books"}
+            </button>
+          ) : null}
           {canEmpty ? (
             <button
               type="button"
@@ -757,6 +762,8 @@ export function OfficesHome() {
 
 export function OfficeRoom({ officeKey, member, room }: { officeKey: string; member: string; room: string }) {
   const seed = useSeed();
+  // 7 Dec 2026: the H.O.O board and the Missions texts are Phaneroo's alone (phaneroo-only.ts).
+  const phaneroo = usePorchLook()?.phaneroo === true;
   const [page, setPage] = useState<Awaited<ReturnType<typeof openOffice>> | null>(null);
   const [people, setPeople] = useState<{ userId: string; displayName: string }[]>([]);
   const [draft, setDraft] = useState("");
@@ -853,11 +860,23 @@ export function OfficeRoom({ officeKey, member, room }: { officeKey: string; mem
     if (el) el.scrollTop = el.scrollHeight;
   }, [page && page.ok && page.kind === "notes" ? page.notes.length : 0]);
 
-  if (!page) {
+  if (!page || !page.ok) {
+    // While the office opens (or if it can't): its name, with a way back to the Offices list.
     const known = OFFICES.find((item) => item.key === officeKey)?.name ?? "Office";
-    return error ? <Fault text={error} className="" /> : <h1 className="font-display text-3xl text-ink">{known}</h1>;
+    const problem = page && !page.ok ? page.error : error;
+    return (
+      <div className="pb">
+        <header className="ofc-head">
+          <Link to="/offices" aria-label="Back to Offices" className="pb-iconbtn">
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </Link>
+          <p className="pb-quiet" style={{ margin: 0, fontSize: 15, flex: 1 }}>Offices</p>
+        </header>
+        <h1 className="pb-ttl" style={{ fontSize: 26, margin: "12px 0 6px" }}>{known}</h1>
+        {problem ? <p className="pb-quiet" role="alert" style={{ margin: 0 }}>{problem}</p> : <p className="pb-quiet" style={{ margin: 0 }}>Opening…</p>}
+      </div>
+    );
   }
-  if (!page.ok) return <p className="text-danger">{page.error}</p>;
 
   const showList = page.isFounder || page.isHead;
   const showThread = Boolean(page.memberId) && page.hasHead && !(page.isHead && page.memberId === seed.id);
@@ -1042,9 +1061,9 @@ export function OfficeRoom({ officeKey, member, room }: { officeKey: string; mem
         </label>
       ) : null}
 
-      {officeKey === "hoo" && !member && (page.isFounder || page.isHead || page.holdsOffice) ? <HooBoard /> : null}
+      {officeKey === "hoo" && phaneroo && !member && (page.isFounder || page.isHead || page.holdsOffice) ? <HooBoard /> : null}
 
-      {officeKey === "missions" && !member && page.isHead ? <MissionSms /> : null}
+      {officeKey === "missions" && phaneroo && !member && page.isHead ? <MissionSms /> : null}
 
       {page.kind === "rooms" ? (
         <>

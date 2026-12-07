@@ -51,6 +51,20 @@ export function LiteKey({ className = "" }: { className?: string }) {
   );
 }
 
+/** K41 (7 Dec 2026): Lite as a plain on/off row in Your account, in the brand look. */
+export function LiteRow() {
+  const lite = useLite();
+  return (
+    <div className="pb-lite-row">
+      <span>
+        <strong>Porchbook Lite</strong>
+        <small>Uses less data: smaller pictures, fewer extras</small>
+      </span>
+      <button type="button" role="switch" aria-checked={lite} aria-label="Porchbook Lite" className="pb-switch" onClick={() => setLite(!lite)} />
+    </div>
+  );
+}
+
 /** A photo that waits for a tap in Lite. */
 export function LitePhoto({ children }: { children: ReactNode }) {
   const lite = useLite();

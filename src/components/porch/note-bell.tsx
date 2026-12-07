@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import { Link } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import { bellCount, bellNotes, bellSeen, type BellNote } from "@/lib/porch/notes";
 import { getOnePost } from "@/lib/porch/api";
 import { setBellOn, useNoteStyle } from "@/lib/porch/note-style";
@@ -82,7 +83,8 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
   const [tab, setTab] = useState<Tab>("all");
   const [post, setPost] = useState<Post | null>(null);
   const [Card, setCard] = useState<ComponentType<{ post: Post; userId: string; seed: Seed; onChange: () => void }> | null>(null);
-  const style = useNoteStyle();
+  // K15 (7 Dec 2026): one look for everyone, in the brand. The old "porch"/"light" styles are kept in styles.css.
+  useNoteStyle();
 
   const count = useCallback(() => {
     void bellCount()
@@ -181,11 +183,11 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
       {open && typeof document !== "undefined"
         ? createPortal(
             <div className="note-shade" onClick={() => setOpen(false)}>
-              <div className={`note-sheet is-${style}`} role="dialog" aria-label="Notifications" onClick={(e) => e.stopPropagation()}>
+              <div className="note-sheet is-brand" role="dialog" aria-label="Notifications" onClick={(e) => e.stopPropagation()}>
                 <div className="note-head">
                   <h3>Notifications</h3>
-                  <button type="button" onClick={() => setOpen(false)} aria-label="Close">
-                    ✕
+                  <button type="button" className="pb-iconbtn" onClick={() => setOpen(false)} aria-label="Close">
+                    <X className="size-5" aria-hidden="true" />
                   </button>
                 </div>
                 <div className="note-tabs">
@@ -250,14 +252,14 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
                 ) : null}
               </div>
               {post && Card ? (
-                <div className="post-open-sheet" onClick={(e) => e.stopPropagation()}>
+                <div className="post-open-sheet is-brand" onClick={(e) => e.stopPropagation()}>
                   <div className="post-open-fit">
                     <div className="post-ring-card">
                       <Card post={post} userId={userId} seed={seed} onChange={() => void refreshPost()} />
                     </div>
                   </div>
                   <button type="button" className="post-back" onClick={() => setPost(null)}>
-                    BACK
+                    Back
                   </button>
                 </div>
               ) : null}

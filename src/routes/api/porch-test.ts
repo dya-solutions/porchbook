@@ -142,6 +142,23 @@ export const Route = createFileRoute("/api/porch-test")({
               await sql.query("insert into platform_owners (user_id) values ($1) on conflict do nothing", [userId]);
               return json({ ok: true });
             }
+            case "seedMySpace": {
+              // A11 (7 Dec 2026): a note someone wrote in My Space before it was switched off,
+              // then the move into their My notebook (as the app does when the notebook opens).
+              const userId = await userIdOf(body.email);
+              const { ensureChat } = await import("@/lib/porch/chat");
+              await ensureChat(sql);
+              const conv = await sql.query<{ id: number }>(
+                `insert into conversations (low_user_id, high_user_id, porch_id) values ($1, $1, my_porch($1))
+                 on conflict do nothing returning id`,
+                [userId],
+              );
+              const id = conv[0]?.id ?? (await sql.query<{ id: number }>("select id from conversations where low_user_id = $1 and high_user_id = $1", [userId]))[0]?.id;
+              await sql.query("insert into messages (conversation_id, author_id, body, porch_id) values ($1, $2, $3, my_porch($2))", [id, userId, String(body.text ?? "")]);
+              const { moveMySpaceNotes } = await import("@/lib/porch/read");
+              await moveMySpaceNotes(sql);
+              return json({ ok: true });
+            }
             default:
               return json({ ok: false, error: "Unknown action" }, 400);
           }

@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { decidePorch, myPorches, waitingPorches } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 const statusName = (status: string) =>
   status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused";
 
@@ -90,7 +91,7 @@ export function PorchApprovals() {
           </div>
         </div>
       ))}
-      {changed.length ? (
+      {changed.length && featureShown("ministryNotice") ? (
         <div className="pb-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 6 }}>
           <p style={{ margin: 0, fontWeight: 700 }}>Changed to Ministry on 26 November</p>
           <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>

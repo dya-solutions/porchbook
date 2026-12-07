@@ -7,7 +7,7 @@ import { useBackLayer } from "@/lib/porch/back-stack";
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronLeft, Maximize2, SquareCheck, Trash2 } from "lucide-react";
+import { ChevronLeft, Maximize2, PencilLine, SquareCheck, Trash2 } from "lucide-react";
 import { getBearerToken } from "@/lib/auth/client";
 import { AppFrame } from "@/components/porch/frame";
 import { fieldClass, primaryButtonClass } from "@/components/porch/bits";
@@ -33,6 +33,7 @@ import bibleLeather from "@/assets/bible-leather.jpg";
 import bookHide from "@/assets/book-hide.jpg";
 import { PorchLoader } from "@/components/porch/porch-loader";
 import { ReadHome } from "@/components/porch/read-home";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 
 const BibleReader = lazy(() => import("@/components/porch/bible-reader").then((mod) => ({ default: mod.BibleReader })));
 const NotebookList = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookList })));
@@ -973,10 +974,10 @@ function ReadPage() {
       </TitleCtx.Provider>
       {/* One shelf only: the books roll side to side. */}
       {shelfSizes.founder || founder ? (
-        <div className="tools-panel">
+        <div className="tools-panel is-brand">
           <p className="tools-title">Shelf tools</p>
           <div className="tools-row">
-            {covers.founder ? (
+            {covers.founder && featureShown("shelfDecor") ? (
               <button
                 type="button"
                 className={`tool-key${coverMode ? " is-on" : ""}`}
@@ -997,7 +998,7 @@ function ReadPage() {
                 {coverMode ? "Done" : "Covers"}
               </button>
             ) : null}
-            {covers.founder ? (
+            {covers.founder && featureShown("shelfDecor") ? (
               <button
                 type="button"
                 className={`tool-key${flyMode ? " is-on" : ""}`}
@@ -1019,7 +1020,7 @@ function ReadPage() {
                 {flyMode ? "Done" : "Butterflies"}
               </button>
             ) : null}
-            {covers.founder ? (
+            {covers.founder && featureShown("shelfDecor") ? (
               <button
                 type="button"
                 className={`tool-key${titleMode ? " is-on" : ""}`}
@@ -1060,11 +1061,11 @@ function ReadPage() {
                   setChosen([]);
                 }}
               >
-                <span aria-hidden="true">✏️</span>
+                <PencilLine aria-hidden="true" />
                 {renameMode ? "Done" : "Rename"}
               </button>
             ) : null}
-            {shelfSizes.founder ? (
+            {shelfSizes.founder && featureShown("shelfDecor") ? (
               <button
                 type="button"
                 className={`tool-key${adjusting ? " is-on" : ""}`}

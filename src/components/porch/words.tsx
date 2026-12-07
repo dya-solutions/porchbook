@@ -1,3 +1,4 @@
+import { PencilLine } from "lucide-react";
 import { useBackLayer } from "@/lib/porch/back-stack";
 import { useEffect, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
@@ -189,7 +190,7 @@ export function WordsEditor() {
     <>
       {editing ? (
         <div className="w-strip">
-          <span>✎ Editing words: press and hold any outlined words</span>
+          <span>Editing words: press and hold any outlined words</span>
           <button type="button" onClick={() => setEditingWords(false)}>
             Done
           </button>
@@ -225,8 +226,18 @@ export function WordsEditor() {
 }
 
 /** For the founder's menus: the switch. */
-export function EditWordsButton({ className }: { className?: string }): ReactNode {
+export function EditWordsButton({ className, account }: { className?: string; account?: boolean }): ReactNode {
   const { editing } = useWordsState();
+  if (account) {
+    // K50 (7 Dec 2026): a row in Your account, in the brand look.
+    return (
+      <button type="button" className={className} onClick={() => setEditingWords(!editing)}>
+        <PencilLine className="size-5" aria-hidden="true" />
+        {editing ? "Stop editing words" : "Edit words"}
+        <small>Reword headings and buttons</small>
+      </button>
+    );
+  }
   return (
     <button type="button" className={className} onClick={() => setEditingWords(!editing)}>
       {editing ? "✎ Stop editing words" : "✎ Edit words"}

@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { requirePhaneroo } from "@/lib/porch/phaneroo-only";
 
 const SLOTS = 20;
 
@@ -52,6 +53,7 @@ export const loadMyTwenty = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     const me = await sql.query<{ is_founder: boolean }>(
@@ -76,6 +78,7 @@ export const saveMyTwenty = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     await sql`alter table my_twenty add column if not exists centre text not null default ''`;
@@ -366,6 +369,7 @@ export const downloadMyTwenty = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     const me = await sql.query<{ is_founder: boolean }>(
@@ -424,6 +428,7 @@ export const resetMyTwenty = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     const me = await sql.query<{ is_founder: boolean }>(
@@ -480,6 +485,7 @@ export const downloadOwnTwenty = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     await sql`alter table my_twenty add column if not exists centre text not null default ''`;

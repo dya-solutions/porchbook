@@ -1,3 +1,5 @@
+import { Heart, Wrench } from "lucide-react";
+import { shown as featureShown } from "@/lib/porch/on-hold";
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -383,7 +385,8 @@ export function TroubleBar() {
   return (
     <>
       {/* Admins reach these from "Your account" too; they don't sit under "On the porch now". */}
-      {founder && path !== "/presence" ? (
+      {/* K49/K50 (7 Dec 2026): the small footer links are off; both live in Your account. */}
+      {featureShown("oldFooterLinks") && founder && path !== "/presence" ? (
       <div className={`mt-8 flex flex-wrap items-center gap-4${path === "/next" ? " trouble-foot" : ""}`}>
         <button type="button" className="text-xs font-semibold text-ink" onClick={() => setReports(reports ? null : [])}>
           User's complaints
@@ -497,8 +500,8 @@ export function TroubleBar() {
         </section>
       ) : null}
       {thanks.length && !open ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 px-4">
-          <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl glass-edge bg-card p-4">
+        <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4">
+          <div className="pb fb-sheet max-h-[85vh] w-full max-w-md overflow-y-auto">
             <div className="flex items-start gap-3">
               <Speaker />
               <div className="min-w-0">
@@ -517,8 +520,8 @@ export function TroubleBar() {
         </div>
       ) : null}
       {open ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 px-4">
-          <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl glass-edge bg-card p-4">
+        <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4">
+          <div className="pb fb-sheet max-h-[85vh] w-full max-w-md overflow-y-auto">
             {sent ? (
               <div className="flex items-start gap-3">
                 <Speaker />
@@ -534,10 +537,10 @@ export function TroubleBar() {
                 <h2 className="font-display text-xl text-ink"><W k="feedback.title">Feedback</W></h2>
                 <div className="mt-3 grid gap-2">
                   <button type="button" className="fb-choice" onClick={() => setStep("write")}>
-                    <span aria-hidden="true">🛠️</span> Report a problem
+                    <Wrench className="size-5" aria-hidden="true" /> Report a problem
                   </button>
                   <button type="button" className="fb-choice is-praise" onClick={() => setStep("praise")}>
-                    <span aria-hidden="true">💛</span> Tell us what you enjoy most
+                    <Heart className="size-5" aria-hidden="true" /> Tell us what you enjoy most
                   </button>
                 </div>
                 <button type="button" className={`${quietButtonClass} mt-3 px-0`} onClick={() => setOpen(false)}>
@@ -546,7 +549,7 @@ export function TroubleBar() {
               </>
             ) : step === "praise" ? (
               <>
-                <h2 className="font-display text-xl text-ink">💛 What do you enjoy most?</h2>
+                <h2 className="font-display text-xl text-ink">What do you enjoy most?</h2>
                 <textarea
                   value={words}
                   onChange={(event) => setWords(event.target.value)}

@@ -6,6 +6,7 @@ import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
 import { rideNotice } from "@/lib/porch/transport-points";
 import { canArrange, clock, currentEvent, dayLabel, driverSheets, ensureBoard, isClosed, myRide, type TransportEvent } from "@/lib/porch/transport-board";
+import { requirePhaneroo } from "@/lib/porch/phaneroo-only";
 
 const WAITING = "Your location will soon be considered for free transportation.";
 
@@ -134,6 +135,7 @@ export const loadTransport = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     await ready(sql);
@@ -179,6 +181,7 @@ export const saveTransport = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     if (!data.place) return { ok: false as const, error: "Type your location." };
     if (data.venue === "manifest" && !data.venueNote) return { ok: false as const, error: "Type which Manifest." };
     if (data.venue === "other" && !data.venueNote) return { ok: false as const, error: "Type the other venue." };
@@ -211,6 +214,7 @@ export const saveTransportStage = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     const me = await sql.query<{ is_founder: boolean }>("select is_porch_admin($1) as is_founder", [context.userId]);
@@ -346,6 +350,7 @@ export const downloadTransport = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     await ready(sql);
