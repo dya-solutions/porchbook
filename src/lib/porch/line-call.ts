@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { shown } from "@/lib/porch/on-hold";
 
-// 8 Dec 2026: no built-in address any more. The old default was the original creator's call server;
-// our own free setup comes in Stage 8 and will be a setting, not written into the code.
-const LINE: string = (import.meta.env.VITE_CALL_LINE as string | undefined) || "";
+// Stage 8 (8 Dec 2026): calls go through Porchbook's own call line (/api/line-relay, our own server and
+// database). There is no outside call server any more, and the original creator's is blocked.
 
 const EMOJI = [
   "😀", "😎", "🤖", "👻", "🐶", "🐱", "🦊", "🐼", "🐸", "🐵", "🦁", "🐯", "🐨", "🐙", "🦋", "🐢",
@@ -25,6 +24,8 @@ const ENDED: Record<string, string> = {
   "remote-hangup": "Call ended",
   declined: "Declined",
   busy: "Busy on another call",
+  dnd: "They have Do not disturb on. Try again later.",
+  "not-allowed": "You can only call people in your own church.",
   unavailable: "Not online",
   "no-answer": "No answer",
   missed: "Missed call",
@@ -257,6 +258,8 @@ class RelaySocket {
       return;
     }
     this.failures = 0;
+    // Tell this account's other tabs that this one is on the line (see ringHere).
+    writeStore("alive", Date.now());
     this.deliver(reply.messages);
     if (reply.gone) {
       this.fail();
@@ -267,15 +270,17 @@ class RelaySocket {
       this.schedule(0);
       return;
     }
+    // Stage 8: quick while a call is being made, slow otherwise (the free limits). The line itself
+    // closes when no call is going (see goQuiet below).
     const busy = Date.now() < this.busyUntil;
     const hidden = document.visibilityState === "hidden";
-    this.schedule(busy ? 700 : hidden ? 5000 : 2000);
+    this.schedule(busy ? 700 : hidden ? 8000 : 4000);
   }
 }
 
 class LineClient {
   allowP2P = readStore("p2p", true) !== false;
-  iceServers: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+  iceServers: RTCIceServer[] = [{ urls: "stun:stun.cloudflare.com:3478" }];
   me = "";
   myName = "";
   online: Person[] = [];
@@ -311,8 +316,9 @@ class LineClient {
         }
       }
       this.closing = false;
-      const viaRelay = relayPreferred();
-      const ws = viaRelay ? (new RelaySocket() as unknown as WebSocket) : new WebSocket(LINE);
+      // Stage 8: always our own line, over plain web requests.
+      const viaRelay = true;
+      const ws = new RelaySocket() as unknown as WebSocket;
       this.ws = ws;
       let done = false;
       let registered = false;
@@ -444,7 +450,8 @@ class LineClient {
     slot.ringCommit = hex(await sha256(slot.myFp ?? ""));
     this.sendPeer("ring", { video, commit: slot.ringCommit });
     this.emit("state", "ringing");
-    slot.timer = window.setTimeout(() => this.end("no-answer", true), 45000);
+    // Long enough for someone rung by a phone alert to open Porchbook.
+    slot.timer = window.setTimeout(() => this.end("no-answer", true), 65000);
   }
 
   async accept() {
@@ -594,6 +601,10 @@ class LineClient {
         return this.cleanup("busy");
       case "unavailable":
         return this.cleanup("unavailable");
+      case "dnd":
+        return this.cleanup("dnd");
+      case "not-allowed":
+        return this.cleanup("not-allowed");
       case "hangup":
         return this.cleanup("remote-hangup");
       default:
@@ -807,30 +818,15 @@ client.on("ended", (reason) => {
   playCallSound(null);
   soundBack();
   publish({ call: null, note: ENDED[String(reason)] ?? "Call ended" });
+  goQuiet();
 });
 
 function placeWanted() {
   if (!wanted || view.phase !== "online" || view.call) return;
-  if (wanted.until && Date.now() > wanted.until) {
-    const who = wanted.label || "They";
-    wanted = null;
-    window.clearTimeout(ringTimer);
-    publish({ note: `${who} didn't open Porchbook in time. Try again a little later.` });
-    return;
-  }
-  const key = lineHandle(wanted.key);
-  const lower = key.toLowerCase();
-  // Phones join the line under their Porchbook account id. The call server
-  // trims handles to 30 characters and lowercases its ids, so compare the same way.
-  const person =
-    view.people.find((item) => item.id === lower || item.name.trim() === key) ??
-    view.people.find((item) => item.name.trim().toLowerCase() === lower);
-  if (!person) return;
-  const video = wanted.video;
-  const shown = wanted.label || person.name;
+  const { key, label: who, video } = wanted;
   wanted = null;
-  window.clearTimeout(ringTimer);
-  void startCall(person.id, shown, video);
+  const person = view.people.find((item) => item.id === key);
+  void startCall(key, who || person?.name || "Your call", video);
 }
 
 function retry(delay: number) {
@@ -851,7 +847,7 @@ let connecting: Promise<void> | null = null;
 
 export async function goOnline(name: string) {
   // Calls are switched off until Stage 8 (on-hold.ts): never open the line.
-  if (!shown("calls") || !LINE) return;
+  if (!shown("calls")) return;
   const clean = name.trim().slice(0, 128);
   if (yielded || clean.length < 2) return;
   // One join at a time; a second call while one is in flight would open a
@@ -870,6 +866,7 @@ async function joinLine(clean: string) {
   try {
     await client.connect(clean);
     publish({ phase: "online", note: "", me: label || clean, name: clean });
+    goQuiet();
   } catch (error) {
     if (yielded) return;
     const message = error instanceof Error ? error.message : "Can't reach the call line";
@@ -895,7 +892,46 @@ export function claimLine(userId: string, displayName = "") {
   yielded = false;
   label = displayName.trim();
   writeStore("seat", { userId: id, session: seatId, stamp: Date.now() });
-  void goOnline(id);
+  // Stage 8: remember who this phone is, but only join the line to make or answer a call.
+  writeStore("name", id);
+  writeStore("auto", true);
+  publish({ name: id });
+}
+
+/** Join the line now (to make or answer a call). */
+export function openLine(who = "") {
+  if (who && !view.name) {
+    writeStore("name", who);
+    writeStore("auto", true);
+    view = { ...view, name: who };
+  }
+  const name = view.name || savedCallName();
+  if (view.phase === "online" || view.phase === "opening" || name.length < 2) return;
+  void goOnline(name);
+}
+
+/**
+ * Someone is ringing (the message check said so): join the line here, unless another tab of this
+ * account is already on it (it stamps "alive" on every check), so that tab isn't bumped off and the
+ * call shows where the person already is.
+ */
+export function ringHere() {
+  if (view.phase === "online" || view.phase === "opening") return;
+  const alive = Number(readStore("alive", 0)) || 0;
+  if (Date.now() - alive < 20_000) return;
+  openLine();
+}
+
+// Off the line again a while after the last call, unless the Calls page is open (the free limits).
+let quietTimer = 0;
+function goQuiet() {
+  window.clearTimeout(quietTimer);
+  quietTimer = window.setTimeout(() => {
+    if (view.phase !== "online" || view.call || wanted) return goQuiet();
+    if (typeof location !== "undefined" && location.pathname.startsWith("/calls")) return goQuiet();
+    client.disconnect();
+    publish({ phase: "idle", note: "", me: "", people: [] });
+  }, 90_000);
 }
 
 function releaseForNewer() {
@@ -971,31 +1007,18 @@ function watchForDecline(key: string, who: string) {
 }
 
 export function askLine(key: string, video: boolean, label = "") {
-  wanted = { key, label, video };
-  placeWanted();
-  if (!wanted || view.phase !== "online") return;
-  const who = label || "They";
-  // Not on the line: ring their phone with a notification and wait for them.
-  if (!/^[A-Za-z0-9]{16,}$/.test(key)) {
-    publish({ note: `${who} doesn't have Porchbook open right now. Try again when they're on.` });
+  // Stage 8: call by account id. Our own line keeps the ring for them (and rings their phone with an
+  // alert if Porchbook is closed), so there's no need to wait until they're online.
+  if (!/^[A-Za-z0-9_-]{8,}$/.test(key)) {
+    publish({ note: "Open the person's page to call them." });
     return;
   }
-  wanted.until = Date.now() + RING_WAIT_MS;
-  publish({ note: `Ringing ${who}'s phone… waiting for them to open Porchbook.` });
-  window.clearTimeout(ringTimer);
-  ringTimer = window.setTimeout(() => placeWanted(), RING_WAIT_MS + 500);
-  watchForDecline(key, who);
-  void import("@/lib/porch/line-ring")
-    .then(({ ringOffline }) => ringOffline({ data: { to: key, video } }))
-    .then((result) => {
-      if (!wanted || !result) return;
-      if (result.reached === 0) {
-        wanted = null;
-        window.clearTimeout(ringTimer);
-        publish({ note: `${who} doesn't have Porchbook open and hasn't turned on Porchbook alerts, so their phone can't ring. Try again when they're on.` });
-      }
-    })
-    .catch(() => undefined);
+  wanted = { key, label, video };
+  if (view.phase !== "online") {
+    openLine();
+    return;
+  }
+  placeWanted();
 }
 
 export function cancelRinging() {

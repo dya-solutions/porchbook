@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from "react";
-import { presenceBeat, setPresence, type OnlinePerson, type PresenceStatus } from "@/lib/porch/presence";
+import { presenceBeat, setPresence, setQuiet, type OnlinePerson, type PresenceStatus } from "@/lib/porch/presence";
 
 /** This phone's view of who's on the porch, and my own status (online / do not disturb / hidden). */
 
 type Seed = { displayName: string; email: string | null; imageUrl: string | null };
-export type Porch = { loaded: boolean; status: PresenceStatus; chose: boolean; count: number; people: OnlinePerson[] };
+export type Porch = { loaded: boolean; status: PresenceStatus; chose: boolean; quiet: boolean; count: number; people: OnlinePerson[] };
 
 const STATUS_KEY = "porch-presence";
 const BEAT_MS = 30_000;
-let porch: Porch = { loaded: false, status: readStatus(), chose: false, count: 0, people: [] };
+let porch: Porch = { loaded: false, status: readStatus(), chose: false, quiet: false, count: 0, people: [] };
 const watchers = new Set<() => void>();
 const tell = () => watchers.forEach((fn) => fn());
 
@@ -29,8 +29,8 @@ function keepStatus(status: PresenceStatus) {
   }
 }
 
-function take(result: { status: PresenceStatus; chose: boolean; count: number; people: OnlinePerson[] }) {
-  porch = { loaded: true, status: result.status, chose: result.chose, count: result.count, people: result.people };
+function take(result: { status: PresenceStatus; chose: boolean; quiet: boolean; count: number; people: OnlinePerson[] }) {
+  porch = { loaded: true, status: result.status, chose: result.chose, quiet: result.quiet, count: result.count, people: result.people };
   keepStatus(result.status);
   tell();
 }
@@ -50,7 +50,7 @@ export function usePorch() {
 
 /** Do not disturb: calls arrive quietly and the message ring stays silent. */
 export function isDoNotDisturb() {
-  return porch.status === "dnd";
+  return porch.status === "dnd" || porch.quiet;
 }
 
 export function onlineState(userId: string): "online" | "idle" | "dnd" | null {
@@ -108,5 +108,18 @@ export async function choosePresence(status: PresenceStatus) {
     if (result.ok) take(result);
   } catch {
     /* kept on this phone; the next beat brings the truth */
+  }
+}
+
+/** Stage 8: switch "Do not disturb" on or off. */
+export async function chooseQuiet(on: boolean) {
+  if (!seed) return;
+  porch = { ...porch, quiet: on };
+  tell();
+  try {
+    const result = await setQuiet({ data: { ...seed, on } });
+    if (result.ok) take(result);
+  } catch {
+    /* the next beat brings the truth */
   }
 }

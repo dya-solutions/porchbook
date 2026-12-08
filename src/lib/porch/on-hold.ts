@@ -41,8 +41,12 @@ export const ON_HOLD = {
    * creator's call server (porchbook-calls.onrender.com) and Firebase, so they're switched off: no call
    * buttons, no Calls lobby, and no phone connects to that server. They come back in Stage 8 on our own
    * free setup (BUILD-BRIEF.md section 5).
+   *
+   * Stage 8 (8 Dec 2026): calls now run on Porchbook's own call line (line-server.server.ts) with
+   * Cloudflare's relay. They come on only where the setting VITE_CALLS_ON is "1": JT adds it in Vercel
+   * together with the Cloudflare relay key. Without it, calls stay off exactly as before.
    */
-  calls: true,
+  calls: (import.meta.env.VITE_CALLS_ON as string | undefined) !== "1",
   /**
    * The Android app parts (7 Dec 2026, audit item A10): the /app page, "Keep Porchbook running", the
    * app-update card and the porch.apk download. That app (app.porch.team) is the original creator's.

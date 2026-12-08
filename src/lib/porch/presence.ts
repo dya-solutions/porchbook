@@ -38,13 +38,15 @@ async function ensure(sql: Sql) {
       last_touch timestamptz
     )
   `;
+  // Stage 8: "Do not disturb" for calls, separate from being shown on the porch.
+  await sql`alter table presence add column if not exists quiet boolean not null default false`;
 }
 
 async function readPorch(sql: Sql, userId: string) {
-  const mine = await sql.query<{ status: string; chose: unknown }>("select status, chose from presence where user_id = $1", [userId]);
+  const mine = await sql.query<{ status: string; chose: unknown; quiet: unknown }>("select status, chose, quiet from presence where user_id = $1", [userId]);
   const status = parseStatus(mine[0]?.status) ?? "hidden";
-  const rows = await sql.query<{ user_id: string; name: string; image_url: string | null; idle: unknown; status: string }>(
-    `select p.user_id, coalesce(pr.display_name, 'Someone') as name, pr.image_url,
+  const rows = await sql.query<{ user_id: string; name: string; image_url: string | null; idle: unknown; status: string; quiet: unknown }>(
+    `select p.user_id, coalesce(pr.display_name, 'Someone') as name, pr.image_url, p.quiet,
             (p.last_touch is null or p.last_touch < now() - interval '5 minutes') as idle, p.status
        from presence p join profiles pr on pr.user_id = p.user_id
       where p.status <> 'hidden' and p.last_beat > now() - interval '75 seconds' and p.user_id <> $1
@@ -58,11 +60,12 @@ async function readPorch(sql: Sql, userId: string) {
     name: row.name,
     imageUrl: row.image_url,
     idle: truthy(row.idle),
-    dnd: row.status === "dnd",
+    dnd: row.status === "dnd" || truthy(row.quiet),
   }));
   return {
     status,
     chose: truthy(mine[0]?.chose),
+    quiet: truthy(mine[0]?.quiet) || status === "dnd",
     count: people.length,
     // Fair trade: only people who show themselves see who's on.
     people: status === "hidden" ? [] : people,
@@ -112,6 +115,26 @@ export const setPresence = createServerFn({ method: "POST" })
       `insert into presence (user_id, status, chose, last_beat, last_touch) values ($1, $2, true, now(), now())
        on conflict (user_id) do update set status = $2, chose = true, last_beat = now(), last_touch = now()`,
       [context.userId, data.status],
+    );
+    return { ok: true as const, ...(await readPorch(sql, context.userId)) };
+  });
+
+/** Stage 8: "Do not disturb": calls to this person are refused politely, and message rings stay quiet. */
+export const setQuiet = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => {
+    const raw = asRecord(input);
+    return { seed: parseSeed(raw), on: raw.on === true };
+  })
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    await touchProfile(sql, context.userId, data.seed);
+    await ensure(sql);
+    await sql.query(
+      `insert into presence (user_id, quiet) values ($1, $2)
+       on conflict (user_id) do update set quiet = $2,
+         status = case when presence.status = 'dnd' and not $2 then 'online' else presence.status end`,
+      [context.userId, data.on],
     );
     return { ok: true as const, ...(await readPorch(sql, context.userId)) };
   });

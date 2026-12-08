@@ -152,7 +152,7 @@ export const Route = createFileRoute("/api/porch-test")({
                 const error = await fetch(address.replace(/^wss:/, "https:")).then(() => "").catch((e) => String(e));
                 if (error.includes("not an agreed outside service")) refused.push(address);
               }
-              const agreed = ["https://api.brevo.com/v3/smtp/email", "https://www.youtube.com/embed/x", "https://fonts.googleapis.com/css2", "https://x.blob.vercel-storage.com/a", "https://phaneroo.org/wp-json"];
+              const agreed = ["https://api.brevo.com/v3/smtp/email", "https://www.youtube.com/embed/x", "https://fonts.googleapis.com/css2", "https://x.blob.vercel-storage.com/a", "https://phaneroo.org/wp-json", "https://rtc.live.cloudflare.com/v1/turn/keys/x/credentials/generate-ice-servers"];
               return json({ ok: true, tries, refused, hosts: BLOCKED_HOSTS, agreedAllowed: agreed.filter((a) => !blockedHost(a)).length === agreed.length });
             }
             case "seedMySpace": {

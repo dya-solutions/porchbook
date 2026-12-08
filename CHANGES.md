@@ -1158,6 +1158,39 @@ Everything below is **switched off, not deleted** (switches in `on-hold.ts`). Th
 - The undo-point tags are on GitHub too.
 - Checked: the type check and the build pass; **two-church test: 357 passed, 0 failed**. New checks: the platform owner sees blocked attempts and a church's Lead admin doesn't; the built app's code holds no build details.
 
+### 28. Stage 8, Part B: one-to-one calls on our own free setup (8 Dec 2026)
+JT approved Cloudflare Realtime TURN as the call relay (STAGE8-CALLS-PLAN.md, next to this folder).
+
+**How calls work now:**
+- **Our own call line.** Phones swap the few messages a call needs (ring, answer, connection details, hang up) through Porchbook's own server and database (`line-server.server.ts`, `/api/line-relay`). The original creator's call server is not used and stays blocked.
+- **Relay:** phones whose network blocks a direct connection pass the (encrypted) call through Cloudflare's relay. Our server makes a password for each call that expires after 3 hours. The Cloudflare key stays in Vercel's settings; phones never see it.
+- **Kept within the free limits.** Phones join the call line only to make or answer a call (or while the Calls page is open), and leave it 90 seconds after the last call. An open app learns it's being rung from its usual 5-second message check; a closed app gets a phone alert ("Calling you on Porchbook. Tap to answer").
+- We also count relayed minutes ourselves and stop using the relay at 800 GB a month (Cloudflare's free allowance is 1,000 GB), so we can't be billed.
+
+**JT's rules:**
+- Calls only between members of the same church, or between admins of the same ministry. The server refuses anything else (and records it under Blocked attempts).
+- **Do not disturb** is back: a switch on the Calls page and on "On the porch now". Calls to you are turned away politely ("They have Do not disturb on"), and message rings stay quiet. It's separate from "Show me on the porch", so turning it on never shows a hidden person.
+- **Recent calls** on the Calls page: the last 15 calls, each with who, in or out, answered or missed, how long, when, and a button to call back. Each person sees only their own calls.
+- The **privacy page** names Cloudflare's relay and the call history.
+- **Allowed outside addresses** now include rtc.live.cloudflare.com, stun.cloudflare.com and turn.cloudflare.com. The creator's stay blocked. The call code no longer uses Google's STUN either.
+- Old `/call` links open the Calls page.
+- With Porchbook open in two tabs, a call rings in the tab that's already on the line (usually the Calls page), instead of a second tab taking the line from it.
+
+**Online, calls stay switched off** until JT adds the Cloudflare key and `VITE_CALLS_ON=1` in Vercel (steps in STAGE8-CALLS-PLAN.md). The test copy runs with calls on.
+
+**Checked:**
+- the type check and the build pass;
+- **two-church test: 368 passed, 0 failed**. New checks:
+  - joining the line uses Cloudflare's STUN (no Google, no creator server);
+  - an open app learns it's being rung, but only the person rung;
+  - Abe can ring Ann (same church);
+  - Ben (another church) is refused, and Ann never hears it;
+  - Ben can't send anything into Abe and Ann's call;
+  - answers and hang-ups arrive;
+  - Do not disturb turns rings away;
+  - each person's call history shows only their own calls;
+  - **a real call between two test people, made from the Calls page with a pretend microphone, connects**.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

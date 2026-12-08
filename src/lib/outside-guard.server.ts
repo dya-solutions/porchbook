@@ -7,7 +7,18 @@
  * coming back to one of these needs JT's yes first: then its address comes off this list.
  *
  * The two-church test checks this list (scripts/two-church-test.mjs, "Outside addresses").
+ *
+ * Agreed outside services (allowed): Neon (database), Vercel (hosting, file storage), Brevo (email),
+ * Google Fonts, YouTube, TikTok and Instagram embeds, Bible sites, phaneroo.org (Phaneroo's devotional),
+ * the phone makers' push services (alerts), and, from Stage 8 (JT, 8 Dec 2026), Cloudflare Realtime
+ * for calls: rtc.live.cloudflare.com (our server makes short-lived relay passwords there) and
+ * stun/turn.cloudflare.com (phones use these during a call).
  */
+export const AGREED_HOSTS = [
+  "neon.tech", "vercel.com", "vercel-storage.com", "api.brevo.com", "fonts.googleapis.com", "fonts.gstatic.com",
+  "youtube.com", "youtube-nocookie.com", "tiktok.com", "instagram.com", "bible.com", "biblegateway.com", "phaneroo.org",
+  "rtc.live.cloudflare.com", "stun.cloudflare.com", "turn.cloudflare.com",
+] as const;
 export const BLOCKED_HOSTS = [
   // The original creator's
   "onrender.com", // porchbook-calls (calls) and porchbook-audio (radio sound work)

@@ -1191,7 +1191,10 @@ export const inboxUnread = createServerFn({ method: "POST" })
          and m.created_at > coalesce(r.read_at, '1970-01-01'::timestamptz)`,
       [context.userId],
     );
-    return { unread: num(rows[0]?.n) };
+    // Stage 8: is someone ringing this person? Then the app joins the call line to show the call.
+    const { shown } = await import("@/lib/porch/on-hold");
+    const ring = shown("calls") ? await (await import("@/lib/porch/line-server.server")).ringingFor(sql, context.userId) : false;
+    return { unread: num(rows[0]?.n), ring };
   });
 
 export const getThread = createServerFn({ method: "POST" })

@@ -56,7 +56,7 @@ import { alertPermission, alertsSupported, enableAlerts, keepAlertsCurrent, push
 import { INBOX_EVENT } from "@/lib/porch/inbox-events";
 import { ClearEvents } from "@/components/porch/city-events";
 import { COMPLAINTS_EVENT, Fault, TroubleBar } from "@/components/porch/trouble";
-import { claimLine, hangUp, useLine } from "@/lib/porch/line-call";
+import { claimLine, hangUp, ringHere, useLine } from "@/lib/porch/line-call";
 import { OnAirBar } from "@/components/porch/fm";
 import { firebaseReady, watchFirebaseMember } from "@/lib/porch/firebase-call";
 import { FILTERS, ROOM_META, ROOMS, type FeedFilter } from "@/lib/porch/model";
@@ -391,6 +391,8 @@ function useUnread(user: AppUser | null, pathname: string) {
       inboxUnread({ data: { displayName, email, imageUrl } })
         .then((result) => {
           if (cancel) return;
+          // Stage 8: someone is ringing: join the call line so the call shows here.
+          if (result.ring) ringHere();
           if (
             seen.current !== null &&
             result.unread > seen.current &&

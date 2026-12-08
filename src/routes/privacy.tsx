@@ -66,8 +66,11 @@ function PrivacyPage() {
             </li>
             <li>If you turn on <strong>alerts</strong>, an address your phone gives us so we can send them. Alerts say that something arrived, not what it says.</li>
             <li>
-              On a <strong>call</strong>, the phones on the call connect to each other. Porchbook only passes on the messages that set the call up,
-              and doesn't record voices or video. <Check>whether calls are switched on for members, and whether a relay server is used</Check>
+              On a <strong>call</strong> (only with people in your own church), the phones on the call connect to each other. Porchbook
+              only passes on the messages that set the call up, and keeps a short call history: who called whom, when, and for how long.
+              It never records voices or video. When a phone's network blocks a direct connection, the call passes through Cloudflare's
+              relay (Cloudflare Realtime TURN). The call stays encrypted, so Cloudflare can't hear or see it; it only handles the
+              phones' internet addresses and the call times needed to pass it on.
             </li>
           </ul>
         </Section>
@@ -106,7 +109,7 @@ function PrivacyPage() {
         <Section title="Where it's kept">
           <p>
             Porchbook runs on Vercel, in Frankfurt, Germany. The database is at Neon, and photos and uploads are in Vercel's private file
-            storage in Frankfurt. Email codes are sent through Brevo. These companies keep the information for us and may not use it for
+            storage in Frankfurt. Email codes are sent through Brevo. Calls that need a relay pass through Cloudflare. These companies keep the information for us and may not use it for
             anything else. <Check>Neon's region (shown in the Neon console), and whether you want to name these companies</Check>
           </p>
         </Section>

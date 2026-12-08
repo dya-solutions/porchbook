@@ -2,6 +2,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { PbAvatar, PbIcon, usePorchLook } from "@/components/porch/pb-shell";
 import { choosePresence, usePorch } from "@/lib/porch/presence-store";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
+import { shown as featureShown } from "@/lib/porch/on-hold";
+import { QuietSwitch } from "@/components/porch/call-extras";
 
 /**
  * Who is on the porch (design-reference/Presence.dc.html).
@@ -59,6 +61,7 @@ export function PresenceView() {
             Turn this off to be hidden. While you&apos;re hidden, you won&apos;t see who else is here either.
           </p>
         </div>
+        {featureShown("calls") ? <QuietSwitch /> : null}
       </div>
       <div style={{ marginTop: 12 }}>
         {visible && porch.people.length === 0 && porch.loaded ? (
@@ -82,6 +85,7 @@ export function PresenceView() {
                 <Link to="/messages/$userId" params={{ userId: person.userId }} className="pb-iconbtn" aria-label={`Message ${person.name}`}>
                   <PbIcon name="chat" size={18} />
                 </Link>
+                {featureShown("calls") ? (
                 <button
                   type="button"
                   className="pb-iconbtn is-green"
@@ -93,6 +97,7 @@ export function PresenceView() {
                 >
                   <PbIcon name="phone" size={18} />
                 </button>
+                ) : null}
               </div>
             ))
           : null}

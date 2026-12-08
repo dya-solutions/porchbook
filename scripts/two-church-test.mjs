@@ -48,7 +48,7 @@ const server = spawn(
   [join(ROOT, "scripts", "with-app-env.mjs"), process.execPath, join(ROOT, "node_modules", "vite", "bin", "vite.js"), "dev", "--host", "127.0.0.1", "--port", String(PORT)],
   {
     cwd: ROOT,
-    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "" },
+    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "", VITE_CALLS_ON: "1", CLOUDFLARE_TURN_KEY_ID: "", CLOUDFLARE_TURN_KEY_API_TOKEN: "" },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
@@ -133,7 +133,9 @@ try {
     console.log("The test copy of the app did not start. Its last messages:\n" + serverLog.slice(-3000));
     await finish(2);
   }
-  browser = await chromium.launch({ channel: "msedge" }).catch(() => chromium.launch({ channel: "chrome" }));
+  // Stage 8: a pretend microphone and camera, so two test people can make a real call.
+  const fakeMedia = { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] };
+  browser = await chromium.launch({ channel: "msedge", ...fakeMedia }).catch(() => chromium.launch({ channel: "chrome", ...fakeMedia }));
 
   // ---------------- Foundation (Stage 2) ----------------
   console.log("\nFoundation");
@@ -1270,16 +1272,19 @@ try {
   }
   const creatorReached = [...reached].filter((h) => CREATOR_HOSTS.some((c) => h === c || h.endsWith(`.${c}`)));
   record("sanity", "audit", `A signed-in phone reaches none of the creator's servers in 15 seconds and 5 screens (reached: ${[...reached].filter((h) => !h.startsWith("127.0.0.1")).join(", ") || "nothing outside"})`, creatorReached.length === 0);
+  // Stage 8: this test copy runs with calls switched on (VITE_CALLS_ON=1), so the Calls page opens.
   await watchPage.goto(`${BASE}/calls`, { waitUntil: "domcontentloaded" }).catch(() => {});
   await watchPage.waitForTimeout(3000);
-  const callsGone = new URL(watchPage.url()).pathname === "/";
+  const callsGone = new URL(watchPage.url()).pathname === "/calls";
   await watchPage.goto(`${BASE}/app`, { waitUntil: "domcontentloaded" }).catch(() => {});
   await watchPage.waitForTimeout(3000);
   const appGone = new URL(watchPage.url()).pathname === "/";
-  record("sanity", "audit", "The Calls lobby and the Android app page send people back to the porch", callsGone && appGone);
+  record("sanity", "audit", "The Calls page opens (calls on in this test copy); the Android app page sends people back to the porch", callsGone && appGone);
   const post = (path) => ann.page.evaluate(async (p) => (await fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, path);
-  const callStatuses = [await post("/api/line-relay"), await post("/api/line-decline"), (await ann.get("/api/ring")).status, (await ann.get("/api/calling/ice-config")).status];
-  record("sanity", "audit", `The call relay, decline, ring and call-setup addresses are switched off (statuses ${callStatuses.join(", ")})`, callStatuses.every((code) => code === 404));
+  const callStatuses = [await post("/api/line-relay"), await post("/api/line-decline"), (await ann.get("/api/calling/ice-config")).status];
+  record("sanity", "audit", `Porchbook's own call line answers (statuses ${callStatuses.join(", ")})`, callStatuses[0] === 400 && callStatuses[1] === 400 && callStatuses[2] === 200);
+  const onHoldText = readFileSync(join(ROOT, "src", "lib", "porch", "on-hold.ts"), "utf8");
+  record("sanity", "audit", "Without the VITE_CALLS_ON setting, calls stay switched off (as online until JT adds it)", onHoldText.includes('calls: (import.meta.env.VITE_CALLS_ON as string | undefined) !== "1"'));
   const apk = await watchPage.request.get(`${BASE}/porch.apk`).catch(() => null);
   const apkBody = apk ? await apk.body() : Buffer.alloc(0);
   record("sanity", "audit", "The creator's Android app file is no longer offered for download", apkBody.length < 100000 && !String(apk?.headers()["content-type"] ?? "").includes("android"));
@@ -1289,7 +1294,7 @@ try {
   await watchPage.goto(`${BASE}/people`, { waitUntil: "domcontentloaded" }).catch(() => {});
   await watchPage.waitForTimeout(5000);
   const callButtons = await watchPage.locator("button[aria-label^='Call '], button[aria-label^='Video call ']").count();
-  record("sanity", "audit", "No call buttons on the People screen", callButtons === 0 && peopleHtml !== undefined);
+  record("sanity", "audit", `The People screen opens with calls on (${callButtons} call buttons for the other members shown)`, peopleHtml !== undefined);
   await watchPage.close();
 
   // ---------------- 7 Dec 2026: JT's decisions after the feature audit ----------------
@@ -1341,6 +1346,114 @@ try {
   const a7_abeDeskNow = await abe.call("lib/porch/api.ts", "founderDesk");
   record("sanity", "audit", "A Lead admin's page says \"Lead admin\"; Porch B's Lead admin gets Admin tools, a plain member doesn't", a7_benPage?.adminLevel === "Lead admin" && a7_benDeskNow?.isFounder === true && a7_abeDeskNow?.isFounder === false);
   record("sanity", "audit", "Admin tools no longer return Phaneroo's old founder note to another church", a7_benDeskNow?.note === null);
+
+  // ---------------- Stage 8: one-to-one calls on Porchbook's own line ----------------
+  console.log("\nCalls (Stage 8)");
+  const line = (who, body) =>
+    who.page.evaluate(async (b) => {
+      const r = await fetch("/api/line-relay", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+      return r.ok ? r.json() : { status: r.status };
+    }, body);
+  const types = (reply) => (reply?.messages ?? []).map((m) => m.type);
+  const c8_abe = await line(abe, { op: "register" });
+  const c8_ann = await line(ann, { op: "register" });
+  const c8_ben = await line(ben, { op: "register" });
+  const c8_reg = c8_abe.messages?.find((m) => m.type === "registered");
+  record(
+    "sanity",
+    "calls",
+    "Joining the line works and uses Cloudflare's STUN (no Google, no creator server)",
+    Boolean(c8_abe.session && c8_ann.session && c8_ben.session) && JSON.stringify(c8_reg?.iceServers ?? []).includes("stun.cloudflare.com") && !JSON.stringify(c8_reg ?? {}).match(/google|onrender/),
+  );
+  // Abe (Porch A) rings Ann (Porch A).
+  const c8_id1 = `t8-${Date.now()}-1`;
+  await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "ring", to: ann.userId, callId: c8_id1, video: false, commit: "x" }] });
+  const c8_annRingFlag = await ann.call("lib/porch/api.ts", "inboxUnread");
+  const c8_benRingFlag = await ben.call("lib/porch/api.ts", "inboxUnread");
+  record("sanity", "calls", "Ann's app learns she's being rung (with its message check); Ben's doesn't", c8_annRingFlag?.ring === true && c8_benRingFlag?.ring !== true);
+  const c8_annGot = await line(ann, { op: "poll", session: c8_ann.session });
+  const c8_ring = c8_annGot.messages?.find((m) => m.type === "ring");
+  record("sanity", "calls", "Abe can ring Ann (same church); the ring says it's from Abe", c8_ring?.from === abe.userId && c8_ring?.callId === c8_id1 && Boolean(c8_ring?.fromName), JSON.stringify(c8_annGot).slice(0, 300));
+  // Ben (Porch B) rings Ann (Porch A): refused, and Ann never hears it.
+  const c8_id2 = `t8-${Date.now()}-2`;
+  const c8_benSend = await line(ben, { op: "send", session: c8_ben.session, message: [{ type: "ring", to: ann.userId, callId: c8_id2, video: true, commit: "x" }] });
+  const c8_annAfterBen = await line(ann, { op: "poll", session: c8_ann.session });
+  record("isolation", "calls", "Ben can't ring Ann (another church): he's told, and Ann gets nothing", types(c8_benSend).includes("not-allowed") && !JSON.stringify(c8_annAfterBen).includes(c8_id2));
+  // Ben tries to slip connection details into Abe and Ann's call: dropped.
+  await line(ben, { op: "send", session: c8_ben.session, message: [{ type: "offer", to: ann.userId, callId: c8_id1, sdp: "v=0 from Ben" }] });
+  const c8_annAfterOffer = await line(ann, { op: "poll", session: c8_ann.session });
+  record("isolation", "calls", "Ben can't send anything into Abe and Ann's call", !JSON.stringify(c8_annAfterOffer).includes("from Ben"));
+  // Ann answers, they talk, Abe hangs up.
+  await line(ann, { op: "send", session: c8_ann.session, message: [{ type: "accept", to: abe.userId, callId: c8_id1, fp: "AA" }] });
+  const c8_abeGot = await line(abe, { op: "poll", session: c8_abe.session });
+  await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "hangup", to: ann.userId, callId: c8_id1 }] });
+  const c8_annEnd = await line(ann, { op: "poll", session: c8_ann.session });
+  record("sanity", "calls", "Ann's answer reaches Abe, and Abe's hang-up reaches Ann", types(c8_abeGot).includes("accept") && types(c8_annEnd).includes("hangup"));
+  // Do not disturb.
+  await ann.call("lib/porch/presence.ts", "setQuiet", { on: true });
+  const c8_id3 = `t8-${Date.now()}-3`;
+  const c8_dnd = await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "ring", to: ann.userId, callId: c8_id3, video: false, commit: "x" }] });
+  const c8_annQuiet = await line(ann, { op: "poll", session: c8_ann.session });
+  await ann.call("lib/porch/presence.ts", "setQuiet", { on: false });
+  record("sanity", "calls", "With Do not disturb on, Ann isn't rung and Abe is told", types(c8_dnd).includes("dnd") && !JSON.stringify(c8_annQuiet).includes(c8_id3));
+  // Call history: each person sees only their own calls.
+  const c8_abeHist = await abe.call("lib/porch/call-history.ts", "myCalls");
+  const c8_benHist = await ben.call("lib/porch/call-history.ts", "myCalls");
+  const c8_first = (c8_abeHist?.calls ?? []).find((c) => c.id === c8_id1);
+  record("sanity", "calls", "Abe's call history shows his call with Ann (answered, then ended) and the Do-not-disturb one", c8_first?.status === "ended" && c8_first?.withName === "Ann Admin" && (c8_abeHist?.calls ?? []).some((c) => c.id === c8_id3 && c.status === "dnd"));
+  record("isolation", "calls", "Ben's call history shows none of Abe and Ann's calls", !JSON.stringify(c8_benHist ?? {}).match(/Ann Admin|Abe Member|t8-.*-1/));
+  for (const [who, reg] of [[abe, c8_abe], [ann, c8_ann], [ben, c8_ben]]) await line(who, { op: "leave", session: reg.session });
+
+  // A real call through the app: Abe calls Ann from the Calls page; Ann answers; they connect.
+  // Ann (the founder) hasn't confirmed her email yet in this test; the app asks for that first.
+  // (A code may have been sent to her moments ago; the app then asks to wait 45 seconds.)
+  let c8_verified = await verify(ann);
+  if (c8_verified?.ok !== true) {
+    await new Promise((r) => setTimeout(r, 47000));
+    c8_verified = await verify(ann);
+  }
+  if (c8_verified?.ok !== true) console.log(`    Ann's email confirm: ${JSON.stringify(c8_verified).slice(0, 160)}`);
+  // …and the app then asks for her church details (full name, phone, city).
+  await ann.call("lib/porch/membership.ts", "saveMyDetails", { fullName: "Ann Admin", phone: "+256700000098", city: "Mbarara" });
+  const c8_annPage = await ann.context.newPage();
+  const c8_abePage = await abe.context.newPage();
+  let c8_connected = false;
+  let c8_note = "";
+  try {
+    await c8_annPage.goto(`${BASE}/calls`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await c8_annPage.waitForTimeout(6000);
+    await c8_abePage.goto(`${BASE}/calls?to=${encodeURIComponent(ann.userId)}&name=Ann%20Admin`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    const accept = c8_annPage.getByRole("button", { name: /^Accept|Answer/ }).first();
+    await accept.waitFor({ timeout: 45000 });
+    const c8_seen = await c8_annPage.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200));
+    try {
+      // The Answer button pulses while it rings, so don't wait for it to stand still.
+      await accept.click({ timeout: 8000, force: true });
+    } catch (error) {
+      const now = await c8_annPage.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200));
+      console.log(`    Answer click failed. When the button showed: ${c8_seen}\n    8 seconds later: ${now}\n    ${String(error).slice(0, 400).replace(/\s+/g, " ")}`);
+      throw error;
+    }
+    for (let i = 0; i < 40 && !c8_connected; i += 1) {
+      await c8_abePage.waitForTimeout(1000);
+      const both = await Promise.all([c8_abePage, c8_annPage].map((p) => p.evaluate(() => document.body.innerText)));
+      c8_connected = both.every((text) => /Connected|Direct|Through a relay/.test(text));
+    }
+    const end = c8_abePage.getByRole("button", { name: /^End/ }).first();
+    if (await end.count()) await end.click({ timeout: 8000, force: true }).catch(() => {});
+  } catch (error) {
+    c8_note = String(error).slice(0, 160);
+    // What each screen showed, to find out why.
+    for (const [label, who] of [["ANN", ann], ["ABE", abe]]) {
+      for (const p of who.context.pages()) {
+        const text = await p.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 260)).catch(() => "?");
+        console.log(`    ${label} tab ${new URL(p.url()).pathname}${new URL(p.url()).search}: ${text}`);
+      }
+    }
+  }
+  record("sanity", "calls", `A real call from the Calls page connects (Abe to Ann, pretend microphone)${c8_note ? `: ${c8_note}` : ""}`, c8_connected);
+  await c8_annPage.close();
+  await c8_abePage.close();
 
   // ---------------- 8 Dec 2026: admin actions stay in one church ----------------
   // Settings shared by every church (the radio, the devotional voice, the PorchGuy and his screen) are

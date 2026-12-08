@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { listPeople } from "@/lib/porch/api";
 import { AppFrame } from "@/components/porch/frame";
 import { useGlassCalls } from "@/components/porch/call-card";
+import { CallExtras } from "@/components/porch/call-extras";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { signInForCalls, useFirebaseMember } from "@/lib/porch/firebase-call";
 import {
@@ -16,6 +17,7 @@ import {
   goOffline,
   hangUp,
   lineHandle,
+  openLine,
   muteCall,
   speakerCall,
   canChooseEarpiece,
@@ -102,15 +104,21 @@ function CallDesk({ wantId, want, video, answering }: { wantId: string; want: st
   const names = usePeopleNames(Boolean(user));
   const nameOf = (value: string) => names[value] ?? value;
 
+  // Stage 8: the Calls page joins the call line (it closes again a while after you leave).
+  useEffect(() => {
+    if (user?.id) openLine(user.id);
+  }, [user?.id]);
+
   useEffect(() => {
     const target = (wantId || want).trim();
     const key = `${target}:${video ? "1" : "0"}`;
-    if (!target || line.phase !== "online" || asked.current === key) return;
+    if (!target || !user?.id || asked.current === key) return;
     asked.current = key;
+    openLine(user.id);
     askLine(target, video, want.trim());
     // The call is placed: take "who to call" out of the address, so a refresh (or reopening the app) never calls them again.
     void navigate({ to: "/calls", search: { to: "", name: "", video: "" }, replace: true });
-  }, [wantId, want, video, line.phase]);
+  }, [wantId, want, video, user?.id]);
 
   // "Answering a call" from a notification: once the call is here (or after a while), the address forgets it too.
   useEffect(() => {
@@ -228,6 +236,7 @@ function CallDesk({ wantId, want, video, answering }: { wantId: string; want: st
           <button type="button" className="mt-4 min-h-12 w-full rounded-full bg-white text-sm font-bold text-black" onClick={() => window.location.reload()}>
             Refresh
           </button>
+          <CallExtras />
         </>
       )}
     </div>
@@ -344,6 +353,7 @@ function GlassList({
           ↻ Refresh
         </button>
       </div>
+      <CallExtras />
     </div>
   );
 }
