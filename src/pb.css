@@ -1,7 +1,7 @@
 /*
  * Porchbook's new look (Stage 4, design-reference/). Every colour comes from the porch theme
  * (src/lib/porch/themes.ts) through the --pb-* variables; shades in between are mixed from them.
- * Fonts: Fraunces (titles) and Source Sans 3 (text). Tap areas are 44px or more.
+ * Fonts: Fredoka (titles) and Source Sans 3 (text), brand/BRAND.md. Tap areas are 44px or more.
  */
 :root {
   /* Porchbook brand, Light, until the member's own choice loads (Stage 4e, brand/BRAND.md). */
@@ -1368,3 +1368,40 @@ html .tools-panel.is-brand .tool-key.is-danger { background: #a3261b !important;
 .w-box-row button { min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--pb-line-3); background: transparent; color: var(--pb-text); font: 700 15px "Source Sans 3", sans-serif; }
 .w-box-row button.is-save { background: var(--pb-main); color: var(--pb-on-main); border-color: var(--pb-main); }
 .w-strip { max-width: calc(100vw - 24px); box-sizing: border-box; }
+
+/* ---- Brand sweep (8 Dec 2026): no old look anywhere ----
+ * The old colour names (orange "ink", bright green "muted", black "paper") follow the brand on every
+ * page, not only inside the new screens: pages outside the frame (Privacy, error pages) were still
+ * drawn in the old orange and green. Titles are Fredoka everywhere (brand/BRAND.md). */
+html.pb-on {
+  --color-ink: var(--pb-text);
+  --color-muted: var(--pb-quiet);
+  --color-faint: var(--pb-quiet);
+  --color-danger: #b84a3a;
+  --color-post: var(--pb-text);
+  --color-card: var(--pb-card);
+  --color-paper: var(--pb-bg);
+  --color-line: var(--pb-line);
+  --color-pine: var(--pb-main);
+  --color-on-pine: var(--pb-on-main);
+  --color-pine-soft: var(--pb-main-soft);
+  --font-display: Fredoka, "Source Sans 3", system-ui, sans-serif;
+  color: var(--pb-text);
+  font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+html.pb-on.pb-dark { --color-danger: #f0907e; }
+html.pb-on .font-display { font-family: Fredoka, "Source Sans 3", system-ui, sans-serif; font-weight: 500; }
+/* While a page opens: the brand background, never the old black. */
+html.porch-booting,
+html.pb-on.porch-booting { background: #f7f5ee; }
+html.pb-dark.porch-booting { background: #121510; }
+/* The brand mark where the butterfly used to sit (book covers, old badges). */
+.butterfly .brand-mark-fill { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: inherit; }
+.butterfly .brand-mark-fill svg { width: 100%; height: 100%; }
+/* Every remaining sheet in the brand text font (it was Lora, Georgia, Courier, Helvetica, Nunito or the system font).
+ * The notebook's optional writing styles (Garamond, Lora, Handwritten, Script) stay a member's own choice. */
+html.pb-on :is(.note-sheet, .ns-sheet, .manual-card, .stone-face, .bible-go small, .cx-sheet, .nb-box, .post-slides, .pod-view, .nug-screen, .ride-bus, .cr-room, .wp-scene, .wp-form, .wp-foot, .hifi-word.is-request .hifi-word-text) {
+  font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+html.pb-on :is(.bible-slim em, .cr-wall, .nb-hear-time) { font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+html.pb-on .wp-form h2 { font-family: Fredoka, "Source Sans 3", system-ui, sans-serif !important; font-weight: 500; }

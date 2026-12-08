@@ -191,14 +191,15 @@ export function PostWindow({
       }}
     >
       {children}
-      <img
+      {/* The butterfly on post cards was the old logo: off with the old looks (brand sweep, 8 Dec 2026). */}
+      {featureShown("oldLooks") ? <img
         key={flutter}
         src={porchButterfly}
         alt=""
         aria-hidden="true"
         draggable={false}
         className={`post-butterfly ${flutter ? "is-fluttering" : ""}`}
-      />
+      /> : null}
     </article>
   );
 }
@@ -651,7 +652,8 @@ const SWITCH_FACE = {
   read: "/switch-read.jpg?v=12",
 } as const;
 
-if (typeof window !== "undefined") {
+// The old home/tour/read switch pictures: only loaded while the old looks are on (brand sweep, 8 Dec 2026).
+if (typeof window !== "undefined" && featureShown("oldLooks")) {
   for (const src of Object.values(SWITCH_FACE)) {
     const img = new Image();
     img.src = src;

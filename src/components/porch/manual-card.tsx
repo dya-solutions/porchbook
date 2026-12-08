@@ -43,7 +43,7 @@ function ManualCardOn() {
             ✕
           </button>
           <div className="manual-card-row">
-            <img src="/icon-512.png" alt="" />
+            <img src="/icon-512.png?v=6" alt="" />
             <div>
               <p className="manual-card-k">{card.kind === "new" ? `Welcome${card.name ? `, ${card.name}` : ""}` : card.name || "Hello"}</p>
               <h3>{card.kind === "new" ? "New here? Read the Porchbook Manual" : "Have you read the Porchbook Manual?"}</h3>

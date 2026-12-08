@@ -317,7 +317,7 @@ export function ThreadView({ userId }: { userId: string }) {
           />
           <button
             type="button"
-            className={`${quietButtonClass} px-3 ${starsOnly ? "text-[#f8a018]" : ""}`}
+            className={`${quietButtonClass} px-3 ${starsOnly ? "text-[var(--pb-main)]" : ""}`}
             onClick={() => setStarsOnly((value) => !value)}
           >
             Starred

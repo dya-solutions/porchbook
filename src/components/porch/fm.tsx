@@ -353,7 +353,7 @@ function Studio() {
               ref={fileBox}
               type="file"
               accept="audio/*,video/*"
-              className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[#f8a018] file:px-3 file:py-1.5 file:font-bold file:!text-black"
+              className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[var(--pb-main)] file:px-3 file:py-1.5 file:font-bold file:!text-[var(--pb-on-main)]"
               onChange={(event) => {
                 const picked = event.target.files?.[0] ?? null;
                 setFile(picked);
@@ -371,7 +371,7 @@ function Studio() {
                 </option>
               ))}
             </select>
-            <button type="submit" className="min-h-11 rounded-full bg-[#f8a018] px-4 font-bold text-black disabled:opacity-50" disabled={uploading}>
+            <button type="submit" className="min-h-11 rounded-full bg-[var(--pb-main)] px-4 font-bold text-[var(--pb-on-main)] disabled:opacity-50" disabled={uploading}>
               {uploading ? (progress ? `Uploading ${progress}%` : "Working…") : "Upload"}
             </button>
             {note ? <p className="text-sm text-muted">{note}</p> : null}
@@ -409,7 +409,7 @@ function Studio() {
                       </select>
                       · {lengthLabel(t.durationSec)}
                       {!isVideoFile(t.url) ? null : t.processing ? (
-                        <span className="text-[#f8a018]"> · Taking out the sound…</span>
+                        <span className="text-[var(--pb-main)]"> · Taking out the sound…</span>
                       ) : t.processError ? (
                         <span className="text-[#ff6b5c]" title={t.processError}> · Sound not taken out yet</span>
                       ) : null}
@@ -428,7 +428,7 @@ function Studio() {
                         🎻{t.strings ? " On" : ""}
                       </button>
                     ) : null}
-                    <button type="button" className={`${quietButtonClass} font-bold text-[#f8a018]`} disabled={busy || isVideoFile(t.url)} onClick={() => void playNow(t.id, t.title)}>
+                    <button type="button" className={`${quietButtonClass} font-bold text-[var(--pb-main)]`} disabled={busy || isVideoFile(t.url)} onClick={() => void playNow(t.id, t.title)}>
                       Play now
                     </button>
                     <button type="button" className={quietButtonClass} disabled={busy} onClick={() => void removeTrack(t.id)}>
@@ -650,7 +650,7 @@ function BreaksNow() {
   }
 
   return (
-    <div className="rounded-2xl border border-[#f8a018]/40 bg-[#f8a018]/10 p-3">
+    <div className="rounded-2xl border border-[var(--pb-main)]/40 bg-[var(--pb-main)]/10 p-3">
       <h3 className="text-sm font-bold text-ink">Interruptions</h3>
       <ul className="mt-1 space-y-1">
         {live.map(({ b, track }) => {
@@ -789,7 +789,7 @@ function Listeners() {
               <button
                 key={key}
                 type="button"
-                className={`min-h-9 rounded-full px-3 text-xs font-semibold ${group === key ? "bg-[#f8a018] text-black" : "text-muted hover:bg-white/10"}`}
+                className={`min-h-9 rounded-full px-3 text-xs font-semibold ${group === key ? "bg-[var(--pb-main)] text-[var(--pb-on-main)]" : "text-muted hover:bg-white/10"}`}
                 onClick={() => setGroup(key)}
               >
                 {label}
@@ -803,7 +803,7 @@ function Listeners() {
                   <div
                     key={h}
                     title={`${hourLabel(h)}: ${v} on average`}
-                    className="flex-1 rounded-t-sm bg-[#f8a018]"
+                    className="flex-1 rounded-t-sm bg-[var(--pb-main)]"
                     style={{ height: `${Math.max(v ? 6 : 1, (v / top) * 100)}%`, opacity: v ? 0.9 : 0.15 }}
                   />
                 ))}
@@ -873,7 +873,7 @@ function ProgrammeForm({ programme, onDone }: { programme: FmProgramme | null; o
             <button
               key={label}
               type="button"
-              className={`min-h-9 rounded-full px-3 text-sm font-semibold ${on ? "bg-[#90c840] text-black" : "bg-white/10 text-white"}`}
+              className={`min-h-9 rounded-full px-3 text-sm font-semibold ${on ? "bg-[var(--pb-main)] text-[var(--pb-on-main)]" : "bg-white/10 text-white"}`}
               onClick={() => setDays((current) => (on ? current.filter((d) => d !== day) : [...current, day].sort()))}
             >
               {label}
@@ -892,7 +892,7 @@ function ProgrammeForm({ programme, onDone }: { programme: FmProgramme | null; o
         </label>
       </div>
       <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
-        <input type="checkbox" className="size-5 accent-[#f8a018]" checked={shuffle} onChange={(event) => setShuffle(event.target.checked)} />
+        <input type="checkbox" className="size-5 accent-[var(--pb-main)]" checked={shuffle} onChange={(event) => setShuffle(event.target.checked)} />
         Shuffle: a fresh order each time round (nothing repeats close together)
       </label>
       <p className="text-sm font-semibold text-ink">{shuffle ? "Plays (shuffled; tap to add or remove):" : "Plays, in this order (tap to add or remove):"}</p>
@@ -903,7 +903,7 @@ function ProgrammeForm({ programme, onDone }: { programme: FmProgramme | null; o
             <li key={t.id}>
               <button
                 type="button"
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${at >= 0 ? "bg-[#90c840]/20 text-white" : "text-muted"}`}
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${at >= 0 ? "bg-[var(--pb-main)]/20 text-white" : "text-muted"}`}
                 onClick={() => setPicked((current) => (at >= 0 ? current.filter((id) => id !== t.id) : [...current, t.id]))}
               >
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-black/40 text-xs">{at >= 0 ? at + 1 : ""}</span>
@@ -916,7 +916,7 @@ function ProgrammeForm({ programme, onDone }: { programme: FmProgramme | null; o
       </ul>
       {note ? <p className="text-sm text-danger">{note}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="min-h-10 rounded-full bg-[#f8a018] px-4 font-bold text-black disabled:opacity-50" disabled={busy} onClick={() => void save()}>
+        <button type="button" className="min-h-10 rounded-full bg-[var(--pb-main)] px-4 font-bold text-[var(--pb-on-main)] disabled:opacity-50" disabled={busy} onClick={() => void save()}>
           {busy ? "Saving…" : "Save programme"}
         </button>
         <button type="button" className={quietButtonClass} onClick={onDone}>

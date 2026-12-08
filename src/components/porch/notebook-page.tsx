@@ -7,7 +7,7 @@ import { NOTE_FONTS, getNoteFont, setNoteFont, type NoteFont } from "@/lib/porch
 const FONT_BASE: Record<NoteFont, number> = { book: 1.2, garamond: 1.5, lora: 1.23, clean: 1.28, hand: 1.59, script: 1.68 };
 const LINE_GAP = 2.04; // rem between lines, the same for every font
 const SIZE_STEPS = [0.85, 0.93, 1, 1.12, 1.26];
-const FONT_NAMES: Record<NoteFont, string> = { book: "Book", garamond: "Garamond", lora: "Lora", clean: "Clean", hand: "Handwritten", script: "Script" };
+const FONT_NAMES: Record<NoteFont, string> = { book: "Porchbook", garamond: "Garamond", lora: "Lora", clean: "Rounded", hand: "Handwritten", script: "Script" };
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import { deleteNote, restoreNote } from "@/lib/porch/read";

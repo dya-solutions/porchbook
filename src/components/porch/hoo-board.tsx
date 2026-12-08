@@ -21,6 +21,7 @@ import { LibraryBook } from "@/components/porch/library-book";
 import { clothOf, writtenPages, type BookMeta, type LibraryPages } from "@/lib/porch/pdf-book";
 import { useShelfPhoto } from "@/components/porch/shelf";
 import { BookHide } from "@/components/porch/hide";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 function useSeed() {
   const user = useCurrentUser();
@@ -116,8 +117,7 @@ function Docket({ label, edited, onOpen, lean = 0, spine = false }: { label: str
       </span>
       <BookHide className="relative flex min-w-0 flex-1 flex-col items-center justify-center px-2">
         <span className="butterfly butterfly-still absolute right-1.5 bottom-1.5 size-5 shrink-0" aria-hidden="true">
-          <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-          <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+          <BrandMarkFill />
         </span>
         <span className="book-title absolute top-1.5 right-1 left-1 text-center leading-tight break-words">
           {label}
@@ -425,7 +425,7 @@ export function HooBoard() {
                 className="w-36 rounded bg-[#f6edd8] px-2 py-1 text-[#1c140c]"
               />
             ) : null}
-            <button type="button" className="font-semibold text-[#f8a018]" onClick={() => void answer(notes[0].id, "yes")}>
+            <button type="button" className="font-semibold text-[var(--pb-main)]" onClick={() => void answer(notes[0].id, "yes")}>
               Yes
             </button>
             <button

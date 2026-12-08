@@ -18,7 +18,7 @@ import { setUsername, usernameFree, waitingJoinCount } from "@/lib/porch/members
 import { myAdminLevel } from "@/lib/porch/admin-levels";
 import { branchRequestCount } from "@/lib/porch/porch-branches";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
-import { BrandLoading } from "@/components/porch/brand-logo";
+import { BrandLoading, BrandLogo } from "@/components/porch/brand-logo";
 import { BottomNav, LookModeChoice, PbIcon, TopBar, usePorchLook } from "@/components/porch/pb-shell";
 import { NuggetLink } from "@/components/porch/nugget-bits";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -78,7 +78,7 @@ export function WelcomeClassic() {
     <main className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pt-6 pb-28 lg:px-8">
       <div className="grid items-start gap-8 lg:min-h-[70dvh] lg:grid-cols-2 lg:items-center">
         <section className="welcome-pitch">
-          <img src="/logo.png?v=4" alt="Porchbook" className="mb-6 h-28 w-auto sm:h-36" />
+          <span className="mb-6 flex" style={{ color: "var(--pb-main)" }}><BrandLogo kind="tile" height={72} /></span>
           <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
             Welcome to Porchbook.
           </h1>
@@ -401,7 +401,7 @@ function useUnread(user: AppUser | null, pathname: string) {
             Notification.permission === "granted" &&
             !pushIsArmed()
           ) {
-            const notice = new Notification("Porchbook", { body: "New private message" });
+            const notice = new Notification("Porchbook", { body: "New private message", icon: "/icon-192.png?v=6", badge: "/badge-icon.png?v=6" });
             notice.onclick = () => {
               window.focus();
               window.location.assign("/messages");
@@ -1258,7 +1258,7 @@ function HeadLogo() {
   const away = useLogoAway();
   return (
     <>
-      <img src={away ? "/logo-text.png?v=1" : "/logo.png?v=5"} alt="Porchbook" className="head-logo h-11 w-auto sm:h-12" />
+      <span className="head-logo flex" style={{ color: "var(--pb-main)", opacity: away ? 0.6 : 1 }}><BrandLogo kind="tile" height={44} /></span>
       <LogoFlyer />
     </>
   );

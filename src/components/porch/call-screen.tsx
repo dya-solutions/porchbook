@@ -256,7 +256,7 @@ export function CallScreen() {
   useEffect(() => {
     if (!connected || !("mediaSession" in navigator)) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: who.name, artist: "Porchbook call", artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: who.name, artist: "Porchbook call", artwork: [{ src: "/icon-512.png?v=6", sizes: "512x512", type: "image/png" }] });
       navigator.mediaSession.playbackState = "playing";
       for (const [action, run] of [
         ["hangup", hangUp],

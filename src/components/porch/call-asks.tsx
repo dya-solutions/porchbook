@@ -71,13 +71,13 @@ export function IncomingCall() {
       className="call-incoming px-3"
       style={{ position: "fixed", zIndex: 200, inset: 0, display: "grid", alignItems: "center", padding: "1rem", background: "rgba(0,0,0,0.72)", pointerEvents: "auto" }}
     >
-      <div className="mx-auto max-w-md rounded-3xl bg-[#14120f] px-4 py-4 text-white shadow-2xl ring-1 ring-[#f8a018]/40">
+      <div className="mx-auto max-w-md rounded-3xl bg-[#14120f] px-4 py-4 text-white shadow-2xl ring-1 ring-[var(--pb-main)]/40">
         <div className="flex items-center gap-3">
           <span className="relative size-12 shrink-0">
             {call.imageUrl ? (
               <img src={call.imageUrl} alt="" className="size-12 rounded-full object-cover" />
             ) : (
-              <span className="grid size-12 place-items-center rounded-full bg-[#f8a018] text-lg font-semibold text-black">{initial}</span>
+              <span className="grid size-12 place-items-center rounded-full bg-[var(--pb-main)] text-lg font-semibold text-[var(--pb-on-main)]">{initial}</span>
             )}
           </span>
           <div className="min-w-0 flex-1">

@@ -218,20 +218,23 @@ function sheet(pieces: string[], names: string[]) {
 </script>`
     : "";
   const pad = names.length ? "7.5rem" : "3rem";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,620&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"><style>
-body{margin:0;color:#2c2416;font-family:"Source Serif 4",Georgia,serif;background-color:#f3e6c8;background-image:linear-gradient(rgba(246,237,212,.64),rgba(246,237,212,.72)),url("/devotion-paper.jpg");background-size:cover;background-position:center;background-attachment:fixed}
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500&family=Source+Sans+3:wght@400;600&display=swap"><style>
+/* Brand sweep (8 Dec 2026): the devotional in the Porchbook brand (cream page, Fredoka titles, Source Sans 3 text), no parchment. */
+:root{--bg:#f7f5ee;--card:#fff;--ink:#1f2416;--quiet:#5c6452;--main:#576c31;--on:#fff;--tint:#e6ebd8;--line:#e2e5d6}
+@media (prefers-color-scheme:dark){:root{--bg:#121510;--card:#1b2017;--ink:#eef0e6;--quiet:#a9b09b;--main:#a3b86c;--on:#1a220e;--tint:#2a3322;--line:#2a3122}}
+body{margin:0;color:var(--ink);font-family:"Source Sans 3","Segoe UI",system-ui,sans-serif;background:var(--bg)}
 main{max-width:40rem;margin:0 auto;padding:1.6rem 1.25rem ${pad}}
 article{display:none}
 article.on{display:block}
-h1{margin:0 0 .35rem;font-family:Fraunces,Georgia,serif;font-size:2rem;font-weight:620;line-height:1.25;color:#8a5a12}
-.author{margin:0 0 1.5rem;font-size:1.05rem;font-weight:600;color:#5c5140}
-p{margin:0 0 1rem;font-size:1.18rem;font-weight:500;line-height:1.7}
-h2{margin:1.7rem 0 .35rem;font-family:Fraunces,Georgia,serif;font-size:1.2rem;font-weight:620;color:#8a5a12}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;border-top:1px solid #c9b48a;background:rgba(246,237,216,.96);padding:.4rem .75rem calc(.55rem + env(safe-area-inset-bottom))}
-nav p{margin:0 0 .25rem;font-size:11px;font-weight:600;letter-spacing:.04em;color:#8a5a12}
+h1{margin:0 0 .35rem;font-family:Fredoka,"Source Sans 3",system-ui,sans-serif;font-size:2rem;font-weight:500;line-height:1.25;color:var(--ink)}
+.author{margin:0 0 1.5rem;font-size:1.05rem;font-weight:600;color:var(--quiet)}
+p{margin:0 0 1rem;font-size:1.18rem;font-weight:400;line-height:1.7}
+h2{margin:1.7rem 0 .35rem;font-family:Fredoka,"Source Sans 3",system-ui,sans-serif;font-size:1.25rem;font-weight:500;color:var(--main)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;border-top:1px solid var(--line);background:var(--card);padding:.4rem .75rem calc(.55rem + env(safe-area-inset-bottom))}
+nav p{margin:0 0 .25rem;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--quiet)}
 .row{display:flex;gap:.75rem;overflow-x:auto;overscroll-behavior-x:contain}
-button{min-width:7rem;flex:0 0 auto;white-space:nowrap;border:1px solid #c9b48a;border-radius:.375rem;background:#f6edd8;color:#2c2416;padding:.75rem;font:600 .875rem/1.2 "Source Serif 4",Georgia,serif;cursor:pointer}
-button.on{background:#8a5a12;color:#f6edd4;border-color:#8a5a12}
+button{min-width:7rem;flex:0 0 auto;white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);padding:.75rem 1rem;font:600 .9rem/1.2 "Source Sans 3",system-ui,sans-serif;cursor:pointer}
+button.on{background:var(--main);color:var(--on);border-color:var(--main)}
 </style></head><body><main>${articles}</main>${bar}</body></html>`;
 }
 

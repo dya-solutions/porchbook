@@ -1,7 +1,14 @@
-const CACHE = "porch-shell-v3";
+const CACHE = "porch-shell-v4";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  // Keep the app icon for the offline page.
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.add("/app-icon-180.png?v=6"))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -41,6 +48,14 @@ async function cacheFirst(request) {
   }
 }
 
+// Brand sweep (8 Dec 2026): the offline page in the Porchbook brand (olive, cream, the circle of people).
+// Fonts are the phone's own here: with no signal, web fonts can't load.
+const OFFLINE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#576C31"><title>Porchbook is offline</title>
+<style>:root{--bg:#f7f5ee;--card:#fff;--ink:#1f2416;--quiet:#5c6452;--main:#576c31;--on:#fff;--line:#e2e5d6}@media (prefers-color-scheme:dark){:root{--bg:#121510;--card:#1b2017;--ink:#eef0e6;--quiet:#a9b09b;--main:#a3b86c;--on:#1a220e;--line:#2a3122}}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif}main{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+img{width:76px;height:76px;border-radius:18px}h1{margin:6px 0 0;font:500 24px/1.25 Fredoka,"Source Sans 3",system-ui,sans-serif}p{margin:0;color:var(--quiet);max-width:300px}button{margin-top:8px;border:0;border-radius:999px;background:var(--main);color:var(--on);font:600 16px "Source Sans 3",system-ui,sans-serif;padding:12px 26px}</style></head>
+<body><main><img src="/app-icon-180.png?v=6" alt="Porchbook"><h1>You're offline</h1><p>Porchbook needs a signal to open this page. Your saved Bible and notes still work once you're back in.</p><button onclick="location.reload()">Try again</button></main></body></html>`;
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
@@ -50,9 +65,9 @@ async function networkFirst(request) {
   } catch {
     const saved = (await cache.match(request)) || (await cache.match("/"));
     if (saved) return saved;
-    return new Response("Porchbook is offline. Open it once while you have a signal.", {
+    return new Response(OFFLINE_PAGE, {
       status: 503,
-      headers: { "content-type": "text/plain; charset=utf-8" },
+      headers: { "content-type": "text/html; charset=utf-8" },
     });
   }
 }
@@ -67,8 +82,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") event.respondWith(networkFirst(event.request));
 });
 
-const ICON = new URL("/icon-192.png", self.location.origin).href;
-const BADGE = new URL("/badge-icon.png", self.location.origin).href;
+const ICON = new URL("/icon-192.png?v=6", self.location.origin).href;
+const BADGE = new URL("/badge-icon.png?v=6", self.location.origin).href;
 
 self.addEventListener("push", (event) => {
   let payload = { title: "Porchbook", body: "New private message", url: "/messages", call: false, tag: "", renotify: false };

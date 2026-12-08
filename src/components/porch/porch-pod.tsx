@@ -147,7 +147,7 @@ export function PorchPod({
         <div className="pod-face pod-back" onClick={tapBack} role="button" aria-label="The back of the porch guy's device: tap to turn it round">
           <span className="pod-screw is-a" />
           <span className="pod-screw is-b" />
-          <img src="/logo.png?v=5" alt="" draggable={false} />
+          <img src="/app-icon-180.png?v=6" alt="" draggable={false} />
           <span className="pod-sheen" />
         </div>
         <div className="pod-face pod-front">

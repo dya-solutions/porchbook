@@ -77,7 +77,7 @@ function PageBody({ page, onJump }: { page: Page; onJump: (id: string) => void }
     return (
       <Leather>
         <div className="mb-cover">
-          <img src="/icon-512.png" alt="" className="mb-fly" />
+          <img src="/icon-512.png?v=6" alt="" className="mb-fly" />
           <p className="mb-eyebrow">Phaneroo Ministries Mbarara</p>
           <h1>Porchbook<em>Manual</em></h1>
           <span className="mb-rule" aria-hidden="true" />
@@ -90,7 +90,7 @@ function PageBody({ page, onJump }: { page: Page; onJump: (id: string) => void }
     return (
       <Leather>
         <div className="mb-cover">
-          <img src="/icon-512.png" alt="" className="mb-fly is-small" />
+          <img src="/icon-512.png?v=6" alt="" className="mb-fly is-small" />
           <h1 className="is-small">Share what God is saying.</h1>
           <span className="mb-rule" aria-hidden="true" />
           <p className="mb-sub">You can ask the porch guy anything in this book.</p>

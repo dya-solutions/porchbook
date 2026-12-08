@@ -34,6 +34,7 @@ import bookHide from "@/assets/book-hide.jpg";
 import { PorchLoader } from "@/components/porch/porch-loader";
 import { ReadHome } from "@/components/porch/read-home";
 import { shown as featureShown } from "@/lib/porch/on-hold";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 const BibleReader = lazy(() => import("@/components/porch/bible-reader").then((mod) => ({ default: mod.BibleReader })));
 const NotebookList = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookList })));
@@ -41,13 +42,14 @@ const NotebookPage = lazy(() => import("@/components/porch/notebook-page").then(
 const ReportBook = lazy(() => import("@/components/porch/report-book").then((mod) => ({ default: mod.ReportBook })));
 
 export const Route = createFileRoute("/read")({
-  // Fetch the shelf pictures first so the shelf appears complete at once.
+  // Fetch the shelf pictures first so the shelf appears complete at once. Brand sweep (8 Dec 2026):
+  // only while the old wood-and-leather look is on (it is off, decision 3), so they aren't downloaded.
   head: () => ({
-    links: [
+    links: featureShown("oldLooks") ? [
       { rel: "preload", as: "image", href: shelfWood },
       { rel: "preload", as: "image", href: bibleLeather },
       { rel: "preload", as: "image", href: bookHide },
-    ],
+    ] : [],
   }),
   component: ReadPage,
 });
@@ -109,8 +111,7 @@ function CoverFly({ size, corner = "", optional = false, fly, editing, selected,
           : undefined
       }
     >
-      <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-      <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+      <BrandMarkFill />
     </span>
   );
 }
@@ -1202,7 +1203,7 @@ function ReadPage() {
         ? createPortal(
             <div className="pc-book fixed inset-0 z-[80] flex flex-col bg-[#07140c]">
               <div className="flex items-center border-b border-white/10 bg-[#07140c] px-3">
-                <button type="button" className="flex min-h-12 items-center gap-1 text-base font-semibold text-[#f8a018]" onClick={() => setOpen(null)}>
+                <button type="button" className="flex min-h-12 items-center gap-1 text-base font-semibold text-[var(--pb-main)]" onClick={() => setOpen(null)}>
                   <ChevronLeft className="size-5" aria-hidden="true" />
                   Back to the library
                 </button>
@@ -1225,7 +1226,7 @@ function ReadPage() {
                 </form>
               ) : null}
               {founder && link && !changeLink ? (
-                <button type="button" className="px-3 py-2 text-left text-sm font-semibold text-[#f8a018]" onClick={() => setChangeLink(true)}>
+                <button type="button" className="px-3 py-2 text-left text-sm font-semibold text-[var(--pb-main)]" onClick={() => setChangeLink(true)}>
                   Change the page
                 </button>
               ) : null}
@@ -1343,7 +1344,7 @@ function ReadPage() {
           onSave={() => void save()}
           extra={
             canEdit ? (
-              <label className="min-h-12 cursor-pointer font-semibold text-[#f8a018]">
+              <label className="min-h-12 cursor-pointer font-semibold text-[var(--pb-main)]">
                 {busy ? "Uploading…" : "Upload PDF"}
                 <input
                   type="file"

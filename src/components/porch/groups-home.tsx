@@ -183,8 +183,8 @@ export function GroupsHome({ onOpen }: { onOpen?: (id: string) => void } = {}) {
 function GroupCardView({ group, onOpen }: { group: GroupCard; onOpen?: (id: string) => void }) {
   return (
     <article className="overflow-hidden rounded-3xl glass-edge bg-card">
-      <div className="h-16 bg-[#14300a]" style={group.cover ? { backgroundImage: `url(${group.cover})`, backgroundSize: "cover" } : undefined}>
-        <p className="px-4 pt-4 text-xs font-semibold tracking-wide text-[#90c840]">{group.category}</p>
+      <div className="h-16 bg-[var(--pb-olive-deep)]" style={group.cover ? { backgroundImage: `url(${group.cover})`, backgroundSize: "cover" } : undefined}>
+        <p className="px-4 pt-4 text-xs font-semibold tracking-wide text-[var(--pb-main)]">{group.category}</p>
       </div>
       <div className="px-4 py-3">
         <h2 className="font-display text-2xl text-ink">{group.name}</h2>
@@ -266,9 +266,9 @@ export function GroupHomeView({ groupId, onBack }: { groupId: string; onBack?: (
   return (
     <div>
       <div className="overflow-hidden rounded-3xl glass-edge bg-card">
-        <div className="h-24 bg-[#14300a]" style={page.cover ? { backgroundImage: `url(${page.cover})`, backgroundSize: "cover" } : undefined} />
+        <div className="h-24 bg-[var(--pb-olive-deep)]" style={page.cover ? { backgroundImage: `url(${page.cover})`, backgroundSize: "cover" } : undefined} />
         <div className="px-4 py-3">
-          <p className="text-xs font-semibold text-[#90c840]">{page.category}</p>
+          <p className="text-xs font-semibold text-[var(--pb-main)]">{page.category}</p>
           <h1 className="font-display text-3xl text-ink">{page.name}</h1>
           <p className="mt-1 text-sm text-post">{page.purpose}</p>
           <p className="mt-2 text-sm text-muted">
@@ -494,7 +494,7 @@ function PostCard({
         <span className="font-semibold text-ink">{post.authorName}</span> <span className="text-muted">{formatWhen(post.createdAt)}</span>
         {post.pinned ? <span className="text-muted"> · Pinned</span> : null}
       </p>
-      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[#90c840]">{post.kind}</p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-[var(--pb-main)]">{post.kind}</p>
       {post.scripture ? (
         <button type="button" className="mt-2 block text-left" onClick={() => passage && onPassage(passage)}>
           <span className="font-display text-xl text-ink">{post.scripture}</span>
@@ -508,8 +508,8 @@ function PostCard({
           {post.eventPlace ? ` · ${post.eventPlace}` : ""}
         </p>
       ) : null}
-      {post.answered ? <p className="mt-2 text-sm font-semibold text-[#90c840]">Prayer answered</p> : null}
-      {post.helpful ? <p className="mt-2 text-sm font-semibold text-[#90c840]">Helpful answer</p> : null}
+      {post.answered ? <p className="mt-2 text-sm font-semibold text-[var(--pb-main)]">Prayer answered</p> : null}
+      {post.helpful ? <p className="mt-2 text-sm font-semibold text-[var(--pb-main)]">Helpful answer</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         {post.kind === "prayer" ? (
           <>
@@ -549,7 +549,7 @@ function PostCard({
             <li key={item.id}>
               <p className="text-sm font-semibold text-ink">{item.authorName}</p>
               <p className="text-sm text-post">{item.body}</p>
-              {item.helpful ? <p className="text-xs font-semibold text-[#90c840]">Helpful answer</p> : null}
+              {item.helpful ? <p className="text-xs font-semibold text-[var(--pb-main)]">Helpful answer</p> : null}
               {lead ? (
                 <button type="button" className={`${quietButtonClass} mt-1 px-2`} onClick={() => void guide("helpful", item.id)}>
                   {item.helpful ? "Unmark" : "Mark helpful"}
@@ -645,7 +645,7 @@ function Studies({
               Day {Math.min(study.done.length + 1, study.days)} of {study.days}
             </p>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-black">
-              <div className="h-full bg-[#90c840]" style={{ width: `${width}%` }} />
+              <div className="h-full bg-[var(--pb-main)]" style={{ width: `${width}%` }} />
             </div>
             <button type="button" className={`${primaryButtonClass} mt-3`} onClick={() => void markStudyDay({ data: { studyId: study.id, day: today } }).then(() => onDone())}>
               {study.done.includes(today) ? "Read again" : "I read today"}

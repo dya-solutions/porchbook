@@ -59,7 +59,7 @@ export function WelcomePhone({ form }: { form: (mode: "join" | "enter") => React
                 <p className="wp-date">{date}</p>
                 <p className="wp-hello">Welcome to Porchbook</p>
               </div>
-              <img className="wp-fly" src="/icon-192.png" alt="" />
+              <img className="wp-fly" src="/icon-192.png?v=6" alt="" />
             </div>
           )}
         </div>

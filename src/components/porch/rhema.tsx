@@ -324,7 +324,7 @@ function ClockFace({ now }: { now: Date }) {
         y1="50"
         x2="50"
         y2="30"
-        stroke="#f8a018"
+        stroke="var(--pb-accent)"
         strokeWidth="2.4"
         strokeLinecap="round"
         transform={`rotate(${hourDeg} 50 50)`}
@@ -334,7 +334,7 @@ function ClockFace({ now }: { now: Date }) {
         y1="50"
         x2="50"
         y2="18"
-        stroke="#90c840"
+        stroke="var(--pb-main)"
         strokeWidth="1.6"
         strokeLinecap="round"
         transform={`rotate(${minuteDeg} 50 50)`}
@@ -581,7 +581,7 @@ export function RhemaStage({
             <PowerMark />
           </button>
         ) : null}
-        <div className="relative aspect-square w-36 overflow-hidden rounded-full border-2 border-[#f8a018] bg-black shadow-[inset_0_2px_0_rgba(255,226,170,0.95),inset_0_-3px_0_rgba(92,36,0,0.95),0_0_10px_rgba(248,160,24,0.45)]">
+        <div className="relative aspect-square w-36 overflow-hidden rounded-full border-2 border-[var(--pb-main)] bg-black shadow-[inset_0_2px_0_rgba(255,226,170,0.95),inset_0_-3px_0_rgba(92,36,0,0.95),0_0_10px_rgba(248,160,24,0.45)]">
           <iframe
             key={src}
             ref={frame}

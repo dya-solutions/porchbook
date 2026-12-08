@@ -84,7 +84,7 @@ export function RideNews() {
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 px-4">
       <div className="w-full max-w-md rounded-2xl glass-edge bg-card p-4">
         <div className="flex items-start gap-3">
-          <img src="/speaker.png" alt="" className="size-16 shrink-0 rounded-full object-cover object-[72%_18%]" draggable={false} />
+          <img src="/app-icon-180.png?v=6" alt="" className="size-16 shrink-0 rounded-full object-cover" draggable={false} />
           <div className="min-w-0">
             <p className="text-sm text-ink">
               <W k="ride.news" vars={{ bus: ride.busName, stage: ride.stage, time: ride.pickup, driver: ride.driver, phone: ride.driverPhone }}>{"Your ride is confirmed. {bus}, at {stage} by {time}. Driver: {driver}, {phone}."}</W>
@@ -509,7 +509,7 @@ export function AskNews() {
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 px-4">
       <div className="w-full max-w-md rounded-2xl glass-edge bg-card p-4">
         <div className="flex items-start gap-3">
-          <img src="/speaker.png" alt="" className="size-16 shrink-0 rounded-full object-cover object-[72%_18%]" draggable={false} />
+          <img src="/app-icon-180.png?v=6" alt="" className="size-16 shrink-0 rounded-full object-cover" draggable={false} />
           <div className="min-w-0">
             <p className="text-sm text-ink">
               {asks.length === 1 ? `${names[0]} asked you a question.` : `${names.join(", ")} asked you ${asks.length} questions.`}{" "}

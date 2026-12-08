@@ -1222,6 +1222,72 @@ JT: calls work on his phones; now make them look like Porchbook (BRAND.md, desig
 - **two-church test: 368 passed, 0 failed** (the real-call check now reads the new call screen's "connected" state);
 - pictures of every call screen before and after, in Light and Dark: `before-calls-redesign/` and `after-calls-redesign/`, side by side in `compare-before-calls-redesign-vs-after-calls-redesign.html` (next to this folder).
 
+### 30. Brand sweep: every leftover of the old look removed (8 Dec 2026)
+JT still saw old artwork (the butterfly favicon). Everything now matches brand/BRAND.md. The full list of every picture, icon, font and look setting, where it shows and old or new, is **BRAND-SWEEP.md** (next to FEATURE-AUDIT.md).
+
+**What JT saw, and why:**
+- Browsers ask for `/favicon.ico` on their own. We had none, so they kept their old cached butterfly.
+- `/favicon.svg` was still the old green/orange porch drawing.
+- Every page also named a second iPhone icon, `/__grok/icon-180.png`, which was the **butterfly**.
+- The phone home-screen setup (manifest) was black and listed that icon.
+- The **WhatsApp/Facebook share picture** (`og.jpg`) was the butterfly on black.
+
+**New, from the brand files** (made by `scripts/make-brand-assets.mjs`):
+- **Browser tab:** `favicon.ico` (16/32/48) and `favicon.svg` (the app icon).
+- **Phone home screen:**
+  - maskable Android icons;
+  - a manifest named "Porchbook" with olive theme and background (`#576C31`, an olive opening screen with the white circle of people);
+  - one iPhone icon (`app-icon-180`);
+  - an olive status bar.
+- **Sharing:** a new share picture (tile logo in white on olive, "A community of communion with other believers"), and the page description now also goes to WhatsApp/Facebook. The old X "game" banner is gone.
+- **Alerts:** a new alert badge from the brand mark.
+- **Code emails** (sign-up and password reset, through Brevo): an olive band with the logo, a white rounded card, the code in a soft olive box, Fredoka and Source Sans 3, titled "Confirm your email" or "Reset your password" (`src/lib/porch/email-look.ts`).
+- **The iPhone "Add to Home Screen" guide** said "Powered by Grok" with a car-game icon. It is now Porchbook: our icon, olive and cream, numbered steps, Light and Dark.
+- **Offline page:** the app icon, "You're offline" and Try again (was one line of plain text).
+- **"Something went wrong" page:** like "page not found" (was grey and red).
+- **Start-up:** the moment before a page appears is cream (or night in Dark), not black.
+
+**Old look removed inside the app:**
+- The butterfly wings on book covers (offices, library, reports, account book, Feedback, radio) are now the brand mark. The old `logo.png` and `logo-text.png` are replaced by the brand logo or app icon.
+- The black-and-white preacher photo on ride confirmations and the Feedback helper is now the app icon.
+- The **signed-out Privacy page** was orange text in the old Fraunces font. The old colour names (orange "ink", bright-green "muted", black "paper") now follow the brand on every page, not only inside the new screens.
+- The bright green, orange and dark green written into 13 screens (56 places) are now brand olive / deep olive.
+- **Pictures that were downloaded but never shown now aren't downloaded:**
+  - a hidden butterfly on every post card;
+  - the three old switch photos, on every page;
+  - the wood/leather Bible shelf textures, on Read.
+- Old look choices saved on a phone (glass top, green post box, green buttons, leather bars, custom hide/door/ground/shelf photos) are no longer applied at start-up. The old looks are switched off; their settings code stays.
+
+**Fonts:**
+- The app loads only **Fredoka** (titles) and **Source Sans 3** (text); checked on every screen. "Fraunces" in FEATURE-AUDIT.md was out of date (BRAND.md changed it to Fredoka on 20 Nov). It is gone from the code: the title setting, the devotional page (also Source Serif 4 and parchment paper) and the book reader (EB Garamond from Google) all use the brand fonts now.
+- Old sheets in Lora, Georgia, Courier, Helvetica and Nunito are now Source Sans 3.
+- The notebook's default writing style is now Source Sans 3 ("Porchbook") and "Clean" is now Fredoka ("Rounded"). The four optional styles a member can pick for their own notes (Garamond, Lora, Handwritten, Script) stay, and load only if picked.
+- Three unused font files are retired.
+
+**Old files no longer served:**
+- **75 files (about 26 MB)** moved from `public/` to `retired-assets/public/`:
+  - every butterfly and old logo file;
+  - the Grok install pictures;
+  - old porch photos and other pictures nothing used;
+  - old 3D people;
+  - the preacher photo;
+  - three fonts.
+- They are deleted with the other old code after the trial week.
+- Pictures still used by on-hold features or the switched-off old looks stay with that code (BRAND-SWEEP.md, section 5) and are not loaded today.
+
+**New test:** `scripts/old-look-check.mjs`, now the "Brand" section of the two-church test. It fails if:
+- any retired file is served again;
+- any tab, home-screen, share or alert icon is an old butterfly file (checked by fingerprint, so a renamed copy is caught);
+- the phone setup isn't olive with maskable icons;
+- the app's code names a retired file or Fraunces.
+
+It was tried with the old butterfly put back, and it failed as it should.
+
+**Checked:**
+- the type check and the build pass;
+- **two-church test: 374 passed, 0 failed** (including the 6 new Brand checks);
+- before and after pictures of 32 screens in Light and Dark, plus a browser tab, phone home screen, WhatsApp share, phone alert and the code email: `before-brand-sweep/` and `after-brand-sweep/`, side by side in `compare-before-brand-sweep-vs-after-brand-sweep.html`. The after pictures load no old picture and show no old colour on any screen.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

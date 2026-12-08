@@ -15,6 +15,7 @@ import { WAVE_COLUMNS, drawWave, fakeWave, spreadLevels } from "@/lib/porch/fm-w
 import { RequestPanel, useOnAirMessage } from "@/components/porch/fm-request";
 import { PorchLoader } from "@/components/porch/porch-loader";
 import { BibleScreen, NuggetScreen } from "@/components/porch/nugget-bits";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 /**
  * Porchbook Radio's face: a hi-fi unit with a level display, a power button, a glowing volume
@@ -172,7 +173,7 @@ export function useRadioReminder() {
         setDue(p);
         try {
           if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Porchbook Radio", { body: `${p.name} is starting now. Tap to listen.`, icon: "/logo.png?v=5", tag: key });
+            new Notification("Porchbook Radio", { body: `${p.name} is starting now. Tap to listen.`, icon: "/icon-192.png?v=6", badge: "/badge-icon.png?v=6", tag: key });
           }
         } catch {
           /* the strip still shows */
@@ -705,8 +706,7 @@ export function RadioFace({ onClose }: { onClose?: () => void } = {}) {
     <div className={`hifi${lite ? " is-lite" : ""}`}>
       <p className="hifi-brand">
         <span className="butterfly butterfly-still hifi-brand-fly" aria-hidden="true">
-          <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-          <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+          <BrandMarkFill />
         </span>
         <span>PORCHBOOK RADIO</span>
       </p>

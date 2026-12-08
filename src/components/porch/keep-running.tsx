@@ -197,7 +197,7 @@ function RecentsPicture() {
       <rect x="1" y="1" width="218" height="118" rx="12" fill="#111" stroke="#333" />
       <rect x="18" y="22" width="58" height="80" rx="8" fill="#1d1d1d" stroke="#2a2a2a" />
       <rect x="144" y="22" width="58" height="80" rx="8" fill="#1d1d1d" stroke="#2a2a2a" />
-      <rect x="81" y="14" width="58" height="92" rx="8" fill="#07140c" stroke="#f8a018" strokeWidth="2" />
+      <rect x="81" y="14" width="58" height="92" rx="8" fill="#07140c" stroke="var(--pb-main)" strokeWidth="2" />
       <text x="110" y="34" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#7fd23a" fontFamily="system-ui">Porchbook</text>
       <rect x="90" y="42" width="40" height="5" rx="2" fill="#2c4d12" />
       <rect x="90" y="52" width="32" height="5" rx="2" fill="#2c4d12" />

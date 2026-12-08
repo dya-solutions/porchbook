@@ -431,7 +431,7 @@ function TravelPanel({ event, onSaved }: { event: PorchEvent; onSaved: () => voi
         <input className={fieldClass} type="datetime-local" value={leaveAt} onChange={(e) => setLeaveAt(e.target.value)} />
       </label>
       {datesWrong ? (
-        <p className="text-sm font-semibold text-[#f8a018]" role="alert">
+        <p className="text-sm font-semibold text-[var(--pb-main)]" role="alert">
           {datesNote}
         </p>
       ) : null}

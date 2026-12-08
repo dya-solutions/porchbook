@@ -473,7 +473,7 @@ function TransportButton() {
                   onClick={() => setVenue(key)}
                   className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-base font-bold ${venue === key ? "border-pine bg-[#1a1004] text-pine" : "border-[#3a2a12] text-[#f6edd4]"}`}
                 >
-                  <span className={`size-4 shrink-0 rounded-full border-2 ${venue === key ? "border-pine shadow-[inset_0_0_0_3px_#f8a018]" : "border-[#8a5a12]"}`} />
+                  <span className={`size-4 shrink-0 rounded-full border-2 ${venue === key ? "border-pine shadow-[inset_0_0_0_3px_var(--pb-main)]" : "border-[#8a5a12]"}`} />
                   {label}
                 </button>
               ))}
@@ -508,7 +508,7 @@ function TransportButton() {
                 onClick={() => setRideBack(true)}
                 className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-base font-bold ${rideBack ? "border-pine bg-[#1a1004] text-pine" : "border-[#3a2a12] text-[#f6edd4]"}`}
               >
-                <span className={`size-4 shrink-0 rounded-full border-2 ${rideBack ? "border-pine shadow-[inset_0_0_0_3px_#f8a018]" : "border-[#8a5a12]"}`} />
+                <span className={`size-4 shrink-0 rounded-full border-2 ${rideBack ? "border-pine shadow-[inset_0_0_0_3px_var(--pb-main)]" : "border-[#8a5a12]"}`} />
                 {place.trim() ? <W k="transport.bring-back-to" vars={{ place: place.trim() }}>{"Bring me back to {place}"}</W> : <W k="transport.bring-back">Bring me back</W>}
               </button>
               <button
@@ -518,7 +518,7 @@ function TransportButton() {
                 onClick={() => setRideBack(false)}
                 className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-base font-bold ${!rideBack ? "border-pine bg-[#1a1004] text-pine" : "border-[#3a2a12] text-[#f6edd4]"}`}
               >
-                <span className={`size-4 shrink-0 rounded-full border-2 ${!rideBack ? "border-pine shadow-[inset_0_0_0_3px_#f8a018]" : "border-[#8a5a12]"}`} />
+                <span className={`size-4 shrink-0 rounded-full border-2 ${!rideBack ? "border-pine shadow-[inset_0_0_0_3px_var(--pb-main)]" : "border-[#8a5a12]"}`} />
                 <W k="transport.own-way">I have my own way back</W>
               </button>
             </div>

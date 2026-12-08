@@ -53,7 +53,7 @@ export const sendPasswordCode = createServerFn({ method: "POST" })
       crypto.getRandomValues(bytes);
       const code = String(bytes[0] % 1_000_000).padStart(6, "0");
       const { sendCodeEmail } = await import("@/lib/porch/email.server");
-      const sent = await sendCodeEmail(data.email, user.name ?? "", code);
+      const sent = await sendCodeEmail(data.email, user.name ?? "", code, "reset");
       if (!sent.ok) return { ok: false as const, error: sent.error };
       await sql.query(
         `insert into password_codes (user_id, code_hash, expires_at, tries, sent_at)

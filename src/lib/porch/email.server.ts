@@ -4,6 +4,8 @@
 // - on this computer: porch-local.json  { "brevo": { "apiKey": "…", "senderEmail": "…", "senderName": "Porchbook" } }
 // With no key on this computer, Porchbook is in "test mode": nothing is sent and the code is shown
 // on screen instead. Online, test mode can never happen: no key means no code is sent at all.
+// Brand sweep (8 Dec 2026): the email itself (logo, olive, brand fonts) is drawn in email-look.ts.
+import { codeEmailHtml, codeEmailSubject, codeEmailText, type EmailPurpose } from "@/lib/porch/email-look";
 
 type BrevoSetup = { apiKey: string; senderEmail: string; senderName: string };
 
@@ -39,14 +41,14 @@ export async function emailTestMode() {
 }
 
 /** Send a 6-digit verification code. Returns "sent", "test" (shown on screen) or an error. */
-export async function sendCodeEmail(to: string, name: string, code: string): Promise<{ ok: true; how: "sent" | "test" } | { ok: false; error: string }> {
+export async function sendCodeEmail(to: string, name: string, code: string, purpose: EmailPurpose = "verify"): Promise<{ ok: true; how: "sent" | "test" } | { ok: false; error: string }> {
   if (!isOnline() && process.env.PORCH_TEST_MODE === "1") return { ok: true, how: "test" };
   const brevo = await readBrevo();
   if (!brevo) {
     if (isOnline()) return { ok: false, error: "Email isn't set up yet. Try again later." };
     return { ok: true, how: "test" };
   }
-  const text = `Hello ${name || "there"},\n\nYour Porchbook code is ${code}\n\nIt works for 15 minutes. If you didn't ask for it, you can ignore this email.\n\nPorchbook`;
+  const text = codeEmailText(name, code, purpose);
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
@@ -54,9 +56,10 @@ export async function sendCodeEmail(to: string, name: string, code: string): Pro
       body: JSON.stringify({
         sender: { email: brevo.senderEmail, name: brevo.senderName },
         to: [{ email: to, name: name || to }],
-        subject: `Your Porchbook code: ${code}`,
+        subject: codeEmailSubject(code, purpose),
         textContent: text,
-        htmlContent: `<div style="font-family:Arial,sans-serif;font-size:16px;color:#1f2416"><p>Hello ${escapeHtml(name || "there")},</p><p>Your Porchbook code is</p><p style="font-size:30px;font-weight:700;letter-spacing:6px;color:#576c31">${code}</p><p>It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p><p>Porchbook</p></div>`,
+        // The logo picture comes from porchbook.app (emails can't show SVG).
+        htmlContent: codeEmailHtml({ name, code, purpose, base: "https://porchbook.app" }),
       }),
     });
     if (!response.ok) return { ok: false, error: "The email didn't go. Try again in a minute." };
@@ -64,8 +67,4 @@ export async function sendCodeEmail(to: string, name: string, code: string): Pro
   } catch {
     return { ok: false, error: "The email didn't go. Check the connection and try again." };
   }
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

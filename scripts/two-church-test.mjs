@@ -1520,6 +1520,12 @@ try {
   const o8Source = ["src/lib/porch/line-call.ts", "src/routes/api/line-relay.ts", "src/lib/porch/audio-worker.server.ts", "src/lib/porch/guard.server.ts", "src/lib/porch/trouble.ts"].map((f) => readFileSync(join(ROOT, f), "utf8"));
   record("sanity", "outside", "No creator address is written into the calls, sound, blocked-attempts or Feedback code", o8Source.every((text) => !/(?:https?|wss?):\/\/[^"'`\s]*(onrender\.com|formsubmit\.co)/.test(text)));
 
+  // ---------------- 8 Dec 2026: brand sweep ----------------
+  // The old look (butterfly logo, old icons, old textures and fonts) must never be served again.
+  console.log("\nBrand (no old look)");
+  const { oldLookChecks } = await import("./old-look-check.mjs");
+  await oldLookChecks(BASE, ROOT, record);
+
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));
   const notYet = results.filter((r) => !r.pass && r.kind === "isolation" && !AREAS_DONE.includes(r.area));

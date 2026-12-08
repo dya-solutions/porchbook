@@ -114,7 +114,7 @@ export function GroupsHome({ onOpen }: { onOpen?: (id: string) => void } = {}) {
             <button type="button" onClick={() => open(group.id)} className="block w-full rounded-2xl glass-edge bg-black p-4 text-left">
               <span className="block font-semibold text-ink">{group.name}</span>
               <span className="mt-0.5 block text-sm text-muted">{group.purpose}</span>
-              <span className="mt-1 block text-xs text-[#f8a018]">
+              <span className="mt-1 block text-xs text-[var(--pb-main)]">
                 Led by {group.ownerName} · {group.members} {group.members === 1 ? "member" : "members"}
               </span>
             </button>
@@ -187,7 +187,7 @@ function LeadersPanel({ onChanged }: { onChanged: () => void }) {
             <button type="button" onClick={() => void toggle(person)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left">
               <Avatar name={person.displayName} imageUrl={person.imageUrl} size="sm" />
               <span className="flex-1 text-sm text-ink">{person.displayName}</span>
-              <span className={`text-xs font-bold ${leaders.has(person.userId) ? "text-[#f8a018]" : "text-muted"}`}>{leaders.has(person.userId) ? "Leader" : "Mark leader"}</span>
+              <span className={`text-xs font-bold ${leaders.has(person.userId) ? "text-[var(--pb-main)]" : "text-muted"}`}>{leaders.has(person.userId) ? "Leader" : "Mark leader"}</span>
             </button>
           </li>
         ))}
@@ -302,7 +302,7 @@ export function GroupHomeView({ groupId, onBack }: { groupId: string; onBack?: (
     <div>
       {header}
       <p className="mt-2 text-sm text-ink">{page.group.purpose}</p>
-      <p className="mt-1 text-xs text-[#f8a018]">Led by {page.group.ownerName}</p>
+      <p className="mt-1 text-xs text-[var(--pb-main)]">Led by {page.group.ownerName}</p>
 
       {page.canManage ? (
         <div className="mt-4">
@@ -318,7 +318,7 @@ export function GroupHomeView({ groupId, onBack }: { groupId: string; onBack?: (
                     <button type="button" onClick={() => void add(person)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left">
                       <Avatar name={person.displayName} imageUrl={person.imageUrl} size="sm" />
                       <span className="flex-1 text-sm text-ink">{person.displayName}</span>
-                      <span className="text-xs font-bold text-[#f8a018]">Add</span>
+                      <span className="text-xs font-bold text-[var(--pb-main)]">Add</span>
                     </button>
                   </li>
                 ))}
@@ -337,12 +337,12 @@ export function GroupHomeView({ groupId, onBack }: { groupId: string; onBack?: (
             <Avatar name={member.displayName} imageUrl={member.imageUrl} size="sm" />
             <span className="flex-1 text-sm text-ink">
               {member.displayName}
-              {member.leader ? <span className="text-xs font-bold text-[#f8a018]">{"  "}Leader</span> : null}
+              {member.leader ? <span className="text-xs font-bold text-[var(--pb-main)]">{"  "}Leader</span> : null}
             </span>
             {page.canManage && !member.leader ? (
               sureRemove === member.userId ? (
                 <span className="flex gap-2">
-                  <button type="button" className="text-xs font-bold text-[#f8a018]" onClick={() => void remove(member.userId)}>
+                  <button type="button" className="text-xs font-bold text-[var(--pb-main)]" onClick={() => void remove(member.userId)}>
                     Remove
                   </button>
                   <button type="button" className="text-xs text-muted" onClick={() => setSureRemove("")}>
@@ -366,7 +366,7 @@ export function GroupHomeView({ groupId, onBack }: { groupId: string; onBack?: (
           {sureLeave ? (
             <span className="flex items-center gap-3 text-sm text-ink">
               Leave this group?
-              <button type="button" className="font-bold text-[#f8a018]" onClick={() => void remove(user?.id ?? "")}>
+              <button type="button" className="font-bold text-[var(--pb-main)]" onClick={() => void remove(user?.id ?? "")}>
                 Leave
               </button>
               <button type="button" className="text-muted" onClick={() => setSureLeave(false)}>
@@ -489,7 +489,7 @@ function GroupAccountability({ groupId, myId }: { groupId: number; myId: string 
                 <>
                   {a.needs ? (
                     <p className="mt-2 whitespace-pre-wrap text-sm text-ink">
-                      <span className="text-xs font-bold text-[#f8a018]">Needs · </span>
+                      <span className="text-xs font-bold text-[var(--pb-main)]">Needs · </span>
                       {a.needs}
                     </p>
                   ) : null}
@@ -498,7 +498,7 @@ function GroupAccountability({ groupId, myId }: { groupId: number; myId: string 
                     {a.authorId === myId || founder ? (
                       sureGone === a.id ? (
                         <>
-                          <button type="button" className="font-bold text-[#f8a018]" onClick={() => void remove(a.id)}>
+                          <button type="button" className="font-bold text-[var(--pb-main)]" onClick={() => void remove(a.id)}>
                             Remove
                           </button>
                           <button type="button" onClick={() => setSureGone(0)}>

@@ -4,6 +4,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { loadOfficeBook, saveOfficeBook } from "@/lib/porch/office-book";
 import { fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { BookHide } from "@/components/porch/hide";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 const PAGE = 700;
 
@@ -70,8 +71,7 @@ export function AccountBook({ officeKey }: { officeKey: string }) {
           <span className="w-4 shrink-0 bg-black" />
           <BookHide className="relative flex flex-1 flex-col items-center justify-center px-2 text-center">
             <span className="butterfly butterfly-still absolute right-1.5 bottom-1.5 size-5">
-              <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-              <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+              <BrandMarkFill />
             </span>
             <span className="book-title absolute top-2 right-8 left-1 text-right text-xs leading-tight">Accountability</span>
           </BookHide>
@@ -96,10 +96,9 @@ export function AccountBook({ officeKey }: { officeKey: string }) {
             <div className="relative h-[min(78dvh,680px)] w-[min(92vw,420px)]">
               <article className="flex h-full flex-col overflow-hidden rounded-md bg-[#f6edd8] text-[#1c140c] shadow-[12px_16px_30px_rgba(0,0,0,0.35)]">
                 {at === 0 ? (
-                  <div className="flex flex-1 flex-col items-center justify-center bg-[#14300a] px-8 text-center text-[#f6edd8]">
+                  <div className="flex flex-1 flex-col items-center justify-center bg-[var(--pb-olive-deep)] px-8 text-center text-[#f6edd8]">
                     <span className="butterfly butterfly-still relative h-20 w-24">
-                      <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-                      <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+                      <BrandMarkFill />
                     </span>
                     {canEdit ? (
                       <input

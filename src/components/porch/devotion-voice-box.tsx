@@ -257,7 +257,7 @@ export function DevotionVoiceBox() {
           className={fieldClass}
           autoComplete="off"
         />
-        <button type="submit" className="min-h-11 rounded-full bg-[#f8a018] px-4 font-bold text-black disabled:opacity-50" disabled={!key || busy === "key"}>
+        <button type="submit" className="min-h-11 rounded-full bg-[var(--pb-main)] px-4 font-bold text-[var(--pb-on-main)] disabled:opacity-50" disabled={!key || busy === "key"}>
           {busy === "key" ? "Saving…" : "Save"}
         </button>
       </form>
@@ -281,7 +281,7 @@ export function DevotionVoiceBox() {
             className={fieldClass}
             autoComplete="off"
           />
-          <button type="submit" className="min-h-11 rounded-full bg-[#f8a018] px-4 font-bold text-black disabled:opacity-50" disabled={!sunKey || busy === "sunbird"}>
+          <button type="submit" className="min-h-11 rounded-full bg-[var(--pb-main)] px-4 font-bold text-[var(--pb-on-main)] disabled:opacity-50" disabled={!sunKey || busy === "sunbird"}>
             {busy === "sunbird" ? "Saving…" : "Save"}
           </button>
         </form>
@@ -312,7 +312,7 @@ export function DevotionVoiceBox() {
             autoComplete="off"
             spellCheck={false}
           />
-          <button type="submit" className="min-h-11 rounded-full bg-[#f8a018] px-4 font-bold text-black disabled:opacity-50" disabled={!backupKey || busy === "backup"}>
+          <button type="submit" className="min-h-11 rounded-full bg-[var(--pb-main)] px-4 font-bold text-[var(--pb-on-main)] disabled:opacity-50" disabled={!backupKey || busy === "backup"}>
             {busy === "backup" ? "Saving…" : "Save"}
           </button>
         </form>
@@ -362,7 +362,7 @@ export function DevotionVoiceBox() {
             Closing (read last, every day)
             <textarea value={closeNow} onChange={(event) => setClosing(event.target.value)} rows={3} className={`${fieldClass} mt-1 font-normal`} placeholder="Thank you for listening…" />
           </label>
-          <button type="button" className="min-h-11 rounded-full bg-[#f8a018] px-4 font-bold text-black disabled:opacity-50" disabled={!wordsChanged || Boolean(busy)} onClick={() => void saveWords()}>
+          <button type="button" className="min-h-11 rounded-full bg-[var(--pb-main)] px-4 font-bold text-[var(--pb-on-main)] disabled:opacity-50" disabled={!wordsChanged || Boolean(busy)} onClick={() => void saveWords()}>
             {busy === "words" ? "Saving…" : "Save & remake today's reading"}
           </button>
           <p className="text-xs text-muted">Remaking uses credits for one reading.</p>
@@ -375,7 +375,7 @@ export function DevotionVoiceBox() {
           <input
             type="file"
             accept="audio/*"
-            className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[#f8a018] file:px-3 file:py-1.5 file:font-bold file:!text-black"
+            className="text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[var(--pb-main)] file:px-3 file:py-1.5 file:font-bold file:!text-[var(--pb-on-main)]"
             onChange={(event) => setBedFile(event.target.files?.[0] ?? null)}
           />
           <div className="flex flex-wrap gap-2">
@@ -401,7 +401,7 @@ export function DevotionVoiceBox() {
           {setup.bed ? (
             <label className="block text-xs text-muted">
               Strings volume: {Math.round(levelNow * 100)}%
-              <input type="range" min={2} max={60} value={Math.round(levelNow * 100)} onChange={(event) => setBedLevel(Number(event.target.value) / 100)} onPointerUp={(event) => void keepLevel(Number((event.target as HTMLInputElement).value) / 100)} onKeyUp={(event) => void keepLevel(Number((event.target as HTMLInputElement).value) / 100)} className="mt-1 block w-full accent-[#f8a018]" />
+              <input type="range" min={2} max={60} value={Math.round(levelNow * 100)} onChange={(event) => setBedLevel(Number(event.target.value) / 100)} onPointerUp={(event) => void keepLevel(Number((event.target as HTMLInputElement).value) / 100)} onKeyUp={(event) => void keepLevel(Number((event.target as HTMLInputElement).value) / 100)} className="mt-1 block w-full accent-[var(--pb-main)]" />
             </label>
           ) : null}
         </div>
@@ -434,7 +434,7 @@ export function DevotionVoiceBox() {
               <ul className="mt-1 space-y-1">
                 {voices.map((voice) => (
                   <li key={voice.name} className="flex items-center gap-2 text-sm">
-                    <span className={`min-w-0 flex-1 truncate ${voice.name === setup.voice ? "font-bold text-[#f8a018]" : "text-ink"}`}>
+                    <span className={`min-w-0 flex-1 truncate ${voice.name === setup.voice ? "font-bold text-[var(--pb-main)]" : "text-ink"}`}>
                       {voice.label}
                       {voice.name === setup.voice ? " · chosen" : ""}
                     </span>

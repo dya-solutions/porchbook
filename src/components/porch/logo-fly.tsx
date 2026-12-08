@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 /**
  * The butterfly of the Porchbook logo: when someone starts writing a post it flies down and rests
@@ -81,13 +82,9 @@ export function useLogoAway() {
   return now !== "home";
 }
 
-function Wings({ flapping }: { flapping: boolean }) {
-  return (
-    <>
-      <img src="/wing-left.png?v=5" alt="" className={`butterfly-wing butterfly-left${flapping ? " lf-flap" : ""}`} draggable={false} />
-      <img src="/wing-right.png?v=5" alt="" className={`butterfly-wing butterfly-right${flapping ? " lf-flap" : ""}`} draggable={false} />
-    </>
-  );
+/** Brand sweep (8 Dec 2026): the brand mark instead of the butterfly wings (this flyer is hidden by pb.css). */
+function Wings(_props: { flapping: boolean }) {
+  return <BrandMarkFill />;
 }
 
 /** The butterfly in flight. Only the first one mounted flies (the frame has a logo for phones and one for computers). */

@@ -167,16 +167,17 @@ export function renderWebManifest(hostHeader) {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#000000",
-      theme_color: "#000000",
+      // Brand sweep (8 Dec 2026): Porchbook's olive (brand/BRAND.md). The opening screen is olive
+      // with the white circle of people, the same as the home-screen icon.
+      description: "A community of communion with other believers in the Lord Jesus Christ.",
+      background_color: "#576C31",
+      theme_color: "#576C31",
       icons: [
-        {
-          src: "/__grok/icon-180.png",
-          sizes: "180x180",
-          type: "image/png",
-        },
-        { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: "/app-icon-180.png?v=6", sizes: "180x180", type: "image/png", purpose: "any" },
+        { src: "/icon-192.png?v=6", sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: "/icon-512.png?v=6", sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: "/icon-maskable-192.png?v=6", sizes: "192x192", type: "image/png", purpose: "maskable" },
+        { src: "/icon-maskable-512.png?v=6", sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
     null,
@@ -189,16 +190,17 @@ export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
     // Standalone display comes from the manifest ("display": "standalone");
     // the legacy *-web-app-capable metas it replaces are deliberately absent.
     ["manifest", '<link rel="manifest" href="/__grok/manifest.webmanifest">'],
-    ["apple-touch-icon", '<link rel="apple-touch-icon" href="/__grok/icon-180.png">'],
+    // The page itself already names the brand app icon (src/routes/__root.tsx).
+    ["apple-touch-icon", '<link rel="apple-touch-icon" href="/app-icon-180.png?v=6">'],
     [
       "apple-mobile-web-app-title",
       `<meta name="apple-mobile-web-app-title" content="${escapeHtml(appName)}">`,
     ],
     [
       "apple-mobile-web-app-status-bar-style",
-      '<meta name="apple-mobile-web-app-status-bar-style" content="black">',
+      '<meta name="apple-mobile-web-app-status-bar-style" content="default">',
     ],
-    ["theme-color", '<meta name="theme-color" content="#000000">'],
+    ["theme-color", '<meta name="theme-color" content="#576C31">'],
   ];
 }
 
@@ -286,9 +288,7 @@ export function snapshotOgIdentity(cwd = process.cwd()) {
     if (siteHasCustomCard(site)) delete site.card;
     if (site.image) delete site.image;
   }
-  if (existsSync(join(cwd, "public/x-banner.jpg"))) {
-    site.banner = site.banner || "/x-banner.jpg";
-  }
+  // Brand sweep (8 Dec 2026): no X "game" banner (Porchbook isn't a game; the old one was the butterfly).
   return { site };
 }
 
@@ -454,7 +454,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
   const missing = grokPwaHeadTags(appName)
     .filter(([key]) => {
       if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
-      if (key === "apple-touch-icon") return !next.includes('href="/__grok/icon-180.png"');
+      if (key === "apple-touch-icon") return !next.includes('rel="apple-touch-icon"');
       return !next.includes(`name="${key}"`);
     })
     .map(([, tag]) => tag);

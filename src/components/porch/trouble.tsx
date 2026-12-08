@@ -9,6 +9,7 @@ import { ShelfFace, useShelfPhoto } from "@/components/porch/shelf";
 import { BookHide } from "@/components/porch/hide";
 import { getTourMode, subscribeTourMode, toggleTourMode } from "@/lib/porch/tour-mode";
 import { EditWordsButton, W, useWord } from "@/components/porch/words";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 const OPEN = "porch-trouble";
 const CLOSE = "porch-trouble-close";
@@ -155,7 +156,7 @@ export function Fault({ text, className = "mt-2" }: { text: string; className?: 
 }
 
 function Speaker() {
-  return <img src="/speaker.png" alt="" className="size-16 shrink-0 rounded-full object-cover object-[72%_18%]" draggable={false} />;
+  return <img src="/app-icon-180.png?v=6" alt="" className="size-16 shrink-0 rounded-full object-cover" draggable={false} />;
 }
 
 export function TroubleBar() {
@@ -397,7 +398,7 @@ export function TroubleBar() {
         <button type="button" className="text-xs font-semibold text-ink" onClick={() => setReports(reports ? null : [])}>
           User's complaints
         </button>
-        <EditWordsButton className="text-xs font-semibold text-[#f8a018]" />
+        <EditWordsButton className="text-xs font-semibold text-[var(--pb-main)]" />
       </div>
       ) : null}
       {reports ? (
@@ -426,7 +427,7 @@ export function TroubleBar() {
                   </p>
                   {report.picture ? <img src={report.picture} alt="" className="mt-2 max-h-64 w-full rounded-lg object-contain object-left-top" /> : null}
                   {report.handled ? (
-                    <p className="mt-2 text-sm font-semibold text-[#f8a018]">
+                    <p className="mt-2 text-sm font-semibold text-[var(--pb-main)]">
                       ✓ Handled{report.reply ? <span className="font-normal text-ink">{" — "}{report.reply}</span> : null}
                     </p>
                   ) : ticking === report.id ? (
@@ -454,7 +455,7 @@ export function TroubleBar() {
                   ) : (
                     <button
                       type="button"
-                      className="mt-3 text-sm font-bold text-[#f8a018]"
+                      className="mt-3 text-sm font-bold text-[var(--pb-main)]"
                       onClick={() => {
                         setTicking(report.id);
                         setLine("");
@@ -488,8 +489,7 @@ export function TroubleBar() {
                     <span className="w-2 shrink-0 bg-black" aria-hidden="true" />
                     <BookHide className="relative flex min-w-0 flex-1 flex-col items-center justify-center px-2">
                       <span className="butterfly butterfly-still absolute right-1.5 bottom-1.5 size-5 shrink-0" aria-hidden="true">
-                        <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-                        <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+                        <BrandMarkFill />
                       </span>
                       <span className="book-title absolute top-1.5 right-1 left-1 text-center text-xs leading-tight break-words">{item.label}</span>
                     </BookHide>

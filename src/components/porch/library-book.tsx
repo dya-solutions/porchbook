@@ -4,7 +4,8 @@ import { ChevronLeft } from "lucide-react";
 import { PageFlip } from "page-flip/dist/js/page-flip.module.js";
 import { contentsOf, dressBook, type BookMeta, type DisplayPage, type LibraryPages, type PageFit } from "@/lib/porch/pdf-book";
 
-const garamond = '"EB Garamond", Garamond, Palatino, "Palatino Linotype", "Times New Roman", serif';
+// Brand sweep (8 Dec 2026): books read in the brand's text font (was EB Garamond from Google Fonts).
+const garamond = '"Source Sans 3", "Segoe UI", system-ui, sans-serif';
 
 type Point = { x: number; y: number };
 
@@ -462,16 +463,6 @@ export function CurlHost({
     seenPages.current = pages;
     openAt.current = startAt;
   }
-
-  useEffect(() => {
-    const id = "porch-garamond";
-    if (document.getElementById(id)) return;
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap";
-    document.head.appendChild(link);
-  }, []);
 
   useEffect(() => {
     const parent = bookRef.current;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft } from "lucide-react";
 import { primaryButtonClass } from "@/components/porch/bits";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 const PAGE = 650;
 
@@ -100,13 +101,12 @@ export function ReportBook({
     const style = { backfaceVisibility: "hidden" as const, transform: turned ? "rotateY(180deg)" : undefined };
     if (value.kind === "cover") {
       return (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#14300a] px-8 text-center text-[#f6edd8]" style={style}>
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-[var(--pb-olive-deep)] px-8 text-center text-[#f6edd8]" style={style}>
           <span className="butterfly butterfly-still relative h-20 w-24">
-            <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-            <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+            <BrandMarkFill />
           </span>
           <h2 className="mt-6 font-display text-4xl leading-none">{name}</h2>
-          <p className="mt-3 text-sm text-[#f8a018]">Report</p>
+          <p className="mt-3 text-sm text-[var(--pb-main)]">Report</p>
         </div>
       );
     }
@@ -133,7 +133,7 @@ export function ReportBook({
   return createPortal(
     <div className="pc-book fixed inset-0 z-[80] flex flex-col bg-[#2a1c12]">
       <div className="flex items-center justify-between px-3 py-2 text-[#f6edd8]">
-        <button type="button" className="flex min-h-12 items-center gap-1 text-base font-semibold text-[#f8a018]" onClick={onClose}>
+        <button type="button" className="flex min-h-12 items-center gap-1 text-base font-semibold text-[var(--pb-main)]" onClick={onClose}>
           <ChevronLeft className="size-5" aria-hidden="true" />
           {backLabel}
         </button>
@@ -143,7 +143,7 @@ export function ReportBook({
         {canEdit || onEmpty ? (
           <span className="flex items-center gap-2">
             {onEmpty ? (
-              <button type="button" className="min-h-12 font-semibold text-[#f8a018]" disabled={busy} onClick={onEmpty}>
+              <button type="button" className="min-h-12 font-semibold text-[var(--pb-main)]" disabled={busy} onClick={onEmpty}>
                 Delete
               </button>
             ) : null}
@@ -173,17 +173,17 @@ export function ReportBook({
         </div>
       </div>
       <div className="flex items-center justify-between gap-3 px-4 pb-4 text-sm text-[#f6edd8]">
-        <button type="button" className="min-h-12 font-semibold text-[#f8a018] disabled:opacity-30" disabled={at <= 0} onClick={() => go("prev")}>
+        <button type="button" className="min-h-12 font-semibold text-[var(--pb-main)] disabled:opacity-30" disabled={at <= 0} onClick={() => go("prev")}>
           Previous
         </button>
         <span className="min-w-0 flex-1 text-center">{note}</span>
         {extra}
         {canEdit && at === count - 1 && pages.length < 8 ? (
-          <button type="button" className="font-semibold text-[#f8a018]" onClick={onAdd}>
+          <button type="button" className="font-semibold text-[var(--pb-main)]" onClick={onAdd}>
             Another page
           </button>
         ) : null}
-        <button type="button" className="min-h-12 font-semibold text-[#f8a018] disabled:opacity-30" disabled={at >= count - 1} onClick={() => go("next")}>
+        <button type="button" className="min-h-12 font-semibold text-[var(--pb-main)] disabled:opacity-30" disabled={at >= count - 1} onClick={() => go("next")}>
           Next
         </button>
       </div>

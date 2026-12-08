@@ -1,5 +1,5 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { TriangleAlert } from "lucide-react";
+import { BrandLogo } from "@/components/porch/brand-logo";
 
 const FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
 
@@ -9,21 +9,29 @@ function errorMessage(error: unknown): string {
   return FALLBACK_MESSAGE;
 }
 
+/** Brand sweep (8 Dec 2026): the "Something went wrong" screen in the Porchbook brand, like the "page not found" screen. */
 export function AppErrorComponent({ error }: ErrorComponentProps) {
   const message = errorMessage(error);
 
   return (
-    <main
-      className={
-        "flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center " +
-        "bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50"
-      }
-    >
-      <span className="text-red-500" aria-hidden="true">
-        <TriangleAlert className="size-10" strokeWidth={2} />
-      </span>
-      <h1 className="text-lg font-semibold">Something went wrong</h1>
-      <p className="max-w-md text-sm break-words text-zinc-500 dark:text-zinc-400">{message}</p>
+    <main className="pb welcome">
+      <div className="welcome-in" style={{ justifyContent: "center", alignItems: "center", textAlign: "center", gap: 16 }}>
+        <span style={{ color: "var(--pb-main)", display: "flex" }}>
+          <BrandLogo kind="mark" height={72} />
+        </span>
+        <h1 className="pb-ttl" style={{ fontSize: 28 }}>
+          Something went wrong
+        </h1>
+        <p className="pb-quiet" style={{ margin: 0, fontSize: 16, lineHeight: 1.5, maxWidth: 320, overflowWrap: "anywhere" }}>
+          {message}
+        </p>
+        <button type="button" className="pb-btn" style={{ minWidth: 200 }} onClick={() => window.location.reload()}>
+          Try again
+        </button>
+        <a href="/?room=all" className="welcome-link" style={{ fontWeight: 600 }}>
+          Go to my porch
+        </a>
+      </div>
     </main>
   );
 }

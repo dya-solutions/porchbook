@@ -21,6 +21,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { HooBoard } from "@/components/porch/hoo-board";
 import { MissionSms } from "@/components/porch/mission-sms";
 import { Fault } from "@/components/porch/trouble";
+import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 function dayLabel(iso: string) {
   const t = Date.parse(iso);
@@ -201,8 +202,7 @@ function Hardcover({
           </span>
           <BookHide className="relative flex min-w-0 flex-1 flex-col items-center justify-center px-2">
             <span className="butterfly butterfly-still absolute right-1.5 bottom-1.5 size-5 shrink-0" aria-hidden="true">
-              <img src="/wing-left.png?v=5" alt="" className="butterfly-wing butterfly-left" />
-              <img src="/wing-right.png?v=5" alt="" className="butterfly-wing butterfly-right" />
+              <BrandMarkFill />
             </span>
             <span className="book-title absolute top-1.5 right-1 left-1 text-center text-xs leading-tight break-words">{part}</span>
           </BookHide>
