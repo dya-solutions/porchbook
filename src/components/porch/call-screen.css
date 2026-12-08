@@ -1,0 +1,195 @@
+/* The call screens (8 Dec 2026 redesign). Light: deep olive. Dark: night with an olive glow.
+   Answer is green and End/Decline red everywhere, as on every phone. */
+.cs-screen {
+  --cs-bg: radial-gradient(circle at 50% 30%, #6c8540 0%, #4a5c28 45%, #2f3b19 100%);
+  --cs-text: #ffffff;
+  --cs-quiet: rgba(255, 255, 255, 0.8);
+  --cs-key: rgba(255, 255, 255, 0.16);
+  --cs-key-on: #ffffff;
+  --cs-key-on-text: #1f2416;
+  --cs-glow: rgba(255, 255, 255, 0.1);
+  --cs-time: #e6ebd8;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 14px) 24px calc(env(safe-area-inset-bottom) + 36px);
+  box-sizing: border-box;
+  background: var(--cs-bg);
+  color: var(--cs-text);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  animation: cs-in 0.22s ease-out;
+  overscroll-behavior: contain;
+}
+html.pb-dark .cs-screen {
+  --cs-bg: radial-gradient(circle at 50% 30%, #26301d 0%, #161a12 55%, #0e110c 100%);
+  --cs-text: #eef0e6;
+  --cs-quiet: #a9b09b;
+  --cs-key: rgba(238, 240, 230, 0.12);
+  --cs-key-on: #eef0e6;
+  --cs-key-on-text: #121510;
+  --cs-glow: rgba(163, 184, 108, 0.14);
+  --cs-time: #a3b86c;
+}
+@keyframes cs-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.cs-top { width: 100%; min-height: 44px; display: flex; align-items: center; }
+.cs-round {
+  width: 44px; height: 44px; border-radius: 22px; border: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cs-key); color: var(--cs-text);
+}
+.cs-kind { margin: 6px 0 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--cs-quiet); }
+.cs-middle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding-bottom: 40px; min-height: 0; }
+.cs-face { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 10px var(--cs-glow), 0 0 0 22px color-mix(in srgb, var(--cs-glow) 50%, transparent); }
+.cs-face.is-ringing { animation: cs-pulse 2.2s ease-in-out infinite; }
+@keyframes cs-pulse {
+  0%, 100% { box-shadow: 0 0 0 10px var(--cs-glow), 0 0 0 22px color-mix(in srgb, var(--cs-glow) 50%, transparent); }
+  50% { box-shadow: 0 0 0 16px var(--cs-glow), 0 0 0 32px color-mix(in srgb, var(--cs-glow) 35%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-face.is-ringing, .cs-screen { animation: none; }
+}
+.cs-face .pb-av { border: 3px solid rgba(255, 255, 255, 0.85); box-sizing: border-box; }
+html.pb-dark .cs-face .pb-av { border-color: rgba(163, 184, 108, 0.55); }
+.cs-name { margin: 30px 0 0; font: 500 30px/1.15 Fredoka, "Source Sans 3", system-ui, sans-serif; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.cs-status { margin: 8px 0 0; font-size: 17px; color: var(--cs-quiet); text-align: center; }
+.cs-status.is-time { color: var(--cs-time); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0.02em; }
+.cs-status.is-gentle { color: var(--cs-text); font-size: 18px; max-width: 300px; line-height: 1.35; }
+.cs-weak {
+  margin: 14px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35); color: #ffe2a8; font-size: 14px; font-weight: 600;
+}
+.cs-keys { width: 100%; max-width: 360px; display: flex; justify-content: space-around; align-items: flex-start; gap: 8px; }
+.cs-keys.is-one { justify-content: center; }
+.cs-keys.is-two { justify-content: space-between; padding: 0 28px; box-sizing: border-box; }
+.cs-keywrap { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 68px; }
+.cs-key {
+  width: 64px; height: 64px; border-radius: 32px; border: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--cs-key); color: var(--cs-text);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.cs-key:active { transform: scale(0.94); }
+.cs-key.is-on { background: var(--cs-key-on); color: var(--cs-key-on-text); }
+.cs-key.is-end { width: 72px; height: 72px; border-radius: 36px; background: #d9442e; color: #fff; }
+.cs-key.is-answer { width: 72px; height: 72px; border-radius: 36px; background: #2e9e57; color: #fff; }
+.cs-key:focus-visible, .cs-round:focus-visible, .cs-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.cs-keylabel { font-size: 13px; color: var(--cs-quiet); }
+
+/* After a call that didn't go through */
+.cs-after { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; min-height: 52px; }
+.cs-btn {
+  min-height: 52px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: var(--cs-text);
+  font: 700 16px "Source Sans 3", system-ui, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; padding: 0 16px;
+}
+html.pb-dark .cs-btn { border-color: rgba(238, 240, 230, 0.22); }
+.cs-btn.is-main { background: var(--pb-accent, #8a5e0e); color: var(--pb-on-accent, #fff); border-color: transparent; }
+
+/* Video */
+.cs-screen.is-video { padding: 0; background: #0b0d09; }
+.cs-stage { position: absolute; inset: 0; overflow: hidden; }
+.cs-remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #0b0d09; }
+.is-mirror { transform: scaleX(-1); }
+.cs-nocam { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #26301d, #0e110c 70%); }
+.cs-nocam p { margin: 0; color: #a9b09b; font-size: 16px; }
+.cs-mine {
+  position: absolute; width: 108px; height: 152px; border-radius: 18px; overflow: hidden; z-index: 3;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.7); touch-action: none; cursor: grab;
+  transition: top 0.2s ease, bottom 0.2s ease, left 0.2s ease, right 0.2s ease;
+}
+.cs-mine.at-tr { top: calc(env(safe-area-inset-top) + 76px); right: 14px; }
+.cs-mine.at-tl { top: calc(env(safe-area-inset-top) + 76px); left: 14px; }
+.cs-mine.at-br { bottom: calc(env(safe-area-inset-bottom) + 24px); right: 14px; }
+.cs-mine.at-bl { bottom: calc(env(safe-area-inset-bottom) + 24px); left: 14px; }
+.cs-mine.at-br.is-raised, .cs-mine.at-bl.is-raised { bottom: calc(env(safe-area-inset-bottom) + 150px); }
+.cs-mine-video { width: 100%; height: 100%; object-fit: cover; background: #1b2017; }
+.cs-vtop {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) 16px 28px;
+  background: linear-gradient(rgba(0, 0, 0, 0.5), transparent); color: #fff; transition: opacity 0.3s ease;
+}
+.cs-vtop .cs-round { background: rgba(0, 0, 0, 0.35); color: #fff; }
+.cs-vwho { min-width: 0; }
+.cs-vname { margin: 0; font: 500 20px Fredoka, "Source Sans 3", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-vtime { margin: 2px 0 0; font-size: 14px; color: #e6ebd8; font-variant-numeric: tabular-nums; }
+.cs-vweak { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 84px); z-index: 2; display: flex; justify-content: center; }
+.cs-vkeys {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: space-around;
+  padding: 18px 12px calc(env(safe-area-inset-bottom) + 22px);
+  background: linear-gradient(transparent, rgba(10, 12, 8, 0.72) 38%); transition: opacity 0.3s ease;
+  --cs-key: rgba(255, 255, 255, 0.18); --cs-text: #fff; --cs-quiet: rgba(255, 255, 255, 0.85); --cs-key-on: #fff; --cs-key-on-text: #1f2416;
+}
+.cs-vkeys .cs-key.is-end { width: 64px; height: 64px; }
+.is-hidden { opacity: 0; pointer-events: none; }
+
+/* Allow the microphone / camera */
+.cs-screen.is-allow { justify-content: center; padding: 20px; background: rgba(18, 21, 16, 0.55); backdrop-filter: blur(6px); }
+.cs-allow {
+  width: 100%; max-width: 380px; max-height: 100%; overflow: auto; box-sizing: border-box; background: var(--pb-card); color: var(--pb-text);
+  border: 1px solid var(--pb-line, var(--pb-border)); border-radius: 22px; padding: 22px 20px 18px; min-height: 0;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3);
+}
+.cs-allow-icon { width: 56px; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; background: var(--pb-olive-tint); color: var(--pb-main); }
+.cs-allow-title { font-size: 24px; margin-top: 14px !important; }
+.cs-allow-text { margin: 8px 0 0; font-size: 16px; line-height: 1.45; color: var(--pb-text); }
+.cs-allow-how { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--pb-bg); }
+.cs-allow-phone { margin: 6px 0 2px; font-weight: 700; font-size: 15px; }
+.cs-allow-how ol { list-style: decimal; margin: 0 0 6px; padding-left: 22px; font-size: 15px; line-height: 1.45; color: var(--pb-text); }
+.cs-allow-note { margin: 6px 0 0; font-size: 13px; color: var(--pb-quiet); line-height: 1.4; }
+.cs-allow-keys { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.cs-allow .cs-btn { color: var(--pb-text); border-color: var(--pb-border); }
+.cs-allow .cs-btn.is-main { color: var(--pb-on-accent, #fff); }
+
+/* Incoming call while you're busy: a banner at the top */
+.cs-banner {
+  position: fixed; z-index: 2147483001; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 10px);
+  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
+  border-radius: 22px; background: var(--pb-card); color: var(--pb-text); border: 1px solid var(--pb-border);
+  box-shadow: 0 12px 32px rgba(20, 26, 12, 0.22); animation: cs-drop 0.25s ease-out; min-height: 0;
+}
+@keyframes cs-drop {
+  from { transform: translateY(-120%); }
+  to { transform: none; }
+}
+.cs-banner-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: none; padding: 0; color: inherit; text-align: left; cursor: pointer; }
+.cs-banner-text { min-width: 0; display: flex; flex-direction: column; }
+.cs-banner-text b { font: 500 18px/1.2 Fredoka, "Source Sans 3", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-banner-text span { font-size: 14px; color: var(--pb-quiet); }
+.cs-mini { width: 48px; height: 48px; border-radius: 24px; border: none; padding: 0; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+.cs-mini.is-end { background: #d9442e; }
+.cs-mini.is-answer { background: #2e9e57; }
+
+/* A shrunk call: a slim bar at the top while you use the app */
+.cs-strip {
+  position: fixed; z-index: 2147482999; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 6px) 10px 6px 14px; background: #2e9e57; color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+html.pb-dark .cs-strip { background: #1f6b3b; }
+.cs-strip-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: none; color: inherit; font: 15px "Source Sans 3", system-ui, sans-serif; cursor: pointer; padding: 6px 0; text-align: left; }
+.cs-strip-open b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.cs-strip-open span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.92; font-variant-numeric: tabular-nums; }
+.cs-strip-dot { width: 8px; height: 8px; border-radius: 4px; background: #fff; flex: none; animation: cs-blink 1.6s ease-in-out infinite; }
+@keyframes cs-blink {
+  50% { opacity: 0.35; }
+}
+.cs-strip-key { width: 38px; height: 38px; border-radius: 19px; border: none; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.2); color: #fff; cursor: pointer; flex: none; }
+.cs-strip-key[aria-pressed="true"] { background: #fff; color: #1f6b3b; }
+.cs-strip-key.is-end { background: #d9442e; }
+
+/* Call buttons on People, profiles and posts: the church accent */
+.pb-callbtn {
+  width: 44px; height: 44px; border-radius: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  border: none; background: color-mix(in srgb, var(--pb-accent, #8a5e0e) 13%, transparent); color: var(--pb-accent, #8a5e0e);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.pb-callbtn:hover { background: color-mix(in srgb, var(--pb-accent, #8a5e0e) 22%, transparent); }
+.pb-callbtn:active { transform: scale(0.94); }
+.pb-callbtn:focus-visible { outline: 3px solid var(--pb-accent, #8a5e0e); outline-offset: 2px; }
+.pb-callbtn.is-small { width: 32px; height: 32px; border-radius: 16px; vertical-align: middle; }
+/* In a call, End lines up with Mute and Video (only Calling and Incoming have the bigger round buttons). */
+.cs-keys:not(.is-one):not(.is-two) .cs-key.is-end { width: 64px; height: 64px; border-radius: 32px; }

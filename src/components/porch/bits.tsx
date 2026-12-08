@@ -7,7 +7,7 @@ import { LitePhoto } from "@/components/porch/lite-bits";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { playBendSound, playButtonSound, stopBendSound } from "@/lib/porch/button-sound-play";
-import { Phone, Video } from "lucide-react";
+import { CallIcon } from "@/components/porch/call-icons";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import porchButterfly from "@/assets/porch-butterfly.png";
@@ -350,31 +350,37 @@ export function openNamedCall(name: string, video: boolean) {
   askLine(name, video);
 }
 
+/**
+ * A voice or video call button (8 Dec 2026 redesign): a round button in the church accent that starts
+ * the call right where you are. `className` is kept for older callers but no longer changes the look.
+ */
 export function CallLink({
   userId,
   name,
   video = false,
-  className = "grid min-h-11 min-w-11 place-items-center",
+  small = false,
 }: {
   userId: string;
   name: string;
   video?: boolean;
+  small?: boolean;
   className?: string;
 }) {
-  const navigate = useNavigate();
-  // Calls are switched off until Stage 8 (on-hold.ts): no call buttons anywhere.
+  // Calls are switched off unless VITE_CALLS_ON=1 (on-hold.ts): no call buttons anywhere.
   if (!featureShown("calls")) return null;
   return (
     <button
       type="button"
-      className={className}
-      aria-label={video ? `Video call ${name}` : `Call ${name}`}
-      onClick={() => {
+      className={`pb-callbtn${small ? " is-small" : ""}`}
+      aria-label={video ? `Video call ${name}` : `Voice call ${name}`}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
         playButtonSound();
-        void navigate({ to: "/calls", search: { to: userId, name, video: video ? "1" : "" } });
+        askLine(userId, video, name);
       }}
     >
-      {video ? <Video className="size-5 text-[#f5a018]" aria-hidden="true" /> : <Phone className="size-5 text-[#7ed321]" aria-hidden="true" />}
+      <CallIcon name={video ? "video" : "phone"} size={small ? 16 : 20} />
     </button>
   );
 }

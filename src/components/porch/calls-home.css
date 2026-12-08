@@ -1,0 +1,22 @@
+/* The Calls page (8 Dec 2026 redesign) */
+.ch { padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 14px; background: transparent; min-height: 0; }
+.ch-title { font-size: 30px; margin: 2px 2px 0 !important; }
+.ch-quiet { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--pb-card); border: 1px solid var(--pb-border); }
+.ch-quiet-icon { width: 40px; height: 40px; border-radius: 20px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--pb-olive-tint); color: var(--pb-main); }
+.ch-quiet-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ch-quiet-text b { font-size: 16px; }
+.ch-quiet-text small { font-size: 13px; color: var(--pb-quiet); }
+.ch-search input { background: var(--pb-card); }
+.ch-label { margin: 4px 4px 2px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pb-quiet); }
+.ch-empty { margin: 6px 4px; font-size: 15px; color: var(--pb-quiet); }
+.ch-list { list-style: none; margin: 0; padding: 0; background: var(--pb-card); border: 1px solid var(--pb-border); border-radius: 20px; overflow: hidden; }
+.ch-list:empty { display: none; }
+.ch-row { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; }
+.ch-row + .ch-row { border-top: 1px solid var(--pb-border); }
+.ch-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ch-who b { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-who small { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--pb-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-who small svg { flex: none; }
+/* Missed calls: a soft red */
+.ch-who .is-missed { color: #b84a3a; }
+html.pb-dark .ch-who .is-missed { color: #f0907e; }

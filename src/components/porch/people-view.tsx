@@ -73,7 +73,7 @@ export function PeopleView() {
               </span>
             </Link>
             {person.userId === userId ? null : (
-              <span className="flex shrink-0">
+              <span className="flex shrink-0 items-center gap-2">
                 <CallLink userId={person.userId} name={person.displayName} className="grid min-h-11 min-w-11 place-items-center" />
                 <CallLink video userId={person.userId} name={person.displayName} className="grid min-h-11 min-w-11 place-items-center" />
               </span>

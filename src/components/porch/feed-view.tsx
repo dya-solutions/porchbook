@@ -1381,7 +1381,7 @@ function CommentRow({
             <CallLink
               userId={comment.authorId}
               name={comment.authorName}
-              className="ml-1 inline-grid size-7 place-items-center align-middle text-pine"
+              small
             />
           ) : null}{" "}
           <time className="text-muted" dateTime={comment.createdAt}>

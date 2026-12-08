@@ -1436,8 +1436,9 @@ try {
     }
     for (let i = 0; i < 40 && !c8_connected; i += 1) {
       await c8_abePage.waitForTimeout(1000);
-      const both = await Promise.all([c8_abePage, c8_annPage].map((p) => p.evaluate(() => document.body.innerText)));
-      c8_connected = both.every((text) => /Connected|Direct|Through a relay/.test(text));
+      // Both call screens say "connected" (the timer is running).
+      const both = await Promise.all([c8_abePage, c8_annPage].map((p) => p.evaluate(() => document.querySelector("[data-call-state]")?.getAttribute("data-call-state") ?? "")));
+      c8_connected = both.every((state) => state === "connected");
     }
     const end = c8_abePage.getByRole("button", { name: /^End/ }).first();
     if (await end.count()) await end.click({ timeout: 8000, force: true }).catch(() => {});

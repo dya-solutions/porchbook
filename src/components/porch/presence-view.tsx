@@ -1,9 +1,10 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { PbAvatar, PbIcon, usePorchLook } from "@/components/porch/pb-shell";
 import { choosePresence, usePorch } from "@/lib/porch/presence-store";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { shown as featureShown } from "@/lib/porch/on-hold";
-import { QuietSwitch } from "@/components/porch/call-extras";
+import { QuietSwitch } from "@/components/porch/calls-home";
+import { CallLink } from "@/components/porch/bits";
 
 /**
  * Who is on the porch (design-reference/Presence.dc.html).
@@ -12,7 +13,6 @@ import { QuietSwitch } from "@/components/porch/call-extras";
 export function PresenceView() {
   const porch = usePorch();
   const look = usePorchLook();
-  const navigate = useNavigate();
   const visible = porch.status !== "hidden";
   const church = look?.shortName ?? "your porch";
 
@@ -85,19 +85,7 @@ export function PresenceView() {
                 <Link to="/messages/$userId" params={{ userId: person.userId }} className="pb-iconbtn" aria-label={`Message ${person.name}`}>
                   <PbIcon name="chat" size={18} />
                 </Link>
-                {featureShown("calls") ? (
-                <button
-                  type="button"
-                  className="pb-iconbtn is-green"
-                  aria-label={`Call ${person.name}`}
-                  onClick={() => {
-                    playButtonSound();
-                    void navigate({ to: "/calls", search: { to: person.userId, name: person.name, video: "" } });
-                  }}
-                >
-                  <PbIcon name="phone" size={18} />
-                </button>
-                ) : null}
+                <CallLink userId={person.userId} name={person.name} />
               </div>
             ))
           : null}

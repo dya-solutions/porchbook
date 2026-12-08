@@ -12,7 +12,8 @@ const EMOJI = [
 ];
 
 const STATUS: Record<string, string> = {
-  preparing: "Starting…",
+  preparing: "Calling…",
+  calling: "Calling…",
   ringing: "Ringing…",
   connecting: "Connecting…",
   reconnecting: "Reconnecting…",
@@ -47,7 +48,25 @@ export type LineView = {
   me: string;
   people: Person[];
   direct: boolean;
+  /** Calling someone while the line is still opening (the call screen shows "Calling…"). */
+  dialing: null | { peerId: string; name: string; video: boolean };
+  /** How the last call ended, for "Call ended · 4:32" or "Ben isn't available right now". */
+  ended: null | { reason: string; peerId: string; name: string; video: boolean; seconds: number; outgoing: boolean };
+  /** The microphone or camera was blocked during a call. */
+  blocked: null | "mic" | "camera";
   call: null | {
+    /** The other person's account id. */
+    peerId: string;
+    startedAt: number;
+    /** When the call connected (0 until then): the call timer. */
+    connectedAt: number;
+    /** Their phone has the call and is ringing (otherwise "Calling…"). */
+    ringing: boolean;
+    /** The connection is struggling ("Connection is weak"). */
+    weak: boolean;
+    /** This phone has a front and a back camera. */
+    canFlip: boolean;
+    facing: "user" | "environment";
     name: string;
     video: boolean;
     incoming: boolean;
@@ -84,6 +103,8 @@ type Slot = {
   ringCommit?: string;
   peerGone?: boolean;
   startedAt?: number;
+  facing?: "user" | "environment";
+  watching?: boolean;
 };
 
 function readStore(key: string, fallback: unknown) {
@@ -449,7 +470,8 @@ class LineClient {
     this.emit("local", slot.local);
     slot.ringCommit = hex(await sha256(slot.myFp ?? ""));
     this.sendPeer("ring", { video, commit: slot.ringCommit });
-    this.emit("state", "ringing");
+    // "Calling…" until their phone says it has the call ("ringing").
+    this.emit("state", "calling");
     // Long enough for someone rung by a phone alert to open Porchbook.
     slot.timer = window.setTimeout(() => this.end("no-answer", true), 65000);
   }
@@ -508,7 +530,8 @@ class LineClient {
     let track: MediaStreamTrack | undefined;
     try {
       track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })).getVideoTracks()[0];
-    } catch {
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "NotAllowedError") this.emit("blocked", "camera");
       return false;
     }
     if (!track || this.slot !== slot || !slot.pc) {
@@ -529,6 +552,73 @@ class LineClient {
     return true;
   }
 
+  /** Swap between the front and back camera (phones with both). */
+  async flipCamera(): Promise<"user" | "environment" | null> {
+    const slot = this.slot;
+    const old = slot?.local?.getVideoTracks()[0];
+    if (!slot?.pc || !slot.local || !old) return null;
+    const now = (old.getSettings().facingMode as string | undefined) === "environment" ? "environment" : (slot.facing ?? "user");
+    const next = now === "user" ? "environment" : "user";
+    let track: MediaStreamTrack | undefined;
+    try {
+      old.stop(); // some phones can't open both cameras at once
+      track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next } } })).getVideoTracks()[0];
+    } catch {
+      track = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: now } }).catch(() => null))?.getVideoTracks()[0];
+      if (!track) return null;
+    }
+    if (this.slot !== slot || !slot.pc) {
+      track.stop();
+      return null;
+    }
+    const sender = slot.pc.getSenders().find((item) => item.track?.kind === "video" || item.track === old);
+    await sender?.replaceTrack(track).catch(() => undefined);
+    slot.local.removeTrack(old);
+    slot.local.addTrack(track);
+    slot.facing = (track.getSettings().facingMode as string | undefined) === "environment" ? "environment" : next;
+    this.emit("local", new MediaStream(slot.local.getTracks()));
+    return slot.facing;
+  }
+
+  /** Every few seconds while connected: is the connection struggling? (round trip or lost sound) */
+  private watchQuality(pc: RTCPeerConnection, slot: Slot) {
+    let lastLost = 0;
+    let lastGot = 0;
+    let weak = false;
+    const timer = window.setInterval(async () => {
+      if (this.slot !== slot || pc.connectionState === "closed") {
+        window.clearInterval(timer);
+        return;
+      }
+      let rtt = 0;
+      let lost = 0;
+      let got = 0;
+      try {
+        const stats = await pc.getStats();
+        stats.forEach((report) => {
+          const row = report as RTCStats & { state?: string; nominated?: boolean; currentRoundTripTime?: number; kind?: string; packetsLost?: number; packetsReceived?: number };
+          if (row.type === "candidate-pair" && row.nominated && row.state === "succeeded" && row.currentRoundTripTime) rtt = Math.max(rtt, row.currentRoundTripTime);
+          if (row.type === "inbound-rtp" && row.kind === "audio") {
+            lost += row.packetsLost ?? 0;
+            got += row.packetsReceived ?? 0;
+          }
+        });
+      } catch {
+        return;
+      }
+      const newLost = lost - lastLost;
+      const newGot = got - lastGot;
+      lastLost = lost;
+      lastGot = got;
+      const lossy = newGot + newLost > 20 && newLost / (newGot + newLost) > 0.08;
+      const now = pc.connectionState === "disconnected" || rtt > 0.7 || lossy;
+      if (now !== weak) {
+        weak = now;
+        this.emit("weak", weak);
+      }
+    }, 2500);
+  }
+
   private async handle(msg: Record<string, unknown>) {
     if (msg.type === "ring") {
       if (this.slot) {
@@ -546,12 +636,17 @@ class LineClient {
       };
       this.slot = slot;
       slot.timer = window.setTimeout(() => this.cleanup("missed"), 45000);
-      this.emit("incoming", { name: slot.peerName, video: slot.video });
+      // Tell the caller this phone has the call, so they see "Ringing…".
+      this.sendPeer("ringing");
+      this.emit("incoming", { name: slot.peerName, video: slot.video, peerId: slot.peer });
       return;
     }
     const slot = this.slot;
     if (!slot || msg.callId !== slot.id || msg.from !== slot.peer) return;
     switch (msg.type) {
+      case "ringing":
+        if (slot.role === "caller" && !slot.peerFp) this.emit("state", "ringing");
+        return;
       case "accept": {
         if (slot.role !== "caller" || slot.peerFp || typeof msg.fp !== "string") return;
         window.clearTimeout(slot.timer);
@@ -648,8 +743,15 @@ class LineClient {
       if (next === "connected") {
         window.clearTimeout(slot.dropTimer);
         this.emit("state", "connected");
+        this.emit("weak", false);
         void this.route().then((route) => this.emit("route", route));
+        if (!slot.watching) {
+          slot.watching = true;
+          this.watchQuality(pc, slot);
+        }
       } else if (next === "disconnected") {
+        // Not frozen: say the connection is weak while it tries to recover.
+        this.emit("weak", true);
         this.emit("state", "reconnecting");
         slot.dropTimer = window.setTimeout(() => this.end("connection-lost", true), 15000);
       } else if (next === "failed") this.end("connection-failed", true);
@@ -711,6 +813,9 @@ let view: LineView = {
   me: "",
   people: [],
   direct: client.allowP2P,
+  dialing: null,
+  ended: null,
+  blocked: null,
   call: null,
 };
 let retryTimer = 0;
@@ -759,9 +864,20 @@ client.on("replaced", () => {
   });
 });
 client.on("incoming", (data) => {
-  const incoming = data as { name?: string; video?: boolean };
+  const incoming = data as { name?: string; video?: boolean; peerId?: string };
+  const startedAt = Date.now();
+  wasIncomingCall.add(startedAt);
   publish({
+    ended: null,
+    blocked: null,
     call: {
+      peerId: incoming.peerId ?? "",
+      startedAt,
+      connectedAt: 0,
+      ringing: true,
+      weak: false,
+      canFlip: false,
+      facing: "user",
       name: incoming.name || "Someone",
       video: Boolean(incoming.video),
       incoming: true,
@@ -776,7 +892,28 @@ client.on("incoming", (data) => {
     },
   });
 });
-client.on("state", (status) => patchCall({ status: STATUS[String(status)] ?? String(status), incoming: false }));
+client.on("state", (status) => {
+  const state = String(status);
+  const next: Partial<NonNullable<LineView["call"]>> = { status: STATUS[state] ?? state, incoming: false };
+  if (state === "ringing") next.ringing = true;
+  if (state === "connected" && view.call && !view.call.connectedAt) {
+    next.connectedAt = Date.now();
+    void checkFlip();
+  }
+  patchCall(next);
+});
+client.on("weak", (weak) => patchCall({ weak: Boolean(weak) }));
+client.on("blocked", (what) => publish({ blocked: what === "camera" ? "camera" : "mic" }));
+/** Phones with a front and a back camera get a Flip button in video calls. */
+async function checkFlip() {
+  try {
+    const touch = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
+    const cameras = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "videoinput").length;
+    patchCall({ canFlip: touch && cameras > 1 });
+  } catch {
+    /* no Flip button */
+  }
+}
 client.on("local", (stream) => patchCall({ local: stream as MediaStream }));
 // Call sound plays from one app-wide element, so it keeps going when the
 // member leaves the Calls screen (e.g. taps Tour) during a call.
@@ -817,9 +954,28 @@ client.on("route", (route) => patchCall({ route: String(route ?? "") }));
 client.on("ended", (reason) => {
   playCallSound(null);
   soundBack();
-  publish({ call: null, note: ENDED[String(reason)] ?? "Call ended" });
+  const was = view.call;
+  const why = String(reason);
+  // You hung up before they answered, or you declined: just close. Otherwise say how it ended.
+  const silent = !was || (why === "hangup" && !was.connectedAt) || why === "declined" && was.incoming;
+  publish({
+    call: null,
+    note: ENDED[why] ?? "Call ended",
+    ended: silent
+      ? null
+      : {
+          reason: why === "declined" && was.incoming ? "hangup" : why,
+          peerId: was.peerId,
+          name: was.name,
+          video: was.video,
+          seconds: was.connectedAt ? Math.round((Date.now() - was.connectedAt) / 1000) : 0,
+          outgoing: !wasIncomingCall.has(was.startedAt),
+        },
+  });
   goQuiet();
 });
+/** Calls that came in (to tell "Missed call" from "Call ended"). */
+const wasIncomingCall = new Set<number>();
 
 function placeWanted() {
   if (!wanted || view.phase !== "online" || view.call) return;
@@ -900,6 +1056,8 @@ export function claimLine(userId: string, displayName = "") {
 
 /** Join the line now (to make or answer a call). */
 export function openLine(who = "") {
+  // Asked for on purpose (a call to make or answer): even a screen that stepped aside may join again.
+  yielded = false;
   if (who && !view.name) {
     writeStore("name", who);
     writeStore("auto", true);
@@ -1013,25 +1171,47 @@ export function askLine(key: string, video: boolean, label = "") {
     publish({ note: "Open the person's page to call them." });
     return;
   }
+  if (view.call) return; // already in a call
   wanted = { key, label, video };
   if (view.phase !== "online") {
+    // The call screen shows "Calling…" straight away while the line opens.
+    publish({ dialing: { peerId: key, name: label, video }, ended: null, blocked: null, note: "" });
+    window.clearTimeout(dialTimer);
+    dialTimer = window.setTimeout(() => {
+      if (!view.dialing || view.dialing.peerId !== key) return;
+      wanted = null;
+      publish({ dialing: null, ended: { reason: "unavailable", peerId: key, name: label, video, seconds: 0, outgoing: true } });
+    }, 30000);
     openLine();
     return;
   }
   placeWanted();
 }
+let dialTimer = 0;
 
 export function cancelRinging() {
   wanted = null;
   window.clearTimeout(ringTimer);
+  window.clearTimeout(dialTimer);
   window.clearInterval(declineWatch);
-  publish({ note: "" });
+  publish({ note: "", dialing: null });
 }
 
 async function startCall(id: string, name: string, video: boolean) {
+  window.clearTimeout(dialTimer);
   publish({
     note: "",
+    dialing: null,
+    ended: null,
+    blocked: null,
     call: {
+      peerId: id,
+      startedAt: Date.now(),
+      connectedAt: 0,
+      ringing: false,
+      weak: false,
+      canFlip: false,
+      facing: "user",
       name,
       video,
       incoming: false,
@@ -1048,8 +1228,26 @@ async function startCall(id: string, name: string, video: boolean) {
   try {
     await client.call(id, name, video);
   } catch {
-    publish({ call: null, note: "The call could not start." });
+    // (A blocked microphone or camera already ended the call with "no-permission".)
+    if (view.call) publish({ call: null, note: "The call could not start.", ended: { reason: "error", peerId: id, name, video, seconds: 0, outgoing: true } });
   }
+}
+
+/** Close "Call ended" / "isn't available" (or it closes by itself). */
+export function clearEnded() {
+  publish({ ended: null, note: "" });
+}
+export function dismissBlocked() {
+  publish({ blocked: null });
+}
+export async function flipCamera() {
+  const facing = await client.flipCamera();
+  if (facing) patchCall({ facing });
+}
+
+// For the call pictures on the test copy only: show "Connection is weak" without a bad network.
+if (typeof window !== "undefined" && import.meta.env.DEV) {
+  (window as unknown as { __pbCallTest?: unknown }).__pbCallTest = { weak: (on: boolean) => patchCall({ weak: on }) };
 }
 
 export function callPerson(id: string, name: string, video: boolean) {
@@ -1125,7 +1323,7 @@ export function cameraCall(off: boolean) {
   patchCall({ cameraOff: off });
 }
 
-const serverView: LineView = { phase: "idle", note: "", name: "", me: "", people: [], direct: true, call: null };
+const serverView: LineView = { phase: "idle", note: "", name: "", me: "", people: [], direct: true, dialing: null, ended: null, blocked: null, call: null };
 
 export function useLine() {
   return useSyncExternalStore(subscribe, () => view, () => serverView);

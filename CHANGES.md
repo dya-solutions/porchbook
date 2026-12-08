@@ -1192,6 +1192,36 @@ JT approved Cloudflare Realtime TURN as the call relay (STAGE8-CALLS-PLAN.md, ne
   - each person's call history shows only their own calls;
   - **a real call between two test people, made from the Calls page with a pretend microphone, connects**.
 
+### 29. The call experience redesigned (8 Dec 2026)
+JT: calls work on his phones; now make them look like Porchbook (BRAND.md, design-reference/Call.dc.html), calm and familiar, like WhatsApp calls but in our brand. Light and Dark.
+
+**Calls page:** titled "Calls". "Do not disturb" is one switch at the top, then a search to find someone in your church (voice and video buttons on each), then **Recent calls**: photo, full name, an incoming / outgoing / missed arrow (missed in a soft red), the time, and a call-back button. The old lobby words ("You're on the line", "Direct", "Go offline", Refresh, "No one else is online") are gone: Porchbook is simply ready for calls whenever you're signed in. The Calls page now has the normal top and bottom bars.
+
+**Call buttons** on People, profiles, posts, comments and "On the porch now": round voice and video buttons in the church accent, drawn like our other icons. They start the call right where you are.
+
+**The call screens** (full screen, deep olive in Light, night with an olive glow in Dark):
+- **Calling:** their photo large in the middle, their name, "Calling…", then "Ringing…" once their phone actually has the call, and a round red End button.
+- **Incoming:** photo, name, "Porchbook voice call" or "video call", round red Decline and green Answer. If you're busy elsewhere in the app it first shows as a **banner at the top** with the same two buttons (tap the banner for the full screen).
+- **Voice call:** photo, name, a running timer, and Mute, Speaker (in the Porchbook app, where the phone lets us choose), Video on, End.
+- **Video call:** the other person full screen, you in a small rounded box you can drag to any corner, the same buttons over a soft dark strip that fades after four seconds and comes back on a tap, and a **Flip** button on phones with two cameras. If their camera is off, their photo shows instead. The screen stays awake during video calls.
+- **Call ended:** "Call ended · 4:32" for two seconds, then back to where you were. An unanswered call you got says "Missed call".
+- **Didn't go through:** one gentle line ("Ben isn't available right now", "Ben didn't answer", "Ben has Do not disturb on", "Ben can't take your call right now", "Ben is on another call", "The call dropped"), with **Try again** (church accent) and **Send a message**.
+- **Microphone or camera blocked:** a friendly card explaining how to allow it on Android and on iPhone (and in the Porchbook app), with Try again.
+- **Poor connection:** a small "Connection is weak" pill instead of freezing.
+- **Shrink a call** (the arrow at the top left) to keep using Porchbook: a slim green bar at the top shows the timer, Mute and End, and moves the app down so it covers nothing. (Before, a shrunk call disappeared from view, because its bar lived in the radio strip, which is on hold.)
+
+**Locking the phone or switching apps:** the call keeps going where the phone allows it (sound keeps playing in the background on Android; iPhone may pause a web page in the background). The phone's own lock-screen controls show the call (with hang up where offered). Coming back to Porchbook takes you straight back into the full call screen.
+
+**Smaller changes:**
+- The founder-only "old call look" switch and call previews are gone (one look now).
+- The security emoji row is no longer shown on the call screen (the calls are still encrypted end to end; the "Porchbook voice call" line has a small lock).
+- The call line passes on a new "ringing" message (the other phone has the call), so "Ringing…" is true.
+
+**Checked:**
+- the type check and the build pass;
+- **two-church test: 368 passed, 0 failed** (the real-call check now reads the new call screen's "connected" state);
+- pictures of every call screen before and after, in Light and Dark: `before-calls-redesign/` and `after-calls-redesign/`, side by side in `compare-before-calls-redesign-vs-after-calls-redesign.html` (next to this folder).
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

@@ -26,7 +26,7 @@ import { CircleHelp, House, Landmark, Mail, Megaphone, MessageCircle, Share2, Us
 import { HomeTourSwitch, ThemePlate, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { ButtonSoundSetter, useButtonSound } from "@/components/porch/button-sound";
 import { MessageSoundSetter } from "@/components/porch/message-sound";
-import { CallLookSetter, HeaderPhotoSetter, useHeaderPhoto } from "@/components/porch/header-photo";
+import { HeaderPhotoSetter, useHeaderPhoto } from "@/components/porch/header-photo";
 import { LegacyImportSetter } from "@/components/porch/legacy-import";
 import { PcSide } from "@/components/porch/pc-side";
 import { useMyFace } from "@/components/porch/face-picker";
@@ -741,7 +741,7 @@ function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
           {featureShown("oldLooks") ? (
             <div className="pb-card pb-desk">
               <HeaderPhotoSetter />
-              <CallLookSetter />
+              {/* 8 Dec 2026: one call look only (the old-look switch and previews are gone) */}
               <GroundSetter />
               <ShelfSetter />
               <HideSetter />
@@ -1113,12 +1113,12 @@ export function AppFrame({
 
   // My porch and Who is on the porch have the new design; the other screens get theirs in Stages 4b and 4c.
   const newScreen = pathname === "/" || pathname === "/presence";
-  const showBars = !guy && pathname !== "/calls" && pathname !== "/call";
+  const showBars = !guy && pathname !== "/call";
   const owner = look?.name ?? "Phaneroo Ministries Mbarara";
 
   return (
     <div
-      className={`porch-shell flex h-dvh flex-col overflow-hidden${pathname === "/calls" ? " call-pass" : ""}`}
+      className={`porch-shell flex h-dvh flex-col overflow-hidden`}
       style={{ ["--book-dock" as string]: showBars ? "calc(4.25rem + env(safe-area-inset-bottom))" : "0px" }}
     >
       {featureShown("radio") ? <OnAirBar /> : null}

@@ -225,7 +225,7 @@ export async function leave(userId: string, session: string) {
   return { messages: [] };
 }
 
-const PASS_ON = new Set(["ring", "accept", "decline", "busy", "offer", "answer", "ice", "camera", "hangup"]);
+const PASS_ON = new Set(["ring", "ringing", "accept", "decline", "busy", "offer", "answer", "ice", "camera", "hangup"]);
 
 /** Is this call between these two, still going? */
 async function callBetween(sql: Sql, callId: string, a: string, b: string) {
