@@ -1177,6 +1177,7 @@ JT approved Cloudflare Realtime TURN as the call relay (STAGE8-CALLS-PLAN.md, ne
 - With Porchbook open in two tabs, a call rings in the tab that's already on the line (usually the Calls page), instead of a second tab taking the line from it.
 
 **Online, calls stay switched off** until JT adds the Cloudflare key and `VITE_CALLS_ON=1` in Vercel (steps in STAGE8-CALLS-PLAN.md). The test copy runs with calls on.
+- 8 Dec 2026: JT added the three settings in Vercel. This small change was pushed so Vercel builds again with calls switched on.
 
 **Checked:**
 - the type check and the build pass;
