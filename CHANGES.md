@@ -1404,6 +1404,27 @@ JT approved entry 34 and asked for two follow-ups.
   - New checks: O'Neil and Mary-Jane, "St. John's" kept, the country step showing even after Hide, only the Lead admin setting it, old numbers fixed with the right code and counted, other churches untouched, and the step ticking itself.
   - The earlier checklist test church now has a country, as every church started through Start a porch does.
 
+### 36. Backup made; privacy page finished (9 Dec 2026)
+
+- **Backup:** JT made the Neon backup branch `before-real-members` on 9 Dec 2026. It's in DEPLOY.md's backups table, and step 1 of "Before inviting real members" is ticked.
+- **The privacy page (/privacy) is finished with JT's answers.** All the yellow "[JT, please check: …]" marks are gone.
+  - **Date:** 9 December 2026.
+  - **Who runs Porchbook:** "JT (John Traver Ssali), who runs Porchbook". Only he can reach the database, and only to keep it working and safe.
+  - **Contact:** privacy@porchbook.app, shown where the page says who runs Porchbook and under "How to delete it".
+  - **The four companies are named:** Vercel (hosting and file storage), Neon (database), Brevo (email codes) and Cloudflare (call relay).
+  - **Neon's region:** Frankfurt, Germany (AWS eu-central-1). Only the host name was read from the connection details; nothing secret was printed.
+  - **History:** the database keeps 6 hours of its own history (the free plan's default and maximum), and named backups are made before big changes and deleted once a change has settled.
+  - **Minimum age:** 13 and over; younger children take part through a parent's account.
+- **Brought up to date with how Porchbook works now:**
+  - No comments: "comment" is gone from what we collect and from account deletion.
+  - Calls are on, only within one church, and never recorded. Cloudflare's relay passes them on encrypted, without hearing or seeing them.
+  - Each person's call history (who, when, answered or not, how long) is kept, and each person sees only their own last calls.
+  - Churches and ministries can add a public photo to their public page.
+  - Phone numbers are saved with their country code.
+  - The PorchGuy artwork credits are removed while he's on hold.
+- **Files changed:** `routes/privacy.tsx`, `DEPLOY.md`.
+- **Two-church test:** 417 passed, 0 failed.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

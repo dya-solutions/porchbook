@@ -7,16 +7,9 @@ export const Route = createFileRoute("/privacy")({
 
 /**
  * "Ready for real members" (item 6): the privacy page in plain English, matching how Porchbook works
- * now. Anything marked with <Check> is something JT should confirm before launch (the "Before inviting
- * real members" checklist in DEPLOY.md says to remove the marks once checked).
+ * now. JT confirmed every answer on 9 December 2026 (DEPLOY.md checklist, step 3).
  */
-function Check({ children }: { children: ReactNode }) {
-  return (
-    <span style={{ background: "#fff3b0", color: "#3d3200", borderRadius: 4, padding: "0 4px", fontSize: "0.9em" }}>
-      [JT, please check: {children}]
-    </span>
-  );
-}
+const PRIVACY_EMAIL = "privacy@porchbook.app";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -35,7 +28,7 @@ function PrivacyPage() {
       </Link>
       <h1 className="mt-8 font-display text-4xl text-ink">Privacy</h1>
       <p className="mt-2 text-sm text-muted">
-        Last changed: 2 December 2026. <Check>the date, once you've read this page</Check>
+        Last changed: 9 December 2026.
       </p>
       <div className="mt-6 space-y-8 text-ink">
         <p>
@@ -50,11 +43,14 @@ function PrivacyPage() {
             <li><strong>Your username</strong>, the name shown on the public porch.</li>
             <li><strong>Your password</strong>, kept only in a scrambled form (a "hash") that can't be turned back into the password.</li>
             <li>A <strong>profile picture</strong>, if you add one.</li>
-            <li>What you <strong>post, comment, react to, follow and send</strong> in Porchbook, and photos or files you upload.</li>
+            <li>What you <strong>post, react to, follow and send</strong> in Porchbook, and photos or files you upload.</li>
           </ul>
           <p>From church members, as well:</p>
           <ul className="list-disc space-y-2 pl-5">
-            <li>Your <strong>full name, phone number and city</strong>, which your church asks for when you join.</li>
+            <li>
+              Your <strong>full name, phone number and city</strong>, which your church asks for when you join. Phone numbers are saved
+              with their country code (for example +256 700 000 103), so your church can call or WhatsApp you.
+            </li>
             <li>A <strong>Serve form</strong>, if you fill one in to serve in a department.</li>
           </ul>
           <p>And while you use Porchbook:</p>
@@ -66,11 +62,22 @@ function PrivacyPage() {
             </li>
             <li>If you turn on <strong>alerts</strong>, an address your phone gives us so we can send them. Alerts say that something arrived, not what it says.</li>
             <li>
-              On a <strong>call</strong> (only with people in your own church), the phones on the call connect to each other. Porchbook
-              only passes on the messages that set the call up, and keeps a short call history: who called whom, when, and for how long.
-              It never records voices or video. When a phone's network blocks a direct connection, the call passes through Cloudflare's
-              relay (Cloudflare Realtime TURN). The call stays encrypted, so Cloudflare can't hear or see it; it only handles the
-              phones' internet addresses and the call times needed to pass it on.
+              <strong>Calls</strong> (voice or video) are only between people in the same church. The phones on the call connect to each
+              other; Porchbook only passes on the messages that set the call up. Calls are <strong>never recorded</strong>, and nobody at
+              Porchbook can hear or see them. When a phone's network blocks a direct connection, the call is relayed through Cloudflare.
+              The call stays encrypted, so Cloudflare can't hear or see it either; it only handles the phones' internet addresses and the
+              times needed to pass it on.
+            </li>
+            <li>
+              Your <strong>call history</strong>: who you called or who called you, when, whether it was answered, and for how long. Each
+              person sees only their own last calls, on the Calls page.
+            </li>
+          </ul>
+          <p>From churches and ministries:</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              The church's or ministry's <strong>public page</strong>: its name, country, description and a <strong>photo</strong>, if its
+              admins add one. These are public, so anyone can see them in Find porches.
             </li>
           </ul>
         </Section>
@@ -85,10 +92,11 @@ function PrivacyPage() {
             </li>
             <li><strong>Inside your church's porch:</strong> the other members of your church see your full name and what you post there. Other churches can't see your church's porch at all.</li>
             <li><strong>Private messages:</strong> only the people in that conversation.</li>
-            <li><strong>Public porch posts:</strong> anyone, including people without an account.</li>
+            <li><strong>Public porch posts</strong> and a church's or ministry's public page and photo: anyone, including people without an account.</li>
+            <li><strong>Your call history:</strong> only you (the person you called sees the same call in their own history).</li>
             <li>
-              <strong>The people who run Porchbook</strong> can reach the database to keep it working and safe, and only look at it for that.
-              <Check>who that is (you only?), and say how members can contact you</Check>
+              <strong>Who runs Porchbook:</strong> JT (John Traver Ssali), who runs Porchbook. Only he can reach the database, and only to
+              keep it working and safe. You can write to him at <a href={`mailto:${PRIVACY_EMAIL}`} className="underline">{PRIVACY_EMAIL}</a>.
             </li>
           </ul>
           <p>
@@ -107,11 +115,13 @@ function PrivacyPage() {
         </Section>
 
         <Section title="Where it's kept">
-          <p>
-            Porchbook runs on Vercel, in Frankfurt, Germany. The database is at Neon, and photos and uploads are in Vercel's private file
-            storage in Frankfurt. Email codes are sent through Brevo. Calls that need a relay pass through Cloudflare. These companies keep the information for us and may not use it for
-            anything else. <Check>Neon's region (shown in the Neon console), and whether you want to name these companies</Check>
-          </p>
+          <p>Porchbook uses four companies to run. They keep or pass on the information for us and may not use it for anything else:</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li><strong>Vercel</strong>: runs the site and keeps photos and uploads in its private file storage, in Frankfurt, Germany.</li>
+            <li><strong>Neon</strong>: the database, in Frankfurt, Germany (Amazon Web Services, eu-central-1).</li>
+            <li><strong>Brevo</strong>: sends the email codes.</li>
+            <li><strong>Cloudflare</strong>: relays calls when a direct connection isn't possible, without recording or hearing them.</li>
+          </ul>
         </Section>
 
         <Section title="How long we keep it">
@@ -119,9 +129,11 @@ function PrivacyPage() {
             <li>Your account and details: until you delete your account, or your church removes you.</li>
             <li>When you leave a church, the details you gave it (full name, phone, city) and your Serve form are deleted straight away.</li>
             <li>Email codes stop working after 15 minutes. Device notes for the email limits are deleted after a day.</li>
+            <li>Your call history: while your account exists. After you delete it, the other person's history shows "A former member".</li>
             <li>
-              Backups of the database are kept for a short time so we can recover from a mistake, then replaced.
-              <Check>how long Neon keeps history on your plan (the free plan keeps a few hours to a day), and any named backups you keep</Check>
+              The database keeps its own history for <strong>6 hours</strong>, so a mistake can be undone; older history is replaced. Before
+              a big change to Porchbook we also make a <strong>named backup</strong> (a full copy of the database at that moment). These are
+              kept only until the change has settled, then deleted.
             </li>
           </ul>
         </Section>
@@ -130,30 +142,24 @@ function PrivacyPage() {
           <p>
             Go to <strong>Your account → My details → Delete my account</strong>. That deletes your email, username, profile picture, the
             details you gave your church, your Serve form, your follows and reactions, and any admin role, and signs you out everywhere.
-            What you posted, commented or sent in your church's porch stays there, shown as "A former member", so conversations still make
+            What you posted or sent in your church's porch stays there, shown as "A former member", so conversations still make
             sense to others. If you want something you wrote removed too, delete it first (or ask your church's admins).
           </p>
           <p>
             You can also leave your church at any time (<strong>My details → Leave this church</strong>), which deletes the details you gave it.
           </p>
           <p>
-            Questions about your information: <Check>add a contact email for privacy questions</Check>
+            Questions about your information, or want something removed: write to{" "}
+            <a href={`mailto:${PRIVACY_EMAIL}`} className="underline">{PRIVACY_EMAIL}</a>.
           </p>
         </Section>
 
         <Section title="Children">
           <p>
-            Porchbook is meant for people aged 13 and over. <Check>the minimum age you want, and what your churches do for younger members</Check>
+            Porchbook is for people aged 13 and over. Younger children take part through a parent's account.
           </p>
         </Section>
 
-        <p className="text-sm text-muted">
-          Credits: the plant in the porch guy's room is by Darmstadt Graphics Group, from the Khronos glTF sample models, used under{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/" className="underline">
-            CC BY 4.0
-          </a>
-          . The flower vase is public domain (CC0).
-        </p>
       </div>
     </main>
   );

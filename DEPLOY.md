@@ -57,7 +57,7 @@ The script needs the address of the database **the live site uses** (its Product
 
 Do these in order. Tick each one off here when done.
 
-1. [ ] **Make a named backup** in Neon called `before-real-members` (see "Backups of the database" below). Do this first, before anything else on this list.
+1. [x] **Make a named backup** in Neon called `before-real-members` (made by JT on 9 Dec 2026) (see "Backups of the database" below). Do this first, before anything else on this list.
 2. [ ] **Move older files to Blob:** sign in as the platform owner → Your account → **Porches waiting for approval** → **Photos and uploads** → press **Move … to Blob storage**. It moves a few at a time and keeps going until it says "Done". (Only the test data's files are there today.)
 3. [ ] **Read the privacy page** (https://porchbook.app/privacy). Every yellow "[JT, please check: …]" mark is something to confirm. Tell Claude the answers; Claude updates the page and removes the marks.
 4. [ ] **Check Brevo:** log in to Brevo, check the sender `no-reply@porchbook.app` is still verified, and send yourself a "Forgot password?" code on porchbook.app to see one arrive.
@@ -116,7 +116,7 @@ A Neon "branch" is a full, free copy of the database at one moment. It's how we 
 | Branch | Made | Before |
 | --- | --- | --- |
 | `before-m1-m2` | 25 Nov 2026 | Many porches, steps M1 and M2 (Psalmist; the membership list `porch_members`) |
-| `before-real-members` | **Not made yet: JT, please make it** | Inviting the first real members (step 1 of the checklist above) |
+| `before-real-members` | 9 Dec 2026 | Inviting the first real members (step 1 of the checklist above) |
 
 **How to go back to `before-m1-m2` if ever needed** (do both, in this order):
 1. **The code:** in Vercel, open **Deployments**, choose the last deployment *before* "M1 + M2" (commit `4094673`, "Decisions 24-34…"), and press **Promote** (or **Instant Rollback**). The site goes back to the old code straight away.
