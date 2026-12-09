@@ -143,14 +143,14 @@ export function ManageDashboard() {
           {who ? <span className="mg-level">{who}</span> : null}
         </p>
       </div>
-      <nav className="mg-tabs" aria-label="Manage sections">
+      <TabRow>
         {access.sections.map((item) => (
           <SectionLink key={item} section={item} className={`mg-tab${item === section ? " is-on" : ""}`}>
             <PbIcon name={SECTION_ICONS[item]} size={18} />
             {sectionName(item, ministry)}
           </SectionLink>
         ))}
-      </nav>
+      </TabRow>
       <div className="mg-body">
         {section === "overview" ? <Overview access={access} /> : null}
         {section === "members" ? (ministry ? <Followers /> : <Members access={access} filter={filter} />) : null}
@@ -417,9 +417,9 @@ function Members({ access, filter }: { access: ManageAccess; filter: string }) {
                 </span>
               </div>
               <dl className="mg-facts">
-                <div><dt>Phone</dt><dd>{person.phone || "–"}</dd></div>
+                <div><dt>Phone</dt><dd><PhoneLine phone={person.phone} /></dd></div>
                 <div><dt>City</dt><dd>{person.city || "–"}</dd></div>
-                <div><dt>Email</dt><dd>{person.email || "–"}</dd></div>
+                <div><dt>Email</dt><dd className="mg-email"><EmailLine email={person.email} /></dd></div>
               </dl>
               <div className="ofc-admin">
                 <button type="button" className="pb-btn" onClick={() => void decide(person, true)}>Let in</button>
@@ -515,9 +515,9 @@ function MemberRow({ person, open, lead, onToggle, onChanged }: { person: Manage
         <div className="mg-detail">
           <dl className="mg-facts">
             <div><dt>Full name</dt><dd>{person.fullName}</dd></div>
-            <div><dt>Phone</dt><dd>{person.phone ? <a href={`tel:${person.phone}`}>{person.phone}</a> : "–"}</dd></div>
+            <div><dt>Phone</dt><dd><PhoneLine phone={person.phone} /></dd></div>
             <div><dt>City</dt><dd>{person.city || "–"}</dd></div>
-            <div><dt>Email</dt><dd>{person.email || "–"}</dd></div>
+            <div><dt>Email</dt><dd className="mg-email"><EmailLine email={person.email} /></dd></div>
             <div><dt>Joined</dt><dd>{fullDate(person.joinedAt)}</dd></div>
             <div><dt>Admin level</dt><dd>{levelLabel(person.level) || "Member"}</dd></div>
           </dl>
@@ -762,6 +762,71 @@ function PublicPart({ access }: { access: ManageAccess }) {
         }}
         direct
       />
+    </>
+  );
+}
+
+/* ---------------- Small parts (9 Dec 2026 polish) ---------------- */
+/** The section tabs: one row that scrolls sideways, with a fade at the edge while there's more. */
+function TabRow({ children }: { children: ReactNode }) {
+  const [more, setMore] = useState({ left: false, right: false });
+  const look = (el: HTMLElement | null) => {
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setMore((was) => (was.left === left && was.right === right ? was : { left, right }));
+  };
+  return (
+    <div className={`mg-tabs-wrap${more.left ? " more-left" : ""}${more.right ? " more-right" : ""}`}>
+      <nav
+        className="mg-tabs"
+        aria-label="Manage sections"
+        ref={(el) => {
+          if (el) window.requestAnimationFrame(() => look(el));
+        }}
+        onScroll={(event) => look(event.currentTarget)}
+      >
+        {children}
+      </nav>
+    </div>
+  );
+}
+
+/** A member's phone: the number, then Call (the phone's dialler) and WhatsApp. */
+function PhoneLine({ phone }: { phone: string | null | undefined }) {
+  if (!phone) return <>–</>;
+  // Numbers saved without a country code are Ugandan ("700 000000" or "0700 000000").
+  let digits = phone.replace(/D/g, "");
+  if (!phone.trim().startsWith("+")) {
+    if (digits.length === 9) digits = `256${digits}`;
+    else if (digits.length === 10 && digits.startsWith("0")) digits = `256${digits.slice(1)}`;
+  }
+  return (
+    <span className="mg-phone">
+      <a href={`tel:+${digits}`}>{phone}</a>
+      <span className="mg-phone-btns">
+        <a className="mg-mini" href={`tel:+${digits}`}>
+          <PbIcon name="phone" size={15} />
+          Call
+        </a>
+        <a className="mg-mini" href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer">
+          <PbIcon name="chat" size={15} />
+          WhatsApp
+        </a>
+      </span>
+    </span>
+  );
+}
+
+/** An email that breaks after the @ (never in the middle of a word). */
+function EmailLine({ email }: { email: string | null | undefined }) {
+  if (!email) return <>–</>;
+  const at = email.indexOf("@");
+  if (at < 0) return <>{email}</>;
+  return (
+    <>
+      {email.slice(0, at)}
+      <wbr />@{email.slice(at + 1)}
     </>
   );
 }

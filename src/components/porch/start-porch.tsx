@@ -43,6 +43,10 @@ export function StartPorch() {
   const [done, setDone] = useState<{ name: string; kind: PorchKind; code: string | null } | null>(null);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<{ id: number; name: string; place: string }[]>([]);
+  // 9 Dec 2026: the server doesn't know who is signed in, so it drew a different first screen
+  // than the phone (a "hydration" mismatch). Draw nothing until the page is running on the phone.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!draft.branch || query.trim().length < 2) {
@@ -61,7 +65,7 @@ export function StartPorch() {
     };
   }, [query, draft.branch]);
 
-  if (isPending) return null;
+  if (!mounted || isPending) return null;
   if (!user) return <Welcome />;
 
   const set = (change: Partial<Draft>) => setDraft((current) => ({ ...current, ...change }));

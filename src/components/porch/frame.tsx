@@ -1216,7 +1216,7 @@ function screenName(pathname: string, me = "") {
   if (pathname === "/") return "Your porch";
   // 9 Dec 2026 (UX walkthrough): your own page is "You", not "People"; Manage says so.
   if (me && pathname === `/people/${me}`) return "You";
-  if (pathname === "/manage") return "Manage";
+  if (pathname === "/manage") return ""; // the page's own heading says Manage (as on Calls)
   if (pathname === "/porch-admins") return "Admins";
   if (pathname === "/porch-branches") return "Branches";
   if (pathname === "/next") return "Tour";

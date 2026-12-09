@@ -1344,6 +1344,16 @@ JT asked for one clear place to run a porch, and for the app to feel clear and w
 - **Rules changed:** none in porchbook-state.md. BUILD-BRIEF.md now says Fredoka (not Fraunces) for titles, as JT allowed.
 - **Pictures:** before in `../ux-pictures/`, after in `../after-manage-dashboard/`, side by side in `../compare-ux-pictures-vs-after-manage-dashboard.html`. Two-church test: 400 passed, 0 failed (new: each admin level sees only its Manage sections; the checklist ticks itself; church photos).
 
+### 33. Manage polish (9 Dec 2026)
+
+JT approved the Manage dashboard and asked for four fixes.
+
+- **Section tabs on phones:** the tab row still scrolls sideways, and now a soft fade at the edge shows there's more. The church Overview lists every section the admin's level allows under "What you can do here", below the stat cards and the checklist; each opens its section.
+- **"Manage" once:** the top bar shows only the church name; the big heading says Manage (as on Calls).
+- **Member details:** the phone number has two small buttons, **Call** (opens the phone's dialler) and **WhatsApp**. Numbers saved without a country code get +256 (Uganda) for these links. Long emails break after the @, never in the middle of a word.
+- **/start:** fixed the "hydration" error. The server drew a different first screen than the phone (it doesn't know who is signed in), so the page now waits until it's running on the phone.
+- Two-church test: 400 passed, 0 failed.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
