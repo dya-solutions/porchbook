@@ -26,6 +26,7 @@ import { GroupsHome } from "@/components/porch/groups-plain";
 import { OfficesHome } from "@/components/porch/offices-view";
 import { ClinicHome, setClinicStart } from "@/components/porch/clinic";
 import { TourSlot, closeTourMode, getTourMode, restoreTourMode, toggleTourMode, useTourMode, type TourMode } from "@/lib/porch/tour-mode";
+import { showPhone } from "@/lib/porch/phone";
 
 export const Route = createFileRoute("/next")({
   // 9 Dec 2026: Manage → Tour → Edit opens a door straight away (?door=events).
@@ -401,7 +402,7 @@ function TransportButton() {
                 {eventInfo.pickupLabel ? <W k="transport.pickup" vars={{ time: eventInfo.pickupLabel }}>{"Pickup from {time}."}</W> : null}{" "}
                 {eventInfo.gatesLabel ? <W k="transport.gates" vars={{ time: eventInfo.gatesLabel }}>{"Gates open at {time}."}</W> : null}
               </p>
-              {eventInfo.phone ? <p className="mt-1 text-sm text-muted"><W k="transport.call" vars={{ phone: eventInfo.phone }}>{"Call {phone}."}</W></p> : null}
+              {eventInfo.phone ? <p className="mt-1 text-sm text-muted"><W k="transport.call" vars={{ phone: showPhone(eventInfo.phone) }}>{"Call {phone}."}</W></p> : null}
             </>
           ) : null}
           {ride ? (
@@ -414,7 +415,7 @@ function TransportButton() {
               <p className="font-semibold text-[#f6edd4]"><W k="transport.closed" vars={{ event: eventInfo?.name ?? "this event" }}>{"Registration for {event} has closed."}</W></p>
               <p className="text-sm text-muted">
                 {listed && !ride ? <W k="transport.closed-listed" vars={{ place: place.trim() }}>{"You're on the list from {place}."}</W> : null}{" "}
-                {eventInfo?.phone ? <W k="transport.call" vars={{ phone: eventInfo.phone }}>{"Call {phone}."}</W> : null}
+                {eventInfo?.phone ? <W k="transport.call" vars={{ phone: showPhone(eventInfo.phone) }}>{"Call {phone}."}</W> : null}
               </p>
             </div>
           ) : null}

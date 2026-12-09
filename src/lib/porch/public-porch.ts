@@ -463,7 +463,7 @@ export const churchToJoin = createServerFn({ method: "POST" })
     );
     const row = rows[0];
     if (!row) return { ok: false as const, error: "That church isn't on Porchbook." };
-    return { ok: true as const, id: row.id, name: row.name, place: [row.town, row.country].filter(Boolean).join(", ") };
+    return { ok: true as const, id: row.id, name: row.name, country: row.country ?? "", place: [row.town, row.country].filter(Boolean).join(", ") };
   });
 
 /**

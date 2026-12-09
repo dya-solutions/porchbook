@@ -22,6 +22,7 @@ import {
 } from "@/lib/porch/offices";
 import { playOfficeBell } from "@/lib/porch/button-sound-play";
 import { PbIcon } from "@/components/porch/pb-shell";
+import { capitalWords } from "@/lib/porch/capitals";
 
 const STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -310,7 +311,7 @@ function OfficeForm({ office, people, onDone }: { office: OfficeCard | null; peo
       <p className="ofc-name">{office ? "Change this office" : "New office"}</p>
       <label className="ofc-lbl">
         Name
-        <input className="ofc-input" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Office of the Pastor" />
+        <input className="ofc-input" value={name} maxLength={60} autoCapitalize="words" onChange={(event) => setName(event.target.value)} onBlur={(event) => setName(capitalWords(event.target.value.trim()))} placeholder="Office of the Pastor" />
       </label>
       <label className="ofc-lbl">
         Short description

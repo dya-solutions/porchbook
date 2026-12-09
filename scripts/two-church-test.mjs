@@ -316,7 +316,7 @@ try {
   const annBellNow = await ann.call("lib/porch/notes.ts", "bellCount");
   record("sanity", "joining", "Ann (A's admin) sees how many are waiting to join, on My porch and on the bell", annCount?.count === (annWaiting?.people ?? []).length && annCount?.count >= 1 && annBellNow?.waiting === annCount?.count);
   record("isolation", "joining", "The waiting count is only for that church's admins (B's admin and a plain member see none of A's)", benCount?.count === 0 && abeCount?.count === 0);
-  record("sanity", "joining", "Ann (A's admin) sees Faye's request with her phone and city", Boolean(fayeRequest) && fayeRequest?.phone === "+254711000001" && fayeRequest?.city === "Kisumu");
+  record("sanity", "joining", "Ann (A's admin) sees Faye's request with her phone and city", Boolean(fayeRequest) && fayeRequest?.phone === "+254 711 000 001" && fayeRequest?.city === "Kisumu");
   record("sanity", "joining", "Nation and address are never kept, even when a phone still sends them", !has(annWaiting, "Kenya") && !has(annWaiting, "Secret Lane"));
   record("isolation", "joining", "A request to Porch A never shows in Porch B's waiting list", benWaiting2?.ok === true && !has(benWaiting2, "Faye Joiner") && !has(benWaiting2, "Kisumu"));
   record("isolation", "joining", "A member who isn't an admin (Abe) can't see the waiting list", abeWaiting?.ok === false && !has(abeWaiting, "Faye Joiner"));
@@ -329,13 +329,13 @@ try {
   const annSeesFaye = await ann.call("lib/porch/membership.ts", "memberDetailsOf", { userId: faye.userId });
   record("sanity", "details", "Ann (A's admin) can see Faye's member details (full name, phone, city)", annSeesFaye?.ok === true && annSeesFaye?.details?.fullName === "Faye Joiner" && annSeesFaye?.details?.city === "Kisumu" && !has(annSeesFaye, "Secret Lane"));
   const benSeesFaye = await ben.call("lib/porch/membership.ts", "memberDetailsOf", { userId: faye.userId });
-  record("isolation", "details", "Porch B's admins can never see Porch A's member details", benSeesFaye?.ok === false && !has(benSeesFaye, "Kisumu") && !has(benSeesFaye, "+254711000001"));
+  record("isolation", "details", "Porch B's admins can never see Porch A's member details", benSeesFaye?.ok === false && !has(benSeesFaye, "Kisumu") && !has(benSeesFaye, "+254 711 000 001"));
   const abeSeesFaye = await abe.call("lib/porch/membership.ts", "memberDetailsOf", { userId: faye.userId });
   record("isolation", "details", "A member who isn't an admin (Abe) can't see other members' details", abeSeesFaye?.ok === false && !has(abeSeesFaye, "Kisumu"));
   const fayeOwn = await faye.call("lib/porch/membership.ts", "myDetails");
   const fayeFix = await faye.call("lib/porch/membership.ts", "saveMyDetails", { fullName: "Faye Joiner", phone: "+254711000002", city: "Eldoret" });
   const fayeOwnAfter = await faye.call("lib/porch/membership.ts", "myDetails");
-  record("sanity", "details", "Faye sees and corrects her own details", fayeOwn?.details?.phone === "+254711000001" && fayeFix?.ok === true && fayeOwnAfter?.details?.city === "Eldoret");
+  record("sanity", "details", "Faye sees and corrects her own details", fayeOwn?.details?.phone === "+254 711 000 001" && fayeFix?.ok === true && fayeOwnAfter?.details?.city === "Eldoret");
   const gus = await person("Gus Declined", "gus@two-church.test");
   await verify(gus);
   await gus.call("lib/porch/membership.ts", "requestToJoin", { code: benReset?.code, fullName: "Gus Declined", phone: "+256700000020", city: "Kampala" });
@@ -844,7 +844,7 @@ try {
   const abeAfter = await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" });
   record("isolation", "feed", "What Cara posts stays in B", caraPostsB?.ok === true && !has(abeAfter, "Cara's post in B"));
   const annSeesCara = await ann.call("lib/porch/membership.ts", "memberDetailsOf", { userId: cara.userId });
-  record("isolation", "details", "A's admin can't see the details Cara gave Porch B", annSeesCara?.ok === false && !has(annSeesCara, "+256700000010") && !has(annSeesCara, "Gulu"));
+  record("isolation", "details", "A's admin can't see the details Cara gave Porch B", annSeesCara?.ok === false && !has(annSeesCara, "+256 700 000 010") && !has(annSeesCara, "Gulu"));
 
   // ---------------- N3: "Continue as [ministry]" ----------------
   console.log("\nActing as a ministry (N3)");
@@ -996,7 +996,7 @@ try {
   const miaDetails = await mia.call(MB, "memberDetailsOf", { userId: abe.userId });
   const miaWaiting = await mia.call(MB, "waitingToJoin");
   const miaCount = await mia.call(MB, "waitingJoinCount");
-  record("isolation", "details", "A Moderator can't see member details (no phone numbers)", miaDetails?.ok === false && !has(miaDetails, "+256700000030"));
+  record("isolation", "details", "A Moderator can't see member details (no phone numbers)", miaDetails?.ok === false && !has(miaDetails, "+256 700 000 030"));
   record("isolation", "joining", "A Moderator can't see or decide join requests", miaWaiting?.ok === false && miaCount?.count === 0);
   const miaComplaints = await mia.call("lib/porch/trouble.ts", "loadTrouble", { reports: true });
   record("sanity", "feedback", "A Moderator handles complaints", miaComplaints?.founder === true);
@@ -1010,7 +1010,7 @@ try {
   // Membership admin: join requests and member details; no moderating, no public posting.
   const moDetails = await mo.call(MB, "memberDetailsOf", { userId: abe.userId });
   const moWaiting = await mo.call(MB, "waitingToJoin");
-  record("sanity", "details", "A Membership admin sees member details and the join requests", moDetails?.ok === true && moDetails?.details?.phone === "+256700000030" && moWaiting?.ok === true && has(moWaiting, "Faye Joiner"));
+  record("sanity", "details", "A Membership admin sees member details and the join requests", moDetails?.ok === true && moDetails?.details?.phone === "+256 700 000 030" && moWaiting?.ok === true && has(moWaiting, "Faye Joiner"));
   const abePost2 = await abe.call("lib/porch/api.ts", "createPost", { room: "proclaim", body: "Abe's second post" });
   const abePost2Id = ((await ann.call("lib/porch/api.ts", "getFeed", { filter: "all" }))?.posts ?? []).find((p) => p.body === "Abe's second post")?.id;
   const moRemoves = await mo.call("lib/porch/api.ts", "deletePost", { id: abePost2Id });
@@ -1078,8 +1078,8 @@ try {
   record("isolation", "offices", "Manage: an office head also gets Offices (their own office only)", patHeadS === "overview,public,offices" && (patHead?.offices ?? []).length === 1, patHeadS);
   // Members: details only for Lead and Membership admins, and only their own church's members.
   const [annM, moM, miaM, patM, abeM] = await Promise.all([ann, mo, mia, pat, abe].map((p) => p.call(MG, "manageMembers")));
-  record("sanity", "details", "Manage → Members: Lead and Membership admins see members with phone and joined date", annM?.ok === true && moM?.ok === true && has(moM, "+256700000030") && (moM?.members ?? []).every((m) => m.joinedAt));
-  record("isolation", "details", "Manage → Members: Moderators, Public page editors and members get nothing (no phone numbers)", miaM?.ok === false && patM?.ok === false && abeM?.ok === false && !has([miaM, patM, abeM], "+256700000030"));
+  record("sanity", "details", "Manage → Members: Lead and Membership admins see members with phone and joined date", annM?.ok === true && moM?.ok === true && has(moM, "+256 700 000 030") && (moM?.members ?? []).every((m) => m.joinedAt));
+  record("isolation", "details", "Manage → Members: Moderators, Public page editors and members get nothing (no phone numbers)", miaM?.ok === false && patM?.ok === false && abeM?.ok === false && !has([miaM, patM, abeM], "+256 700 000 030"));
   record("isolation", "details", "Manage → Members lists only A's own members (none of Porch B)", !(annM?.members ?? []).some((m) => m.userId === ben.userId) && !has(annM, "A private post in Porch B"));
   // Overview numbers follow the level too.
   const [annO, moO, miaO] = await Promise.all([ann, mo, mia].map((p) => p.call(MG, "manageOverview")));
@@ -1169,7 +1169,7 @@ try {
   // ---------------- Ready for real members ----------------
   console.log("\nReady for real members: the database lock");
   // Queries that "forget" the church check, asked as each person: the database itself must hide other churches' rows.
-  const A_ONLY = ["A private post in Porch A", "+256700000030", "Office note in Porch A", "Private chat inside Porch A", "+256700000002", "Faye Joiner"];
+  const A_ONLY = ["A private post in Porch A", "+256 700 000 030", "Office note in Porch A", "Private chat inside Porch A", "+256700000002", "Faye Joiner"];
   const B_ONLY = ["A private post in Porch B"];
   const forgetBen = await helper("forgetful", { email: ben.email });
   const forgetAnn = await helper("forgetful", { email: ann.email });
@@ -1177,7 +1177,7 @@ try {
   record("isolation", "accounts", "A query that forgets the church check, asked as Ben (B), returns none of A's posts, phones, messages, office notes, serve forms or join requests", forgetBen?.ok === true && benLeaks.length === 0, benLeaks.join(", "));
   record("sanity", "accounts", "…while the same query still shows Ben his own church's posts", B_ONLY.every((t) => has(forgetBen?.rows, t)));
   const annLeaks = B_ONLY.filter((t) => has(forgetAnn?.rows, t));
-  record("isolation", "accounts", "The same forgetful query asked as Ann (A) shows A's rows but none of B's", forgetAnn?.ok === true && annLeaks.length === 0 && has(forgetAnn?.rows, "A private post in Porch A") && has(forgetAnn?.rows, "+256700000030"), annLeaks.join(", "));
+  record("isolation", "accounts", "The same forgetful query asked as Ann (A) shows A's rows but none of B's", forgetAnn?.ok === true && annLeaks.length === 0 && has(forgetAnn?.rows, "A private post in Porch A") && has(forgetAnn?.rows, "+256 700 000 030"), annLeaks.join(", "));
   const nell = await person("Nell Nochurch", "nell@two-church.test");
   const forgetNell = await helper("forgetful", { email: nell.email });
   const nellRows = Object.values(forgetNell?.rows ?? {}).flat();
@@ -1274,7 +1274,7 @@ try {
   record("sanity", "accounts", "Their old church post stays, shown as \"A former member\"", !!deePost && has(deePost, "A former member") && !has(deePost, "Dee Delete"));
   const forgetAfter = await helper("forgetful", { email: ann.email }).catch(() => null);
   const deeSignIn = await signIn(deeP.email, PASSWORD);
-  record("sanity", "accounts", "Their details (phone) and sign-in are gone", !has(forgetAfter?.rows, "+256700000099") && deeSignIn !== 200);
+  record("sanity", "accounts", "Their details (phone) and sign-in are gone", !has(forgetAfter?.rows, "+256 700 000 099") && deeSignIn !== 200);
   const followersAfter = await followersOfA();
   record("sanity", "accounts", "Their follow is gone (Porch A's follower count drops by one)", typeof followersBefore === "number" && followersAfter === followersBefore - 1, `${followersBefore} → ${followersAfter}`);
 
@@ -1327,7 +1327,7 @@ try {
   const beaAsks = await bJoiner.call(MB, "requestToJoin", { code: codeBNow, fullName: "Bea Branchjoiner", phone: "+256700000077", city: "Kampala" });
   const benWaitingB = await ben.call(MB, "waitingToJoin");
   const annWaitingB = await ann.call(MB, "waitingToJoin");
-  record("isolation", "branches", "Someone asking to join the branch shows to the branch's admins, never to the main church's", beaAsks?.ok === true && has(benWaitingB, "Bea Branchjoiner") && !has(annWaitingB, "Bea Branchjoiner") && !has(annWaitingB, "+256700000077"), beaAsks?.error ?? "");
+  record("isolation", "branches", "Someone asking to join the branch shows to the branch's admins, never to the main church's", beaAsks?.ok === true && has(benWaitingB, "Bea Branchjoiner") && !has(annWaitingB, "Bea Branchjoiner") && !has(annWaitingB, "+256 700 000 077"), beaAsks?.error ?? "");
 
   console.log("\nStage 7: sharing a public post to the branches' followers");
   await nell.call(PUB, "setFollow", { porchId: porchB, follow: true });
@@ -1628,6 +1628,43 @@ try {
   console.log("\nBrand (no old look)");
   const { oldLookChecks } = await import("./old-look-check.mjs");
   await oldLookChecks(BASE, ROOT, record);
+
+  // ---------------- 9 Dec 2026: phone numbers for any country, and capital first letters ----------------
+  console.log("\nPhone numbers (any country) and capital first letters");
+  const porchK = await helper("createPorch", { name: "Porch K", kind: "church", country: "Kenya" });
+  const kim = await person("Kim Kenyalead", "kim@two-church.test");
+  const kit = await person("Kit Joiner", "kit@two-church.test");
+  await helper("joinPorch", { email: kim.email, porchId: porchK.id });
+  await helper("makeAdmin", { email: kim.email, porchId: porchK.id });
+  await verify(kim);
+  await verify(kit);
+  const kInvite = await kit.call("lib/porch/porch-join.ts", "checkInvite", { code: porchK.code });
+  record("sanity", "joining", "An invite code tells the join form the church's country (so the phone's country code starts there)", kInvite?.ok === true && kInvite?.country === "Kenya");
+  const kitAsks = await kit.call(MB, "requestToJoin", { code: porchK.code, fullName: "kit joiner", phone: "0712 345678", city: "kisumu" });
+  const kitRequest = ((await kim.call(MB, "waitingToJoin"))?.people ?? []).find((p) => p.userId === kit.userId);
+  record("sanity", "details", "A number typed without a code is saved with the church's own country code (Kenya +254), nicely spaced", kitAsks?.ok === true && kitRequest?.phone === "+254 712 345 678", kitRequest?.phone ?? kitAsks?.error ?? "");
+  record("sanity", "details", "A name and city typed in small letters get capital first letters (\"kit joiner\", \"kisumu\")", kitRequest?.fullName === "Kit Joiner" && kitRequest?.city === "Kisumu", `${kitRequest?.fullName} / ${kitRequest?.city}`);
+  await kim.call(MB, "decideJoinRequest", { id: kitRequest?.id, letIn: true });
+  const kitFix = await kit.call(MB, "saveMyDetails", { fullName: "kit McDonald DeSouza o'neil", phone: "+44 7911 123456", city: "fort portal" });
+  const kitOwn = await kit.call(MB, "myDetails");
+  record("sanity", "details", "Only the FIRST letter changes: McDonald and DeSouza stay as typed, o'neil becomes O'neil", kitFix?.ok === true && kitOwn?.details?.fullName === "Kit McDonald DeSouza O'neil" && kitOwn?.details?.city === "Fort Portal", kitOwn?.details?.fullName ?? kitFix?.error ?? "");
+  record("sanity", "details", "A number from another country keeps its own code (+44), and My details knows the church's country", kitOwn?.details?.phone === "+44 791 112 3456" && kitOwn?.country === "Kenya", `${kitOwn?.details?.phone} / ${kitOwn?.country}`);
+  // Details saved the old way (before this change), then the once-only tidy.
+  await helper("oldStyleDetails", { email: kit.email, porchId: porchK.id, fullName: "kit old-style", city: "nairobi", phone: "0722 000111", porchName: "porch k of the hills" });
+  await helper("oldStyleDetails", { email: ann.email, porchId: porchA, fullName: "Ann Admin", city: "Mbarara", phone: "0700 000098" });
+  await helper("tidyAgain");
+  const kitTidied = await kim.call(MB, "memberDetailsOf", { userId: kit.userId });
+  const annTidied = await ann.call(MB, "myDetails");
+  const kName = (await helper("porch", { porchId: porchK.id }))?.porch?.name;
+  record("sanity", "details", "Numbers already saved without a code get their church's own code (Kenya +254); names and cities get capitals", kitTidied?.details?.phone === "+254 722 000 111" && kitTidied?.details?.fullName === "Kit Old-Style" && kitTidied?.details?.city === "Nairobi", JSON.stringify(kitTidied?.details ?? {}));
+  record("sanity", "details", "…a church with no country set keeps an old number as it was (no guessed code)", annTidied?.details?.phone === "0700 000098", annTidied?.details?.phone ?? "");
+  record("sanity", "settings", "Church names already saved get capital first letters (small joining words stay)", kName === "Porch K of the Hills", kName ?? "");
+  const kOffice = await kim.call("lib/porch/offices.ts", "createOffice", { name: "office of the treasurer", description: "", actions: ["chat"] });
+  const kOffices = await kim.call("lib/porch/offices.ts", "listOffices").catch(() => null);
+  record("sanity", "offices", "A new office's name gets capital first letters", kOffice?.ok === true && JSON.stringify(kOffices ?? "").includes("Office of the Treasurer"), kOffice?.error ?? "");
+  const kMinistry = await kit.call("lib/porch/porch-join.ts", "startPorch", { kind: "ministry", name: "voices of kisumu", country: "Kenya", ministryType: "music", description: ABE_WHAT });
+  const kMinistryRow = (await helper("porchInfo", { name: "Voices of Kisumu" }))?.porch;
+  record("sanity", "starting", "A new ministry's name gets capital first letters", kMinistry?.ok === true && kMinistryRow?.name === "Voices of Kisumu", kMinistry?.error ?? "");
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));

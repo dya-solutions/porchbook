@@ -21,6 +21,7 @@ import {
   type MyRide,
   type TransportEvent,
 } from "@/lib/porch/transport-board";
+import { showPhone } from "@/lib/porch/phone";
 
 type Board = {
   founder: boolean;
@@ -420,7 +421,7 @@ export function TransportTeam({ onDownload, busy }: { onDownload: () => void; bu
                       {person.name}
                       {person.rideBack ? "" : " · own way back"}
                     </span>
-                    <span>{person.phone || "No number"}</span>
+                    <span>{showPhone(person.phone) || "No number"}</span>
                   </p>
                 ))}
               </div>

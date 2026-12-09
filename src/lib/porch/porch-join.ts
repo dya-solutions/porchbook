@@ -14,6 +14,7 @@ import { touchProfile } from "@/lib/porch/api";
 
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, MINISTRY_TYPES, PORCH_KINDS, ministryTypeName, type MinistryType, type PorchKind } from "@/lib/porch/porch-kinds";
 import { knownCountry } from "@/lib/porch/countries";
+import { capitalWords } from "@/lib/porch/capitals";
 
 export { PORCH_KINDS, type PorchKind };
 const KINDS = new Set<string>(PORCH_KINDS.map((kind) => kind.key));
@@ -95,7 +96,7 @@ export const checkInvite = createServerFn({ method: "POST" })
       [data.code],
     );
     if (!rows[0]) return { ok: false as const, error: "That invite code isn't right. Check it with your church." };
-    return { ok: true as const, code: data.code, name: rows[0].name, place: [rows[0].town, rows[0].country].filter(Boolean).join(", ") };
+    return { ok: true as const, code: data.code, name: rows[0].name, country: rows[0].country ?? "", place: [rows[0].town, rows[0].country].filter(Boolean).join(", ") };
   });
 
 /** A new member joins the church porch whose code they used. (Moving church is Stage 5b.) */
@@ -193,7 +194,7 @@ export const startPorch = createServerFn({ method: "POST" })
     const ministryType = typeof raw.ministryType === "string" && TYPES.has(raw.ministryType) ? (raw.ministryType as MinistryType) : null;
     return {
       kind,
-      name: text(raw.name, 80),
+      name: capitalWords(text(raw.name, 80)),
       country: knownCountry(raw.country),
       ministryType,
       ministryOther: text(raw.ministryOther, 40),

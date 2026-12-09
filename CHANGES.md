@@ -1355,6 +1355,35 @@ JT approved the Manage dashboard and asked for four fixes.
 - **Start-up race:** when a new version goes live, two copies of the server can set up the database at the same moment. One step (switching on each church's privacy lock) wasn't retried when that happened, which put two harmless errors in the live log. It now waits a moment and tries again, like the other set-up steps.
 - Two-church test: 400 passed, 0 failed.
 
+### 34. Phone numbers for any country, and capital first letters (9 Dec 2026)
+
+JT approved the Manage polish and asked for two fixes, because Porchbook is for churches in any country.
+
+- **Phone numbers:**
+  - The join form and My details have a country-code button beside the phone number. It starts at the church's own country (the one chosen when the porch was started), and anyone can pick another country.
+  - Numbers are saved in full international form, nicely spaced: "0712 345678" in a Kenyan church becomes **+254 712 345 678**. A number typed with its own code (+44 …) keeps it.
+  - Numbers already saved without a code were fixed once, using each church's own country code. A church with no country set keeps old numbers as they were, rather than guessing a code.
+  - Phone numbers are shown spaced everywhere they appear: Manage → Members, waiting requests, member details, My details, the transport team and the event "Call" line.
+  - The hard-coded +256 in Manage's Call and WhatsApp buttons is gone; they use the church's code. That code had a mistake: it removed the letter "D" instead of everything that isn't a digit, so the buttons could have had spaces in their links. Fixed.
+- **Capital first letters:**
+  - When someone types their full name or city, the first letter of each word becomes a capital when they leave the box, and again when it's saved ("grace newcomer" → "Grace Newcomer", "mbarara" → "Mbarara").
+  - Only the first letter changes; the rest stays as typed, so McDonald, DeSouza and O'Neil are kept.
+  - Small joining words inside a name stay small ("Church of the Living God", "van der Merwe"); the first word always gets its capital.
+  - It also applies to church and ministry names (Start a porch), office names, and the name on your profile. Usernames and emails are never changed.
+  - Names, cities, church, ministry and office names already saved were fixed once, the same way.
+- **Files changed:**
+  - new: `lib/porch/phone.ts` (country codes, spacing), `lib/porch/capitals.ts`
+  - `membership.ts`, `porch-join.ts`, `public-porch.ts`, `offices.ts`, `api.ts`
+  - `account-screens.tsx` (the country-code picker), `member-pages.tsx`, `manage.tsx`, `start-porch.tsx`, `office-screens.tsx`, `transport-team.tsx`, `routes/next.tsx`, `pb.css`
+  - the test helper `api/porch-test.ts`, `scripts/two-church-test.mjs`
+- **Two-church test:** 410 passed, 0 failed. The new checks cover:
+  - a Kenyan church: the code's country, saving with +254, a +44 number kept;
+  - capitals, with McDonald and DeSouza kept as typed;
+  - the once-only fix of old details, including a church with no country set;
+  - capitals on church, ministry and office names.
+  - The privacy checks now look for phone numbers in the new spaced form. In the old form they would have passed whether or not a number leaked.
+  - This run also covers the earlier Call/WhatsApp change.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

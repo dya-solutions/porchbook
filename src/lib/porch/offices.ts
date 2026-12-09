@@ -5,6 +5,7 @@ import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import { porchTables } from "@/lib/porch/porch-foundation";
 import type { Seed } from "@/lib/porch/model";
+import { capitalWords } from "@/lib/porch/capitals";
 
 export const OFFICES = [
   { key: "pastor", name: "Office of the Pastor" },
@@ -939,7 +940,7 @@ function parseOfficeForm(input: unknown) {
   const raw = asRecord(input);
   return {
     key: parseKey(raw.key),
-    name: typeof raw.name === "string" ? clip(raw.name.trim(), 60) : "",
+    name: typeof raw.name === "string" ? capitalWords(clip(raw.name.trim(), 60)) : "",
     description: typeof raw.description === "string" ? clip(raw.description.trim(), 120) : "",
     actions: parseActionList(raw.actions),
   };

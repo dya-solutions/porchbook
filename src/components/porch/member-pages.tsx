@@ -16,6 +16,7 @@ import {
 import { DetailsFields, reloadAccount } from "@/components/porch/account-screens";
 import { formatWhen } from "@/lib/porch/model";
 import { deleteAccountCheck, deleteMyAccount } from "@/lib/porch/account-delete";
+import { showPhone } from "@/lib/porch/phone";
 
 /* ---------- Church admins: People waiting to join ---------- */
 export function WaitingList() {
@@ -68,7 +69,7 @@ export function WaitingList() {
           </div>
           <dl className="acct-dl">
             <dt>Phone</dt>
-            <dd>{person.phone}</dd>
+            <dd>{showPhone(person.phone)}</dd>
             <dt>City</dt>
             <dd>{person.city || "Not given"}</dd>
             <dt>Email</dt>
@@ -89,6 +90,7 @@ export function MyDetailsPage() {
   const [details, setDetails] = useState<MemberDetails | null>(null);
   const [member, setMember] = useState(false);
   const [churchName, setChurchName] = useState("");
+  const [country, setCountry] = useState("");
   const [username, setName] = useState("");
   const [hide, setHide] = useState(false);
   const [note, setNote] = useState("");
@@ -100,6 +102,7 @@ export function MyDetailsPage() {
         setDetails(result.details);
         setMember(result.member);
         setChurchName(result.porchName);
+        setCountry(result.country);
         setName(result.username);
         setHide(result.hideChurch);
       })
@@ -112,7 +115,10 @@ export function MyDetailsPage() {
     const result = await saveMyDetails({ data: details }).catch(() => null);
     setBusy(false);
     setNote(result?.ok ? "Saved." : (result?.error ?? "That didn't save."));
-    if (result?.ok) reloadAccount();
+    if (result?.ok) {
+      setDetails(result.details);
+      reloadAccount();
+    }
   }
   async function saveName(event: FormEvent) {
     event.preventDefault();
@@ -140,7 +146,7 @@ export function MyDetailsPage() {
       </div>
       {details && member ? (
         <form className="pb-card ofc-form" onSubmit={save}>
-          <DetailsFields details={details} onChange={setDetails} />
+          <DetailsFields details={details} onChange={setDetails} country={country} />
           {note ? <p className="pb-quiet" role="status" style={{ margin: 0, fontSize: 14 }}>{note}</p> : null}
           <button type="submit" className="pb-btn" disabled={busy}>{busy ? "Saving…" : "Save my details"}</button>
         </form>
@@ -313,7 +319,7 @@ export function MemberDetailsCard({ userId }: { userId: string }) {
         <dt>Full name</dt>
         <dd>{state.details.fullName || "Not given yet"}</dd>
         <dt>Phone</dt>
-        <dd>{state.details.phone || "Not given yet"}</dd>
+        <dd>{showPhone(state.details.phone) || "Not given yet"}</dd>
         <dt>City</dt>
         <dd>{state.details.city || "Not given yet"}</dd>
         <dt>Email</dt>

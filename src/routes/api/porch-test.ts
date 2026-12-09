@@ -86,14 +86,35 @@ export const Route = createFileRoute("/api/porch-test")({
             }
             case "createPorch": {
               const rows = await sql.query<{ id: number }>(
-                "insert into porches (name, kind, status) values ($1, $2, 'approved') returning id",
-                [String(body.name ?? "Test porch"), String(body.kind ?? "church")],
+                "insert into porches (name, kind, status, country) values ($1, $2, 'approved', $3) returning id",
+                [String(body.name ?? "Test porch"), String(body.kind ?? "church"), String(body.country ?? "")],
               );
               await sql.query("insert into porch_settings (porch_id) values ($1) on conflict do nothing", [rows[0].id]);
               // Only churches have an invite code (decision 40).
               const code = String(body.kind ?? "church") === "church" ? newCode() : null;
               if (code) await sql.query("update porches set invite_code = $2 where id = $1", [rows[0].id, code]);
               return json({ ok: true, id: rows[0].id, code });
+            }
+            // 9 Dec 2026: details saved the old way (no country code, small letters), then the
+            // once-only tidy that fixes them, run again on purpose.
+            case "oldStyleDetails": {
+              const userId = await userIdOf(body.email);
+              await sql.query("update porch_members set full_name = $3, city = $4, phone = $5 where user_id = $1 and porch_id = $2", [
+                userId,
+                Number(body.porchId),
+                String(body.fullName ?? ""),
+                String(body.city ?? ""),
+                String(body.phone ?? ""),
+              ]);
+              await sql.query("update profiles set display_name = $2 where user_id = $1", [userId, String(body.fullName ?? "")]);
+              if (body.porchName) await sql.query("update porches set name = $2 where id = $1", [Number(body.porchId), String(body.porchName)]);
+              return json({ ok: true });
+            }
+            case "tidyAgain": {
+              const { tidyNamesAndPhones } = await import("@/lib/porch/membership");
+              await sql.query("delete from porch_steps where step = 'tidy-names-phones-v1'");
+              await tidyNamesAndPhones(sql);
+              return json({ ok: true });
             }
             case "person": {
               const userId = await userIdOf(body.email);

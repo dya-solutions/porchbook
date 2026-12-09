@@ -5,6 +5,7 @@ import { noteAttempt } from "@/lib/porch/guard.server";
 import { claimLegacy } from "@/lib/porch/legacy-claim";
 import { placeNewProfile } from "@/lib/porch/porch-foundation";
 import { shown as featureShown } from "@/lib/porch/on-hold";
+import { capitalWords } from "@/lib/porch/capitals";
 import {
   FILTERS,
   REACTIONS,
@@ -1019,7 +1020,7 @@ export const updateMe = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const raw = asRecord(input);
     return {
-      displayName: typeof raw.displayName === "string" ? clip(raw.displayName, 60) : "",
+      displayName: typeof raw.displayName === "string" ? capitalWords(clip(raw.displayName, 60)) : "",
       role: typeof raw.role === "string" ? clip(raw.role, 60) : "",
       team: typeof raw.team === "string" ? clip(raw.team, 60) : "",
       spiritualIdentity: typeof raw.spiritualIdentity === "string" ? clipWords(raw.spiritualIdentity).trim() : "",

@@ -12,6 +12,7 @@ import { reloadPorchLook } from "@/components/porch/pb-shell";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { CountryPicker } from "@/components/porch/country-picker";
 import { Welcome } from "@/components/porch/frame";
+import { capitalWords } from "@/lib/porch/capitals";
 
 type Draft = {
   kind: PorchKind;
@@ -164,7 +165,9 @@ export function StartPorch() {
                 className="ofc-input"
                 value={draft.name}
                 maxLength={80}
+                autoCapitalize="words"
                 onChange={(event) => set({ name: event.target.value })}
+                onBlur={(event) => set({ name: capitalWords(event.target.value.trim()) })}
                 placeholder={ministry ? "e.g. Voices of Grace" : "e.g. Grace Community Church"}
               />
             </label>

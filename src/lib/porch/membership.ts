@@ -12,6 +12,8 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import { ministryTypeName } from "@/lib/porch/porch-kinds";
+import { capitalWords } from "@/lib/porch/capitals";
+import { dialFor, fullPhone } from "@/lib/porch/phone";
 
 /** What the church asks for, and the one line that says why (decision 17). */
 export const DETAIL_FIELDS = [
@@ -37,9 +39,9 @@ const seedOf = (raw: Record<string, unknown>) => ({
 
 function parseDetails(raw: Record<string, unknown>): MemberDetails {
   return {
-    fullName: text(raw.fullName, 80),
+    fullName: capitalWords(text(raw.fullName, 80)),
     phone: text(raw.phone, 30),
-    city: text(raw.city, 60),
+    city: capitalWords(text(raw.city, 60)),
   };
 }
 function missingIn(details: MemberDetails) {
@@ -49,7 +51,7 @@ function checkDetails(details: MemberDetails): string {
   const missing = missingIn(details);
   if (missing.length) return `Please add: ${missing.join(", ")}.`;
   if (details.fullName.split(" ").length < 2) return "Please give your full name (first and last name).";
-  if (!/^[+0-9][0-9 ()-]{6,}$/.test(details.phone)) return "Please give a phone number with digits only, e.g. +256 700 000000.";
+  if (!/^[+0-9][0-9 ()-]{6,}$/.test(details.phone)) return "Please give a phone number with digits only.";
   return "";
 }
 
@@ -111,12 +113,89 @@ function ensure(sql: Sql) {
          from member_details d
         where d.user_id = m.user_id and d.porch_id = m.porch_id and m.phone = '' and d.phone <> '' and exists (select 1 from done)`,
     );
+    await tidyNamesAndPhones(sql);
     });
   })().catch((error) => {
     ready = null;
     throw error;
   });
   return ready;
+}
+
+/**
+ * Once: names and cities already saved get capital first letters (the rest stays as typed), and
+ * phone numbers already saved are made full and international with their church's own country
+ * code ("0700 000103" in a Ugandan church → "+256 700 000 103"). A number whose church has no
+ * country is left as it is. Church, ministry and office names get capital first letters too.
+ * Safe to run twice: each change gives the same answer again.
+ */
+export async function tidyNamesAndPhones(sql: Sql) {
+  const step = "tidy-names-phones-v1";
+  const done = await sql.query<{ step: string }>("select step from porch_steps where step = $1", [step]);
+  if (done.length) return;
+  const phoneFor = (phone: string, country: string | null) => {
+    const dial = dialFor(country);
+    return phone && (dial || phone.trim().startsWith("+")) ? fullPhone(phone, dial) : phone;
+  };
+  // Members of each church.
+  const members = await sql.query<{ porch_id: number; user_id: string; full_name: string | null; city: string | null; phone: string | null; country: string | null }>(
+    "select m.porch_id, m.user_id, m.full_name, m.city, m.phone, c.country from porch_members m join porches c on c.id = m.porch_id",
+  );
+  const memberChanges = members
+    .map((m) => ({ ...m, name2: capitalWords(m.full_name ?? ""), city2: capitalWords(m.city ?? ""), phone2: phoneFor(m.phone ?? "", m.country) }))
+    .filter((m) => m.name2 !== (m.full_name ?? "") || m.city2 !== (m.city ?? "") || m.phone2 !== (m.phone ?? ""));
+  if (memberChanges.length) {
+    await sql.query(
+      `update porch_members m set full_name = case when m.full_name is null then null else x.full_name end,
+              city = case when m.city is null then null else x.city end,
+              phone = case when m.phone is null then null else x.phone end
+         from unnest($1::int[], $2::text[], $3::text[], $4::text[], $5::text[]) as x(porch_id, user_id, full_name, city, phone)
+        where m.porch_id = x.porch_id and m.user_id = x.user_id`,
+      [memberChanges.map((m) => m.porch_id), memberChanges.map((m) => m.user_id), memberChanges.map((m) => m.name2), memberChanges.map((m) => m.city2), memberChanges.map((m) => m.phone2)],
+    );
+    // The name a member shows is their full name: it changes with it (never a username).
+    const renamed = memberChanges.filter((m) => m.full_name && m.name2 !== m.full_name);
+    if (renamed.length) {
+      await sql.query(
+        `update profiles p set display_name = x.new_name
+           from unnest($1::text[], $2::text[], $3::text[]) as x(user_id, old_name, new_name)
+          where p.user_id = x.user_id and p.display_name = x.old_name`,
+        [renamed.map((m) => m.user_id), renamed.map((m) => m.full_name ?? ""), renamed.map((m) => m.name2)],
+      );
+    }
+  }
+  // Join requests (waiting or past).
+  const requests = await sql.query<{ id: number; full_name: string; city: string; phone: string; country: string | null }>(
+    "select r.id, r.full_name, r.city, r.phone, c.country from join_requests r join porches c on c.id = r.porch_id",
+  );
+  const requestChanges = requests
+    .map((r) => ({ id: r.id, name: capitalWords(r.full_name), city: capitalWords(r.city), phone: phoneFor(r.phone, r.country), was: r }))
+    .filter((r) => r.name !== r.was.full_name || r.city !== r.was.city || r.phone !== r.was.phone);
+  if (requestChanges.length) {
+    await sql.query(
+      `update join_requests r set full_name = x.full_name, city = x.city, phone = x.phone
+         from unnest($1::int[], $2::text[], $3::text[], $4::text[]) as x(id, full_name, city, phone) where r.id = x.id`,
+      [requestChanges.map((r) => r.id), requestChanges.map((r) => r.name), requestChanges.map((r) => r.city), requestChanges.map((r) => r.phone)],
+    );
+  }
+  // Church and ministry names, and office names.
+  const porches = await sql.query<{ id: number; name: string }>("select id, name from porches");
+  const porchChanges = porches.filter((p) => capitalWords(p.name) !== p.name);
+  if (porchChanges.length) {
+    await sql.query("update porches c set name = x.name from unnest($1::int[], $2::text[]) as x(id, name) where c.id = x.id", [
+      porchChanges.map((p) => p.id),
+      porchChanges.map((p) => capitalWords(p.name)),
+    ]);
+  }
+  const offices = await sql.query<{ porch_id: number; key: string; name: string }>("select porch_id, key, name from offices").catch(() => []);
+  const officeChanges = offices.filter((o) => capitalWords(o.name) !== o.name);
+  if (officeChanges.length) {
+    await sql.query(
+      "update offices o set name = x.name from unnest($1::int[], $2::text[], $3::text[]) as x(porch_id, key, name) where o.porch_id = x.porch_id and o.key = x.key",
+      [officeChanges.map((o) => o.porch_id), officeChanges.map((o) => o.key), officeChanges.map((o) => capitalWords(o.name))],
+    );
+  }
+  await sql.query("insert into porch_steps (step) values ($1) on conflict (step) do nothing", [step]);
 }
 
 async function hashCode(userId: string, code: string) {
@@ -346,11 +425,11 @@ export const requestToJoin = createServerFn({ method: "POST" })
     const problem = checkDetails(data.details);
     if (problem) return { ok: false as const, error: problem };
     const porches = data.code
-      ? await sql.query<{ id: number; name: string }>(
-          "select id, name from porches where upper(invite_code) = $1 and kind = 'church' and status in ('approved', 'waiting')",
+      ? await sql.query<{ id: number; name: string; country: string | null }>(
+          "select id, name, country from porches where upper(invite_code) = $1 and kind = 'church' and status in ('approved', 'waiting')",
           [data.code],
         )
-      : await sql.query<{ id: number; name: string }>("select id, name from porches where id = $1 and kind = 'church' and status = 'approved'", [data.porchId]);
+      : await sql.query<{ id: number; name: string; country: string | null }>("select id, name, country from porches where id = $1 and kind = 'church' and status = 'approved'", [data.porchId]);
     const porch = porches[0];
     if (!porch) return { ok: false as const, error: data.code ? "That invite code isn't right. Check it with your church." : "That church isn't on Porchbook." };
     const me = await sql.query<{ porch_id: number | null }>("select church_of($1) as porch_id", [context.userId]);
@@ -358,7 +437,7 @@ export const requestToJoin = createServerFn({ method: "POST" })
     await sql.query("update join_requests set status = 'cancelled' where user_id = $1 and status = 'waiting'", [context.userId]);
     await sql.query(
       "insert into join_requests (porch_id, user_id, full_name, nation, phone, address, city) values ($1, $2, $3, '', $4, '', $5)",
-      [porch.id, context.userId, data.details.fullName, data.details.phone, data.details.city],
+      [porch.id, context.userId, data.details.fullName, fullPhone(data.details.phone, dialFor(porch.country)), data.details.city],
     );
     await sql.query("update profiles set display_name = $2 where user_id = $1", [context.userId, data.details.fullName]);
     // Tell the church's admins.
@@ -486,8 +565,8 @@ export const myDetails = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const sql = await getSql();
     await ensure(sql);
-    const rows = await sql.query<{ display_name: string; full_name: string | null; phone: string | null; city: string | null; porch_id: number | null; porch_name: string | null; username: string | null; hide_church: unknown }>(
-      `select p.display_name, m.full_name, m.phone, m.city, church_of(p.user_id) as porch_id, c.name as porch_name, p.username, p.hide_church
+    const rows = await sql.query<{ display_name: string; full_name: string | null; phone: string | null; city: string | null; porch_id: number | null; porch_name: string | null; country: string | null; username: string | null; hide_church: unknown }>(
+      `select p.display_name, m.full_name, m.phone, m.city, church_of(p.user_id) as porch_id, c.name as porch_name, c.country, p.username, p.hide_church
          from profiles p
          left join porch_members m on m.user_id = p.user_id and m.porch_id = church_of(p.user_id)
          left join porches c on c.id = church_of(p.user_id)
@@ -498,6 +577,7 @@ export const myDetails = createServerFn({ method: "POST" })
     return {
       member: Boolean(row?.porch_id),
       porchName: row?.porch_name ?? "",
+      country: row?.country ?? "",
       details: { fullName: row?.full_name || row?.display_name || "", phone: row?.phone ?? "", city: row?.city ?? "" } satisfies MemberDetails,
       username: row?.username ?? "",
       hideChurch: yes(row?.hide_church),
@@ -511,11 +591,15 @@ export const saveMyDetails = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     await ensure(sql);
-    const me = await sql.query<{ porch_id: number | null }>("select my_porch($1) as porch_id", [context.userId]);
+    const me = await sql.query<{ porch_id: number | null; country: string | null }>(
+      "select my_porch($1) as porch_id, (select country from porches where id = my_porch($1)) as country",
+      [context.userId],
+    );
     const porch = me[0]?.porch_id;
     if (!porch) return { ok: false as const, error: "Your details are kept once you're a member of a church." };
     const problem = checkDetails(data);
     if (problem) return { ok: false as const, error: problem };
+    data.phone = fullPhone(data.phone, dialFor(me[0]?.country));
     await sql.query("update profiles set display_name = $2 where user_id = $1", [context.userId, data.fullName]);
     await sql.query("update porch_members set full_name = $3, phone = $4, city = $5, shared_at = coalesce(shared_at, now()) where user_id = $1 and porch_id = $2", [
       context.userId,
@@ -524,7 +608,7 @@ export const saveMyDetails = createServerFn({ method: "POST" })
       data.phone,
       data.city,
     ]);
-    return { ok: true as const };
+    return { ok: true as const, details: data };
   });
 
 /**

@@ -5,7 +5,9 @@
 //      (each with one line saying why; N2). Admins let you in.
 //   3. Waiting: "Your request is with [church]'s admins".
 //   4. Members with details missing are asked for them the next time they open the app.
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { capitalWords } from "@/lib/porch/capitals";
+import { DIAL, DIAL_CHOICES, dialFor, fullPhone, pickerParts } from "@/lib/porch/phone";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { signOut } from "@/lib/auth/client";
@@ -183,25 +185,98 @@ export function VerifyEmail({ email }: { email: string }) {
 }
 
 /* ---------- The details, each with why it's asked ---------- */
-function DetailsFields({ details, onChange, only }: { details: MemberDetails; onChange: (next: MemberDetails) => void; only?: string[] }) {
+// `country` is the church's country: the phone's country code starts there, and a number typed
+// without a code is saved with it. Names and cities get capital first letters when you leave the box.
+function DetailsFields({ details, onChange, only, country = "" }: { details: MemberDetails; onChange: (next: MemberDetails) => void; only?: string[]; country?: string }) {
   return (
     <>
-      {DETAIL_FIELDS.filter((field) => !only || only.includes(field.label)).map((field) => (
-        <label key={field.key} className="ofc-lbl">
-          {field.label}
-          <span className="acct-why">{field.why}</span>
-          <input
-            className="ofc-input"
-            value={details[field.key]}
-            maxLength={field.key === "phone" ? 30 : field.key === "city" ? 60 : 80}
-            inputMode={field.key === "phone" ? "tel" : undefined}
-            autoComplete={field.key === "fullName" ? "name" : field.key === "phone" ? "tel" : "address-level2"}
-            onChange={(event) => onChange({ ...details, [field.key]: event.target.value })}
-            placeholder={field.key === "phone" ? "+256 700 000000" : field.key === "city" ? "e.g. Mbarara" : "First and last name"}
-          />
-        </label>
-      ))}
+      {DETAIL_FIELDS.filter((field) => !only || only.includes(field.label)).map((field) =>
+        field.key === "phone" ? (
+          <div key={field.key} className="ofc-lbl">
+            <label htmlFor="pb-phone-number">{field.label}</label>
+            <span className="acct-why">{field.why}</span>
+            <PhoneField value={details.phone} homeCountry={country} onChange={(phone) => onChange({ ...details, phone })} />
+          </div>
+        ) : (
+          <label key={field.key} className="ofc-lbl">
+            {field.label}
+            <span className="acct-why">{field.why}</span>
+            <input
+              className="ofc-input"
+              value={details[field.key]}
+              maxLength={field.key === "city" ? 60 : 80}
+              autoCapitalize="words"
+              autoComplete={field.key === "fullName" ? "name" : "address-level2"}
+              onChange={(event) => onChange({ ...details, [field.key]: event.target.value })}
+              onBlur={(event) => {
+                const fixed = capitalWords(event.target.value.trim());
+                if (fixed !== details[field.key]) onChange({ ...details, [field.key]: fixed });
+              }}
+              placeholder={field.key === "city" ? "e.g. Mbarara" : "First and last name"}
+            />
+          </label>
+        ),
+      )}
     </>
+  );
+}
+
+/** A phone number with its country code: the code starts at the church's country. */
+function PhoneField({ value, homeCountry, onChange }: { value: string; homeCountry: string; onChange: (phone: string) => void }) {
+  const [parts, setParts] = useState(() => pickerParts(value, homeCountry));
+  const sent = useRef(value);
+  // Details or the church's country arriving later (or saved and tidied) start the picker again.
+  useEffect(() => {
+    if (value === sent.current && parts.country) return;
+    sent.current = value;
+    setParts(pickerParts(value, homeCountry));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, homeCountry]);
+  function emit(next: { country: string; national: string }) {
+    setParts(next);
+    const typed = next.national.trim();
+    const code = DIAL[next.country];
+    const phone = !typed ? "" : typed.startsWith("+") || !code ? typed : `+${code} ${typed.replace(/^0+/, "")}`;
+    sent.current = phone;
+    onChange(phone);
+  }
+  const code = DIAL[parts.country];
+  return (
+    <div className="pb-phone">
+      <span className="pb-phone-code">
+        <span aria-hidden="true">{code ? `+${code}` : "Code"} ▾</span>
+        <select
+          aria-label="Country code"
+          value={parts.country}
+          onChange={(event) => emit({ ...parts, country: event.target.value })}
+        >
+          {parts.country ? null : <option value="">Choose the country</option>}
+          {DIAL_CHOICES.map((choice) => (
+            <option key={choice.country} value={choice.country}>
+              {choice.country} (+{choice.code})
+            </option>
+          ))}
+        </select>
+      </span>
+      <input
+        id="pb-phone-number"
+        className="ofc-input"
+        value={parts.national}
+        maxLength={24}
+        inputMode="tel"
+        autoComplete="tel-national"
+        onChange={(event) => emit({ ...parts, national: event.target.value })}
+        onBlur={() => {
+          const full = fullPhone(value, dialFor(parts.country));
+          if (full && full !== value) {
+            sent.current = full;
+            setParts(pickerParts(full, parts.country));
+            onChange(full);
+          }
+        }}
+        placeholder="700 000 103"
+      />
+    </div>
   );
 }
 
@@ -209,7 +284,7 @@ function DetailsFields({ details, onChange, only }: { details: MemberDetails; on
 export function JoinChurch({ account: me }: { account: Account }) {
   const user = useCurrentUser();
   const [code, setCode] = useState("");
-  const [church, setChurch] = useState<{ code: string; porchId?: number; name: string; place: string } | null>(null);
+  const [church, setChurch] = useState<{ code: string; porchId?: number; name: string; place: string; country: string } | null>(null);
   const [details, setDetails] = useState<MemberDetails>({ fullName: me.fullName && me.fullName !== me.username ? me.fullName : "", phone: "", city: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -233,7 +308,7 @@ export function JoinChurch({ account: me }: { account: Account }) {
     if (asked) {
       void churchToJoin({ data: { porchId: asked } })
         .then((result) => {
-          if (result.ok) setChurch({ code: "", porchId: result.id, name: result.name, place: result.place });
+          if (result.ok) setChurch({ code: "", porchId: result.id, name: result.name, place: result.place, country: result.country });
           else keepJoinPorch(0);
         })
         .catch(() => undefined);
@@ -253,7 +328,7 @@ export function JoinChurch({ account: me }: { account: Account }) {
     }
     keepJoinCode(result.code);
     setCode(result.code);
-    setChurch({ code: result.code, name: result.name, place: result.place });
+    setChurch({ code: result.code, name: result.name, place: result.place, country: result.country });
   }
 
   async function send(event: FormEvent) {
@@ -367,7 +442,7 @@ export function JoinChurch({ account: me }: { account: Account }) {
         {church.name} asks for these three details. Only you and {church.name}'s admins can see them. They're never shown to another church or on the public porch.
       </p>
       <form className="pb-card ofc-form" onSubmit={send}>
-        <DetailsFields details={details} onChange={setDetails} />
+        <DetailsFields details={details} onChange={setDetails} country={church.country} />
         {error ? <p className="text-danger" style={{ margin: 0, fontSize: 14 }}>{error}</p> : null}
         <button type="submit" className="pb-btn" disabled={busy}>{busy ? "Sending…" : "Send my request"}</button>
       </form>
@@ -438,11 +513,12 @@ export function detailsSkipped() {
 export function MissingDetails({ account: me, onDone }: { account: Account; onDone: () => void }) {
   const user = useCurrentUser();
   const [details, setDetails] = useState<MemberDetails>({ fullName: user?.displayName ?? "", phone: "", city: "" });
+  const [country, setCountry] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     void import("@/lib/porch/membership").then(({ myDetails }) =>
-      myDetails().then((result) => setDetails(result.details)).catch(() => undefined),
+      myDetails().then((result) => { setDetails(result.details); setCountry(result.country); }).catch(() => undefined),
     );
   }, []);
   async function save(event: FormEvent) {
@@ -464,7 +540,7 @@ export function MissingDetails({ account: me, onDone }: { account: Account; onDo
         {me.porchName} keeps these details for each member: full name, phone and city. Only you and {me.porchName}'s admins can see them. You can change them any time in Your account → My details.
       </p>
       <form className="pb-card ofc-form" onSubmit={save}>
-        <DetailsFields details={details} onChange={setDetails} />
+        <DetailsFields details={details} onChange={setDetails} country={country} />
         {error ? <p className="text-danger" style={{ margin: 0, fontSize: 14 }}>{error}</p> : null}
         <button type="submit" className="pb-btn" disabled={busy}>{busy ? "Saving…" : "Save my details"}</button>
       </form>

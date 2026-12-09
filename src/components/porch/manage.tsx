@@ -2,7 +2,8 @@
 // Overview · Members (Followers for a ministry) · Tour · Offices · Public page · Invite · Settings ·
 // Reports · Admin team (ministry). Each admin sees only the sections their level allows: the server
 // says which (lib/porch/manage.ts), and every action checks the level again on the server.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { dialFor, phoneDigits, showPhone } from "@/lib/porch/phone";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { hideSetup, managePhoto, manageSetup, setPorchPhoto, type PorchSetup, type SetupStep } from "@/lib/porch/manage";
@@ -135,6 +136,7 @@ export function ManageDashboard() {
   const section: ManageSection = access.sections.includes(asked) ? asked : "overview";
   const who = access.offices.length && !access.level ? "Office head" : levelLabel(access.level);
   return (
+    <ChurchDial.Provider value={dialFor(access.porch.country)}>
     <div className="pb mg">
       <div className="mg-head">
         <h1 className="pb-ttl">Manage</h1>
@@ -174,6 +176,7 @@ export function ManageDashboard() {
         ) : null}
       </div>
     </div>
+    </ChurchDial.Provider>
   );
 }
 
@@ -792,18 +795,19 @@ function TabRow({ children }: { children: ReactNode }) {
   );
 }
 
-/** A member's phone: the number, then Call (the phone's dialler) and WhatsApp. */
+/** The church's country code ("+256"): numbers saved without a code take it. */
+const ChurchDial = createContext("");
+
+/** A member's phone, nicely spaced, then Call (the phone's dialler) and WhatsApp. */
 function PhoneLine({ phone }: { phone: string | null | undefined }) {
+  const dial = useContext(ChurchDial);
   if (!phone) return <>–</>;
-  // Numbers saved without a country code are Ugandan ("700 000000" or "0700 000000").
-  let digits = phone.replace(/D/g, "");
-  if (!phone.trim().startsWith("+")) {
-    if (digits.length === 9) digits = `256${digits}`;
-    else if (digits.length === 10 && digits.startsWith("0")) digits = `256${digits.slice(1)}`;
-  }
+  const shown = showPhone(phone, dial);
+  const digits = phoneDigits(phone, dial);
+  if (!digits) return <a href={`tel:${phone.replace(/[^d+]/g, "")}`}>{shown}</a>;
   return (
     <span className="mg-phone">
-      <a href={`tel:+${digits}`}>{phone}</a>
+      <a href={`tel:+${digits}`}>{shown}</a>
       <span className="mg-phone-btns">
         <a className="mg-mini" href={`tel:+${digits}`}>
           <PbIcon name="phone" size={15} />
