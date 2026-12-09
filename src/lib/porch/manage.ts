@@ -286,11 +286,15 @@ export const setTourOrder = createServerFn({ method: "POST" })
 
 // ---------------- 9 Dec 2026: "Get your porch ready" (a new church's checklist) ----------------
 
-export type SetupStep = "accent" | "public" | "offices" | "tour" | "invite";
+export type SetupStep = "country" | "accent" | "public" | "offices" | "tour" | "invite";
 export type PorchSetup = { ok: boolean; show: boolean; hidden: boolean; done: Record<SetupStep, boolean> };
-const NO_SETUP: PorchSetup = { ok: false, show: false, hidden: false, done: { accent: false, public: false, offices: false, tour: false, invite: false } };
+const NO_SETUP: PorchSetup = { ok: false, show: false, hidden: false, done: { country: false, accent: false, public: false, offices: false, tour: false, invite: false } };
 
-/** For a church's Lead admin: which of the five first steps are done. Each step ticks itself. */
+/**
+ * For a church's Lead admin: which of the first steps are done. Each step ticks itself. "Set your
+ * country" is a step only for a church that has no country (started before the country was asked);
+ * while it's missing the checklist shows even if it was hidden or the other steps are done.
+ */
 export const manageSetup = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<PorchSetup> => {
@@ -299,8 +303,8 @@ export const manageSetup = createServerFn({ method: "POST" })
     const access = await accessOf(sql, context.userId);
     if (!access.ok || !access.porch || access.acting || access.porch.kind !== "church" || access.level !== "lead") return NO_SETUP;
     const id = access.porch.id;
-    const rows = await sql.query<{ accent_chosen: unknown; tour_order: unknown; tour_off: unknown; hidden: unknown; description: string | null; photo: unknown; offices: number; others: number }>(
-      `select s.accent_chosen, to_jsonb(s) -> 'tour_order' as tour_order, to_jsonb(s) -> 'tour_off' as tour_off, coalesce(s.setup_hidden, false) as hidden,
+    const rows = await sql.query<{ country: string | null; accent_chosen: unknown; tour_order: unknown; tour_off: unknown; hidden: unknown; description: string | null; photo: unknown; offices: number; others: number }>(
+      `select c.country, s.accent_chosen, to_jsonb(s) -> 'tour_order' as tour_order, to_jsonb(s) -> 'tour_off' as tour_off, coalesce(s.setup_hidden, false) as hidden,
               c.description,
               porch_photo_at(c.id) is not null as photo,
               (select count(*)::int from offices o where o.porch_id = c.id and o.removed_at is null) as offices,
@@ -312,6 +316,7 @@ export const manageSetup = createServerFn({ method: "POST" })
     if (!row) return NO_SETUP;
     const listed = (value: unknown) => Array.isArray(value) && value.length > 0;
     const done: Record<SetupStep, boolean> = {
+      country: Boolean((row.country ?? "").trim()),
       accent: row.accent_chosen === true || row.accent_chosen === "t",
       public: Boolean((row.description ?? "").trim()) && (row.photo === true || row.photo === "t"),
       offices: Number(row.offices) > 0,
@@ -320,7 +325,32 @@ export const manageSetup = createServerFn({ method: "POST" })
     };
     const hidden = row.hidden === true || row.hidden === "t";
     const all = Object.values(done).every(Boolean);
-    return { ok: true, show: !hidden && !all, hidden, done };
+    return { ok: true, show: !done.country || (!hidden && !all), hidden, done };
+  });
+
+/**
+ * Settings → Country: the church's country (from the list). The country it was started with is
+ * kept until changed. Numbers its members saved without a code then get that country's code.
+ */
+export const setPorchCountry = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => ({ country: (input as { country?: unknown } | null)?.country }))
+  .handler(async ({ context, data }) => {
+    const { knownCountry } = await import("@/lib/porch/countries");
+    const country = knownCountry(data.country);
+    if (!country) return { ok: false as const, error: "Choose the country from the list." };
+    const sql = await getSql();
+    await ensure(sql);
+    const access = await accessOf(sql, context.userId);
+    if (!access.ok || !access.porch || access.acting || access.porch.kind !== "church" || !access.sections.includes("settings")) {
+      noteAttempt(context.userId, "porch-country", "Tried to change a church's country.");
+      return { ok: false as const, error: "Only your church's Lead admin can set its country." };
+    }
+    const { asOwner } = await import("@/lib/db");
+    await asOwner(() => sql.query("update porches set country = $2 where id = $1", [access.porch!.id, country]));
+    const { fixChurchPhones } = await import("@/lib/porch/membership");
+    const fixed = await fixChurchPhones(sql, access.porch.id, country);
+    return { ok: true as const, country, fixed };
   });
 
 /** Lead admin: hide (or bring back) the checklist. */

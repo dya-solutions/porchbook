@@ -6,7 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { dialFor, phoneDigits, showPhone } from "@/lib/porch/phone";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { hideSetup, managePhoto, manageSetup, setPorchPhoto, type PorchSetup, type SetupStep } from "@/lib/porch/manage";
+import { hideSetup, managePhoto, manageSetup, setPorchCountry, setPorchPhoto, type PorchSetup, type SetupStep } from "@/lib/porch/manage";
+import { CountryPicker } from "@/components/porch/country-picker";
 import { manageAccess, manageMembers, manageOverview, setTourOrder, type ManageAccess, type ManagedMember, type ManageOverview, type ManageSection, type Follower } from "@/lib/porch/manage";
 import { addAdmin, LEVELS, removeAdmin, setAdminLevel, type Level } from "@/lib/porch/admin-levels";
 import { decideJoinRequest, waitingToJoin } from "@/lib/porch/membership";
@@ -166,7 +167,7 @@ export function ManageDashboard() {
             <InviteView inManage />
           </div>
         ) : null}
-        {section === "settings" ? <SettingsPart filter={filter} /> : null}
+        {section === "settings" ? <SettingsPart filter={filter} access={access} /> : null}
         {section === "reports" ? <Reports filter={filter} /> : null}
         {section === "team" ? (
           <>
@@ -837,6 +838,7 @@ function EmailLine({ email }: { email: string | null | undefined }) {
 
 /* ---------------- "Get your porch ready" (9 Dec 2026) ---------------- */
 const READY_STEPS: { key: SetupStep; name: string; hint: string; section: ManageSection; filter?: string }[] = [
+  { key: "country", name: "Set your country", hint: "So phone numbers get the right country code", section: "settings", filter: "country" },
   { key: "accent", name: "Choose your accent colour", hint: "The colour your church's porch wears", section: "settings", filter: "accent" },
   { key: "public", name: "Write your public description and add a photo", hint: "What people see when they find your church", section: "public" },
   { key: "offices", name: "Set up your offices", hint: "Pastor, prayer, welcome: who people can write to", section: "offices" },
@@ -857,17 +859,20 @@ function GetReady() {
     };
   }, []);
   if (!setup?.ok || !setup.show) return null;
-  const count = READY_STEPS.filter((step) => setup.done[step.key]).length;
+  // "Set your country" is listed only for a church that has none.
+  const needsCountry = !setup.done.country;
+  const steps = READY_STEPS.filter((step) => step.key !== "country" || needsCountry);
+  const count = steps.filter((step) => setup.done[step.key]).length;
   return (
     <section className="pb-card mg-ready" aria-label="Get your porch ready">
       <div className="mg-ready-head">
         <div>
           <h2 className="pb-ttl">Get your porch ready</h2>
           <p className="pb-quiet mg-small">
-            {count} of 5 done · each step ticks itself when it's done
+            {count} of {steps.length} done · each step ticks itself when it's done
           </p>
         </div>
-        <button
+        {needsCountry ? null : <button
           type="button"
           className="pb-link mg-ready-hide"
           disabled={busy}
@@ -880,13 +885,13 @@ function GetReady() {
           }}
         >
           Hide
-        </button>
+        </button>}
       </div>
       <div className="mg-ready-bar" aria-hidden="true">
-        <i style={{ width: `${(count / 5) * 100}%` }} />
+        <i style={{ width: `${(count / steps.length) * 100}%` }} />
       </div>
       <ol className="mg-ready-list">
-        {READY_STEPS.map((step, index) => {
+        {steps.map((step, index) => {
           const done = setup.done[step.key];
           return (
             <li key={step.key} className={done ? "is-done" : ""}>
@@ -997,6 +1002,7 @@ function PorchPhoto() {
 
 /* ---------------- Settings ---------------- */
 const SETTINGS: { key: string; name: string; hint: string; icon: string }[] = [
+  { key: "country", name: "Country", hint: "Where your church is; phone numbers get its country code", icon: "globe" },
   { key: "accent", name: "Accent colour", hint: "Your church's own colour, next to Porchbook's olive", icon: "palette" },
   { key: "devotional", name: "Devotional", hint: "What members read as Today's devotional", icon: "read" },
   { key: "admins", name: "Admins", hint: "Who the admins are and what each level can do", icon: "shield" },
@@ -1006,7 +1012,7 @@ const SETTINGS: { key: string; name: string; hint: string; icon: string }[] = [
   { key: "words", name: "Edit words", hint: "Change the words on headings and buttons", icon: "pen" },
 ];
 
-function SettingsPart({ filter }: { filter: string }) {
+function SettingsPart({ filter, access }: { filter: string; access: ManageAccess }) {
   const open = SETTINGS.find((item) => item.key === filter);
   if (!open) {
     return (
@@ -1016,7 +1022,7 @@ function SettingsPart({ filter }: { filter: string }) {
             <span className="mg-row-icon"><PbIcon name={item.icon} size={20} /></span>
             <span className="mg-row-words">
               <b>{item.name}</b>
-              <small>{item.hint}</small>
+              <small>{item.key === "country" ? access.porch?.country || "Not set yet: set it so phone numbers get the right code" : item.hint}</small>
             </span>
             <span className="mg-chev" aria-hidden="true">›</span>
           </SectionLink>
@@ -1031,6 +1037,7 @@ function SettingsPart({ filter }: { filter: string }) {
       </SectionLink>
       <h2 className="pb-ttl mg-h2">{open.name}</h2>
       {open.key === "accent" ? <PorchSettings only="accent" /> : null}
+      {open.key === "country" ? <CountrySetting saved={access.porch?.country ?? ""} /> : null}
       {open.key === "devotional" ? (
         <>
           <p className="pb-quiet mg-small mg-pad">What members read as "Today's devotional" on the Read screen.</p>
@@ -1063,6 +1070,45 @@ function SettingsPart({ filter }: { filter: string }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+/* ---------------- Settings → Country ---------------- */
+function CountrySetting({ saved }: { saved: string }) {
+  const [country, setCountry] = useState(saved);
+  const [kept, setKept] = useState(saved);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    setNote("");
+    const result = await setPorchCountry({ data: { country } }).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setNote(result?.error ?? "That didn't save. Try again.");
+      return;
+    }
+    setKept(result.country);
+    setNote(
+      result.fixed
+        ? `Saved. ${result.fixed} phone ${result.fixed === 1 ? "number" : "numbers"} saved without a code now start with ${dialFor(result.country)}.`
+        : "Saved.",
+    );
+    reloadManageAccess();
+  }
+  return (
+    <div className="pb-card mg-card">
+      {kept ? null : (
+        <p className="mg-small" style={{ margin: 0 }}>
+          Your church has no country yet. Set it so new members' phone numbers start with your country's code, and numbers already saved without a code get it too.
+        </p>
+      )}
+      <CountryPicker value={country} onChange={setCountry} label="Your church's country" />
+      {note ? <p className="pb-quiet mg-small" role="status" style={{ margin: 0 }}>{note}</p> : null}
+      <button type="button" className="pb-btn" disabled={busy || !country || country === kept} onClick={() => void save()}>
+        {busy ? "Saving…" : "Save the country"}
+      </button>
+    </div>
   );
 }
 

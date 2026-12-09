@@ -112,7 +112,7 @@ export const Route = createFileRoute("/api/porch-test")({
             }
             case "tidyAgain": {
               const { tidyNamesAndPhones } = await import("@/lib/porch/membership");
-              await sql.query("delete from porch_steps where step = 'tidy-names-phones-v1'");
+              await sql.query("delete from porch_steps where step = 'tidy-names-phones-v2'");
               await tidyNamesAndPhones(sql);
               return json({ ok: true });
             }

@@ -1120,7 +1120,7 @@ try {
 
   // ---------------- 9 Dec 2026: "Get your porch ready" on a brand-new church ----------------
   console.log("\nGet your porch ready (a new church's checklist)");
-  const porchC = (await helper("createPorch", { name: "Porch C", kind: "church" })).id;
+  const porchC = (await helper("createPorch", { name: "Porch C", kind: "church", country: "Uganda" })).id;
   const cora = await person("Cora Newlead", "cora@two-church.test");
   const cal = await person("Cal Firstmember", "cal@two-church.test");
   await helper("joinPorch", { email: cora.email, porchId: porchC });
@@ -1152,14 +1152,14 @@ try {
   record("sanity", "settings", "Steps 3 and 4 tick themselves when an office is made and the Tour doors are ordered", t3.offices === true && t4.tour === true && t4.invite === false);
   await helper("joinPorch", { email: cal.email, porchId: porchC });
   const setupDone = await cora.call(MG, "manageSetup");
-  record("sanity", "settings", "Step 5 ticks when the first member joins, and with all five done the checklist goes away", doneCount(setupDone) === 5 && setupDone.show === false, JSON.stringify(setupDone?.done ?? {}));
+  record("sanity", "settings", "Step 5 ticks when the first member joins, and with every step done the checklist goes away", doneCount(setupDone) === Object.keys(setupDone?.done ?? {}).length && doneCount(setupDone) >= 5 && setupDone.show === false, JSON.stringify(setupDone?.done ?? {}));
   const calHides = await cal.call(MG, "hideSetup", { hidden: true });
   const benHides = await ben.call(MG, "hideSetup", { hidden: true });
   const annHides = await ann.call(MG, "hideSetup", { hidden: true });
   const annAfter = await ann.call(MG, "manageSetup");
   const coraAfter = await cora.call(MG, "manageSetup");
   await ann.call(MG, "hideSetup", { hidden: false });
-  record("sanity", "settings", "A Lead admin can hide the checklist before it's finished", annHides?.ok === true && annAfter?.show === false && annAfter?.hidden === true);
+  record("sanity", "settings", "A Lead admin can hide the checklist, but while the church has no country it stays (Porch A has none)", annHides?.ok === true && annAfter?.hidden === true && annAfter?.done?.country === false && annAfter?.show === true);
   record("isolation", "settings", "…a member can't hide it, and hiding it in one church doesn't hide it in another", calHides?.ok === false && coraAfter?.hidden === false && (benHides?.ok === true ? (await ann.call(MG, "manageSetup"))?.hidden === false : true));
 
   console.log("\nThe test database runs like the live one");
@@ -1645,9 +1645,9 @@ try {
   record("sanity", "details", "A number typed without a code is saved with the church's own country code (Kenya +254), nicely spaced", kitAsks?.ok === true && kitRequest?.phone === "+254 712 345 678", kitRequest?.phone ?? kitAsks?.error ?? "");
   record("sanity", "details", "A name and city typed in small letters get capital first letters (\"kit joiner\", \"kisumu\")", kitRequest?.fullName === "Kit Joiner" && kitRequest?.city === "Kisumu", `${kitRequest?.fullName} / ${kitRequest?.city}`);
   await kim.call(MB, "decideJoinRequest", { id: kitRequest?.id, letIn: true });
-  const kitFix = await kit.call(MB, "saveMyDetails", { fullName: "kit McDonald DeSouza o'neil", phone: "+44 7911 123456", city: "fort portal" });
+  const kitFix = await kit.call(MB, "saveMyDetails", { fullName: "kit McDonald DeSouza o'neil mary-jane", phone: "+44 7911 123456", city: "fort portal" });
   const kitOwn = await kit.call(MB, "myDetails");
-  record("sanity", "details", "Only the FIRST letter changes: McDonald and DeSouza stay as typed, o'neil becomes O'neil", kitFix?.ok === true && kitOwn?.details?.fullName === "Kit McDonald DeSouza O'neil" && kitOwn?.details?.city === "Fort Portal", kitOwn?.details?.fullName ?? kitFix?.error ?? "");
+  record("sanity", "details", "Only first letters change (also after an apostrophe or hyphen): McDonald and DeSouza stay, o'neil → O'Neil, mary-jane → Mary-Jane", kitFix?.ok === true && kitOwn?.details?.fullName === "Kit McDonald DeSouza O'Neil Mary-Jane" && kitOwn?.details?.city === "Fort Portal", kitOwn?.details?.fullName ?? kitFix?.error ?? "");
   record("sanity", "details", "A number from another country keeps its own code (+44), and My details knows the church's country", kitOwn?.details?.phone === "+44 791 112 3456" && kitOwn?.country === "Kenya", `${kitOwn?.details?.phone} / ${kitOwn?.country}`);
   // Details saved the old way (before this change), then the once-only tidy.
   await helper("oldStyleDetails", { email: kit.email, porchId: porchK.id, fullName: "kit old-style", city: "nairobi", phone: "0722 000111", porchName: "porch k of the hills" });
@@ -1665,6 +1665,38 @@ try {
   const kMinistry = await kit.call("lib/porch/porch-join.ts", "startPorch", { kind: "ministry", name: "voices of kisumu", country: "Kenya", ministryType: "music", description: ABE_WHAT });
   const kMinistryRow = (await helper("porchInfo", { name: "Voices of Kisumu" }))?.porch;
   record("sanity", "starting", "A new ministry's name gets capital first letters", kMinistry?.ok === true && kMinistryRow?.name === "Voices of Kisumu", kMinistry?.error ?? "");
+
+  const stJohns = await kim.call("lib/porch/offices.ts", "createOffice", { name: "st. john's welcome desk", description: "", actions: ["chat"] });
+  const kOfficesNow = JSON.stringify((await kim.call("lib/porch/offices.ts", "listOffices").catch(() => null)) ?? "");
+  record("sanity", "offices", "A possessive stays small after its apostrophe (\"St. John's Welcome Desk\", not John'S)", stJohns?.ok === true && kOfficesNow.includes("St. John's Welcome Desk"), stJohns?.error ?? "");
+
+  // A church with no country (started before the country was asked): "Set your country".
+  console.log("\nA church with no country: Set your country");
+  const porchN = await helper("createPorch", { name: "Porch N", kind: "church" });
+  const nia = await person("Nia Nocountry", "nia@two-church.test");
+  const ned = await person("Ned Oldnumber", "ned@two-church.test");
+  await helper("joinPorch", { email: nia.email, porchId: porchN.id });
+  await helper("makeAdmin", { email: nia.email, porchId: porchN.id });
+  await helper("joinPorch", { email: ned.email, porchId: porchN.id });
+  await verify(nia);
+  await verify(ned);
+  await helper("oldStyleDetails", { email: ned.email, porchId: porchN.id, fullName: "Ned Oldnumber", city: "Jinja", phone: "0700 000123" });
+  await nia.call(MG, "hideSetup", { hidden: true });
+  const nSetup = await nia.call(MG, "manageSetup");
+  record("sanity", "settings", "A church with no country gets a 'Set your country' step, and the checklist shows even after Hide", nSetup?.ok === true && nSetup.show === true && nSetup.done?.country === false, JSON.stringify(nSetup?.done ?? {}));
+  const kSetup = await kim.call(MG, "manageSetup");
+  record("sanity", "settings", "…a church that has its country has that step ticked (Porch K, Kenya)", kSetup?.done?.country === true);
+  const nedSets = await ned.call(MG, "setPorchCountry", { country: "Uganda" });
+  const kimSets = await kim.call(MG, "setPorchCountry", { country: "Narnia" });
+  record("isolation", "settings", "Only the church's Lead admin can set its country, and only from the list", nedSets?.ok === false && kimSets?.ok === false);
+  const niaSets = await nia.call(MG, "setPorchCountry", { country: "Uganda" });
+  const nedNow = await nia.call(MB, "memberDetailsOf", { userId: ned.userId });
+  const annStill = await ann.call(MB, "myDetails");
+  record("sanity", "details", "Once it's set, the church's old numbers get its code (+256 700 000 123), and it says how many", niaSets?.ok === true && niaSets.fixed === 1 && nedNow?.details?.phone === "+256 700 000 123", `${niaSets?.fixed} / ${nedNow?.details?.phone}`);
+  record("isolation", "details", "…another church's numbers are untouched (Porch A, still no country)", annStill?.details?.phone === "0700 000098", annStill?.details?.phone ?? "");
+  const nSetup2 = await nia.call(MG, "manageSetup");
+  const nInfo = (await helper("porch", { porchId: porchN.id }))?.porch;
+  record("sanity", "settings", "…the step ticks itself, and the hidden checklist goes away again", nSetup2?.done?.country === true && nSetup2?.show === false && niaSets?.country === "Uganda", JSON.stringify(nInfo ?? {}));
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));

@@ -123,6 +123,37 @@ function ensure(sql: Sql) {
 }
 
 /**
+ * A church that had no country has just set one: its numbers saved without a code get the
+ * country's code now ("0700 000103" → "+256 700 000 103"), in its membership list and its join
+ * requests. Numbers that already have a code are left alone. Runs as the database owner.
+ */
+export async function fixChurchPhones(sql: Sql, porchId: number, country: string) {
+  const dial = dialFor(country);
+  if (!dial) return 0;
+  const { asOwner } = await import("@/lib/db");
+  return asOwner(async () => {
+    let fixed = 0;
+    const members = await sql.query<{ user_id: string; phone: string }>(
+      "select user_id, phone from porch_members where porch_id = $1 and phone is not null and phone <> '' and phone not like '+%'",
+      [porchId],
+    );
+    for (const m of members) {
+      await sql.query("update porch_members set phone = $3 where porch_id = $1 and user_id = $2", [porchId, m.user_id, fullPhone(m.phone, dial)]);
+      fixed += 1;
+    }
+    const requests = await sql.query<{ id: number; phone: string }>(
+      "select id, phone from join_requests where porch_id = $1 and phone <> '' and phone not like '+%'",
+      [porchId],
+    );
+    for (const r of requests) {
+      await sql.query("update join_requests set phone = $2 where id = $1", [r.id, fullPhone(r.phone, dial)]);
+      fixed += 1;
+    }
+    return fixed;
+  });
+}
+
+/**
  * Once: names and cities already saved get capital first letters (the rest stays as typed), and
  * phone numbers already saved are made full and international with their church's own country
  * code ("0700 000103" in a Ugandan church → "+256 700 000 103"). A number whose church has no
@@ -130,7 +161,7 @@ function ensure(sql: Sql) {
  * Safe to run twice: each change gives the same answer again.
  */
 export async function tidyNamesAndPhones(sql: Sql) {
-  const step = "tidy-names-phones-v1";
+  const step = "tidy-names-phones-v2";
   const done = await sql.query<{ step: string }>("select step from porch_steps where step = $1", [step]);
   if (done.length) return;
   const phoneFor = (phone: string, country: string | null) => {

@@ -1384,6 +1384,26 @@ JT approved the Manage polish and asked for two fixes, because Porchbook is for 
   - The privacy checks now look for phone numbers in the new spaced form. In the old form they would have passed whether or not a number leaked.
   - This run also covers the earlier Call/WhatsApp change.
 
+### 35. Capitals after an apostrophe or hyphen; "Set your country" (9 Dec 2026)
+
+JT approved entry 34 and asked for two follow-ups.
+
+- **Capitals after an apostrophe or hyphen:**
+  - The letter after the apostrophe in a name like O'Neil now gets its capital ("o'neil" → "O'Neil", "d'souza" → "D'Souza"). This only happens when a single letter comes before the apostrophe, so "St. John's" and "don't" stay as they are.
+  - After a hyphen a new word starts ("mary-jane" → "Mary-Jane").
+  - The rest of each word is still kept as typed.
+  - The one-time tidy of names already saved runs again with the new rule (renamed to v2). It's safe to run twice.
+- **"Set your country":**
+  - A church with no country gets a **Set your country** step at the top of "Get your porch ready". While the country is missing, the checklist shows even if it was hidden or the other steps are done.
+  - Manage → Settings has a new **Country** item for every church. It shows the current country, and the Lead admin can change it with the same searchable list as Start a porch.
+  - When the country is saved, that church's numbers saved without a code (members and join requests) get the country's code, and the screen says how many. Other churches are never touched.
+  - Only the church's Lead admin can set it, and only to a country from the list.
+- **Live churches with no country:** none. All 4 churches and 2 ministries on the live site have a country, so for now the step only shows for a church started without one.
+- **Files changed:** `capitals.ts`, `membership.ts` (`fixChurchPhones`), `manage.ts` (`setPorchCountry`, the country step), `manage.tsx` (checklist step, Settings → Country), `api/porch-test.ts`, `scripts/two-church-test.mjs`.
+- **Two-church test:** 417 passed, 0 failed.
+  - New checks: O'Neil and Mary-Jane, "St. John's" kept, the country step showing even after Hide, only the Lead admin setting it, old numbers fixed with the right code and counted, other churches untouched, and the step ticking itself.
+  - The earlier checklist test church now has a country, as every church started through Start a porch does.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
