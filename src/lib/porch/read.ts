@@ -177,11 +177,15 @@ async function refreshDevotion(sql: Awaited<ReturnType<typeof getSql>>, porch: n
 /** Each church porch's shelf starts with its Bible and Devotional (Stage 3b). */
 async function shelfFor(sql: Awaited<ReturnType<typeof getSql>>, porch: number) {
   if (!porch) return;
-  await sql`
+  // 9 Dec 2026: a brand-new church's shelf is set up by the app itself (as the owner account):
+  // members aren't allowed to add shelf rows, so doing it as them failed ("Couldn't open Read.").
+  const have = await sql.query<{ n: number }>("select count(*)::int as n from read_docs where porch_id = $1 and key in ('bible', 'devotion')", [porch]);
+  if (Number(have[0]?.n ?? 0) >= 2) return;
+  await asOwner(() => sql`
     insert into read_docs (porch_id, key, title, body, link, sort)
     values (${porch}, 'bible', 'Bible', '', '', 0), (${porch}, 'devotion', 'Devotional', '', '', 1)
     on conflict (porch_id, key) do nothing
-  `;
+  `);
 }
 
 /** The viewer's church porch, with its shelf ready. */

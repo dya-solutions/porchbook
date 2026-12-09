@@ -147,6 +147,8 @@ export type TroubleReport = {
   createdAt: string;
   handled: boolean;
   reply: string;
+  /** urgent, unclear, local or praise (older reports may say needs, none or missed). */
+  kind: string;
 };
 
 export const loadTrouble = createServerFn({ method: "POST" })
@@ -202,6 +204,7 @@ export const loadTrouble = createServerFn({ method: "POST" })
         createdAt: row.created_at,
         handled: boolish(row.handled),
         reply: row.reply ?? "",
+        kind: row.kind ?? "",
       })),
     };
   });

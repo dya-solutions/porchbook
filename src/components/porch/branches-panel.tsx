@@ -61,7 +61,7 @@ export function BranchesPanel() {
       <div className="pb ps">
         <h1 className="pb-ttl" style={{ fontSize: 28 }}>Branches</h1>
         <p className="pb-quiet">{error}</p>
-        <Link to="/porch-settings" className="pb-link">← Porch settings</Link>
+        <Link to="/manage" search={{ s: "settings" } as never} className="pb-link mg-hide">← Settings</Link>
       </div>
     );
   }
@@ -196,7 +196,7 @@ export function BranchesPanel() {
       ) : null}
 
       <p className="pb-quiet" style={{ margin: "4px 4px 0", fontSize: 13, lineHeight: 1.45 }}>{PRIVATE_NOTE}</p>
-      <Link to="/porch-settings" className="pb-link" style={{ alignSelf: "flex-start" }}>← Porch settings</Link>
+      <Link to="/manage" search={{ s: "settings" } as never} className="pb-link mg-hide" style={{ alignSelf: "flex-start" }}>← Settings</Link>
     </div>
   );
 }

@@ -1405,3 +1405,17 @@ html.pb-on :is(.note-sheet, .ns-sheet, .manual-card, .stone-face, .bible-go smal
 }
 html.pb-on :is(.bible-slim em, .cr-wall, .nb-hear-time) { font-family: "Source Sans 3", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 html.pb-on .wp-form h2 { font-family: Fredoka, "Source Sans 3", system-ui, sans-serif !important; font-weight: 500; }
+
+/* 9 Dec 2026 (UX walkthrough): Your account rows keep their name on one line; the hint goes to the
+   right and wraps there. Leave this church is red, apart from the everyday rows. */
+html.pb-on .pb-account > button,
+html.pb-on .pb-account > a { white-space: nowrap; padding-top: 8px; padding-bottom: 8px; }
+html.pb-on .pb-account small { flex: 1; min-width: 0; white-space: normal; text-align: right; line-height: 1.3; padding-left: 8px; }
+html.pb-on .pb-account > a.pb-account-danger { color: #b84a3a; }
+html.pb-dark .pb-account > a.pb-account-danger { color: #f0907e; }
+html.pb-on .ofc-open { width: auto !important; min-height: 38px !important; padding: 0 14px !important; font-size: 14px !important; flex: none; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* 9 Dec 2026: a porch's photo across the top of its public page; the badge sits on its edge. */
+.pp-hero.has-photo { overflow: hidden; padding-top: 0; }
+.pp-hero-photo { display: block; width: calc(100% + 36px); max-width: none; margin: 0 -18px; aspect-ratio: 16 / 9; object-fit: cover; }
+.pp-hero.has-photo > .pp-hero-photo + * { margin-top: -34px; border-radius: 18px; box-shadow: 0 0 0 4px var(--pb-card); }

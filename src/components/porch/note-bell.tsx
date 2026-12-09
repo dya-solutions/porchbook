@@ -206,7 +206,7 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
                 </div>
                 <div className="note-list">
                   {waiting ? (
-                    <Link to="/waiting-to-join" className="note-waiting" onClick={() => setOpen(false)}>
+                    <Link to="/manage" search={{ s: "members", f: "waiting" } as never} className="note-waiting" onClick={() => setOpen(false)}>
                       <span>
                         <strong>
                           {waiting} {waiting === 1 ? "person" : "people"} waiting to join

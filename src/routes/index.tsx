@@ -85,7 +85,7 @@ function WaitingToJoinCard() {
   }, []);
   if (!count) return null;
   return (
-    <Link to="/waiting-to-join" className="pb-card pb-waiting-card">
+    <Link to="/manage" search={{ s: "members", f: "waiting" } as never} className="pb-card pb-waiting-card">
       <span className="pb-waiting-dot" aria-hidden="true">{count > 99 ? "99+" : count}</span>
       <span style={{ flex: 1 }}>
         <strong>{count} {count === 1 ? "person" : "people"} waiting to join</strong>

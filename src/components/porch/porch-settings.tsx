@@ -22,7 +22,8 @@ function Swatch({ theme }: { theme: Theme }) {
   );
 }
 
-export function PorchSettings() {
+/** `only` (9 Dec 2026): Manage → Settings shows one part of this page at a time. */
+export function PorchSettings({ only }: { only?: "accent" } = {}) {
   const look = usePorchLook();
   const [theme, setTheme] = useState<ThemeId | null>(null);
   const [accent, setAccent] = useState<AccentId | null>(null);
@@ -99,6 +100,44 @@ export function PorchSettings() {
     }
     setOff(next);
     reloadPorchLook();
+  }
+
+  if (only === "accent") {
+    return (
+      <div className="pb ps">
+        <section>
+          <p className="pb-quiet" style={{ margin: "0 4px 10px", fontSize: 14 }}>
+            Porchbook's olive is always the frame. Your church's accent colours its own touches: its name badge, pinned announcements, office icons, room chips, reactions and badges. Each member chooses Light or Dark for themselves.
+          </p>
+          <div className="ps-accents" role="radiogroup" aria-label="Accent colour">
+            {ACCENTS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                aria-checked={accent === item.id}
+                className={`ps-accent${accent === item.id ? " is-on" : ""}`}
+                onClick={() => void chooseAccent(item.id)}
+              >
+                <i style={{ background: look.mode === "dark" ? item.dark : item.light }} aria-hidden="true" />
+                <span style={{ fontWeight: 700, fontSize: 15 }}>{item.name}</span>
+              </button>
+            ))}
+          </div>
+          <div className="ps-preview" style={{ marginTop: 12 }} aria-hidden="true">
+            <span className="pb-logo">{look.initials}</span>
+            <span className="pb-chip is-on" style={{ background: "var(--pb-accent)", borderColor: "var(--pb-accent)", color: "var(--pb-on-accent)" }}>Inspire</span>
+            <span className="pb-count">3</span>
+            <span className="pb-btn" style={{ minHeight: 40, fontSize: 14 }}>Button (always olive)</span>
+          </div>
+        </section>
+        {note ? (
+          <p className="pb-quiet" role="status" style={{ margin: 0, fontSize: 14 }}>
+            {note}
+          </p>
+        ) : null}
+      </div>
+    );
   }
 
   return (

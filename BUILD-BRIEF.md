@@ -59,7 +59,7 @@ Radio (studio, control room, jingles, nuggets, listening), PorchGuy (the AI help
 
 - Follow the screens in the **design-reference** folder (one file per screen; read them as the picture of what to build). Screens: Welcome, My porch, Tour, Chat, Offices, Office of the Pastor, Talking to an office, Read, Public porch, Porch page with branches, Start a porch, Who is on the porch, Messaging a member, A voice call.
 - **Navigation:** bottom bar with Porch, Tour, Offices, Read, Chat. A switch at the top of the Porch screen: "My porch" and "Public porch". Your own picture in the top bar opens your profile.
-- **Keep everywhere:** the fonts Fraunces (titles) and Source Sans 3 (text), rounded cards, big tap areas (44 px or more), clear labels.
+- **Keep everywhere:** the fonts Fredoka (titles; it replaced Fraunces, see brand/BRAND.md) and Source Sans 3 (text), rounded cards, big tap areas (44 px or more), clear labels.
 - **Drop:** heavy textures, 3D buttons, the crowded header.
 
 ### Themes

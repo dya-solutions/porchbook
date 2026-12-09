@@ -18,6 +18,7 @@ import { setUsername, usernameFree, waitingJoinCount } from "@/lib/porch/members
 import { myAdminLevel } from "@/lib/porch/admin-levels";
 import { branchRequestCount } from "@/lib/porch/porch-branches";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
+import { useManageAccess, useManageWaiting } from "@/components/porch/manage";
 import { BrandLoading, BrandLogo } from "@/components/porch/brand-logo";
 import { BottomNav, LookModeChoice, PbIcon, TopBar, usePorchLook } from "@/components/porch/pb-shell";
 import { NuggetLink } from "@/components/porch/nugget-bits";
@@ -656,6 +657,8 @@ function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
 
   // A Lead admin also gets a warning strip when the AI or the devotional voice runs low.
   const strip = lead && featureShown("devotionVoice") ? <CreditWarningStrip /> : null;
+  // 9 Dec 2026: Admin tools moved into Manage.
+  if (!featureShown("oldAdminEntries")) return strip;
   if (!(home && (lead || membership) && shown)) return strip;
 
   async function send(event: FormEvent) {
@@ -782,6 +785,9 @@ export function AppFrame({
   const [refreshing, setRefreshing] = useState(false);
   const [removed, setRemoved] = useState(false);
   const unread = useUnread(user, pathname);
+  // 9 Dec 2026: the Manage tab, for admins and office heads (the server says who).
+  const manage = useManageAccess(user?.id);
+  const manageWaiting = useManageWaiting(manage);
   const guy = pathname === "/city" || pathname === "/porchguy";
   const rhema = useRhemaPlay();
   // These run on every draw, before any early return (React needs the same order every time).
@@ -1127,7 +1133,7 @@ export function AppFrame({
         {showBars && pathname !== "/presence" ? (
           <TopBar
             look={look}
-            subtitle={screenName(pathname)}
+            subtitle={screenName(pathname, user.id)}
             me={{ id: user.id, name: user.displayName ?? "", imageUrl: face ?? user.profileImageUrl ?? null }}
             bell={<NoteBell userId={user.id} seed={{ displayName: user.displayName ?? "", email: user.primaryEmail, imageUrl: user.profileImageUrl }} />}
             onSwitch={account?.ministries.length ? () => setActSheet(true) : undefined}
@@ -1143,7 +1149,8 @@ export function AppFrame({
         ) : null}
         <IncomingCall />
         <LiteOffer />
-        <PresenceInvite />
+        {/* 9 Dec 2026 (UX walkthrough): asked on the Porch page only, not on top of every page. */}
+        {pathname === "/" ? <PresenceInvite /> : null}
       </HeadMeasure>
       <div
         className={
@@ -1199,14 +1206,19 @@ export function AppFrame({
           </button>
         </div>
       ) : null}
-      {showBars ? <BottomNav pathname={pathname} unread={unread} /> : null}
+      {showBars ? <BottomNav pathname={pathname} unread={unread} manage={Boolean(manage?.ok)} waiting={manageWaiting} /> : null}
     </div>
   );
 }
 
 /** What the top bar says under the porch's name. */
-function screenName(pathname: string) {
+function screenName(pathname: string, me = "") {
   if (pathname === "/") return "Your porch";
+  // 9 Dec 2026 (UX walkthrough): your own page is "You", not "People"; Manage says so.
+  if (me && pathname === `/people/${me}`) return "You";
+  if (pathname === "/manage") return "Manage";
+  if (pathname === "/porch-admins") return "Admins";
+  if (pathname === "/porch-branches") return "Branches";
   if (pathname === "/next") return "Tour";
   if (pathname.startsWith("/offices")) return "Offices";
   if (pathname === "/read") return "Read";
@@ -1298,6 +1310,113 @@ export function AccountCard({ user }: { user: AppUser }) {
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
+  const old = featureShown("oldAdminEntries");
+  if (!old) {
+    // 9 Dec 2026: Your account is only about you. Running the porch is in Manage (the bottom bar).
+    return (
+      <section className="pb">
+        <h2 className="pb-ttl" style={{ fontSize: 20, margin: "8px 4px 8px" }}>
+          Your account
+        </h2>
+        <p className="ofc-sec" style={{ margin: "4px 4px 6px" }}>You</p>
+        <div className="pb-card pb-account">
+          <Link to="/my-details">
+            <Users className="size-5" aria-hidden="true" />
+            My details
+            <small>Name, phone, city, username</small>
+          </Link>
+          {alerts === "unsupported" ? null : (
+            <button
+              type="button"
+              onClick={() => {
+                setAlertNote("");
+                void enableAlerts(seed).then((result) => {
+                  setAlerts(alertPermission());
+                  if (!result.ok) setAlertNote(result.error);
+                });
+              }}
+            >
+              <Bell className="size-5" aria-hidden="true" />
+              Alerts
+              <small>{alerts === "granted" ? "On" : "Off · tap to turn on"}</small>
+            </button>
+          )}
+          {alertNote ? <p style={{ padding: "0 16px 10px", fontSize: 13, color: "var(--pb-quiet)" }}>{alertNote}</p> : null}
+        </div>
+        <div className="pb-card" style={{ marginTop: 12, padding: "4px 0" }}>
+          <LookModeChoice />
+          {featureShown("appearAs") ? <PresenceChoice /> : null}
+          <LiteRow />
+        </div>
+        <p className="ofc-sec" style={{ margin: "16px 4px 6px" }}>Porchbook</p>
+        <div className="pb-card pb-account">
+          <Link to="/invite">
+            <Share2 className="size-5" aria-hidden="true" />
+            Invite someone
+            <small>Your church's code and link</small>
+          </Link>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("porch-trouble", { detail: "__choose" }))}>
+            <MessageCircle className="size-5" aria-hidden="true" />
+            Feedback
+            <small>Tell your church what could be better</small>
+          </button>
+          <Link to="/faq">
+            <CircleHelp className="size-5" aria-hidden="true" />
+            Help and FAQ
+            <small>Short answers about Porchbook</small>
+          </Link>
+          <Link to="/presence">
+            <PbIcon name="eye" size={20} />
+            Who is on the porch
+            <small>Who's here now</small>
+          </Link>
+          <Link to="/start">
+            <Landmark className="size-5" aria-hidden="true" />
+            Start a porch
+            <small>A church or a ministry porch</small>
+          </Link>
+          {accountLook?.owner ? (
+            <Link to="/porches-waiting">
+              <Landmark className="size-5" aria-hidden="true" />
+              Porches waiting for approval
+              <small>Approve or decline new porches</small>
+            </Link>
+          ) : null}
+          <button type="button" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))}>
+            <RefreshCw className="size-5" aria-hidden="true" />
+            Refresh Porchbook
+            <small>If something looks out of date</small>
+          </button>
+          {inPorchApp() ? (
+            <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_KEEP))}>
+              <AudioLines className="size-5" aria-hidden="true" />
+              Keep Porchbook running
+            </button>
+          ) : null}
+        </div>
+        <div className="pb-card pb-account" style={{ marginTop: 16 }}>
+          {accountLook?.member ? (
+            <Link to="/my-details" hash="leave" className="pb-account-danger">
+              <Users className="size-5" aria-hidden="true" />
+              Leave this church
+              <small>Your posts stay; your details go</small>
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => {
+              setLeaving(true);
+              void playSignOutSound();
+              void signOut().catch(() => setLeaving(false));
+            }}
+          >
+            {leaving ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="pb">
       <h2 className="pb-ttl" style={{ fontSize: 20, margin: "8px 4px 8px" }}>

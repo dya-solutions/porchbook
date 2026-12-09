@@ -19,6 +19,7 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FindRouteImport } from './routes/find'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ManageRouteImport } from './routes/manage'
 import { Route as ManualRouteImport } from './routes/manual'
 import { Route as MyDetailsRouteImport } from './routes/my-details'
 import { Route as NextRouteImport } from './routes/next'
@@ -73,6 +74,7 @@ import { Route as PublicPostIdRouteImport } from './routes/public/$postId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCallingIceConfigRouteImport } from './routes/api/calling/ice-config'
 import { Route as ApiFaceUserIdRouteImport } from './routes/api/face.$userId'
+import { Route as ApiPorchPhotoPorchIdRouteImport } from './routes/api/porch-photo.$porchId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -122,6 +124,11 @@ const InviteRoute = InviteRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManageRoute = ManageRouteImport.update({
+  id: '/manage',
+  path: '/manage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManualRoute = ManualRouteImport.update({
@@ -394,6 +401,11 @@ const ApiFaceUserIdRoute = ApiFaceUserIdRouteImport.update({
   path: '/api/face/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPorchPhotoPorchIdRoute = ApiPorchPhotoPorchIdRouteImport.update({
+  id: '/api/porch-photo/$porchId',
+  path: '/api/porch-photo/$porchId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -406,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
+  '/manage': typeof ManageRoute
   '/manual': typeof ManualRoute
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
@@ -460,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
+  '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -472,6 +486,7 @@ export interface FileRoutesByTo {
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
+  '/manage': typeof ManageRoute
   '/manual': typeof ManualRoute
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
@@ -526,6 +541,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
+  '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -539,6 +555,7 @@ export interface FileRoutesById {
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
+  '/manage': typeof ManageRoute
   '/manual': typeof ManualRoute
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
@@ -593,6 +610,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
+  '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -607,6 +625,7 @@ export interface FileRouteTypes {
     | '/find'
     | '/invite'
     | '/login'
+    | '/manage'
     | '/manual'
     | '/my-details'
     | '/next'
@@ -661,6 +680,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/calling/ice-config'
     | '/api/face/$userId'
+    | '/api/porch-photo/$porchId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -673,6 +693,7 @@ export interface FileRouteTypes {
     | '/find'
     | '/invite'
     | '/login'
+    | '/manage'
     | '/manual'
     | '/my-details'
     | '/next'
@@ -727,6 +748,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/calling/ice-config'
     | '/api/face/$userId'
+    | '/api/porch-photo/$porchId'
   id:
     | '__root__'
     | '/'
@@ -739,6 +761,7 @@ export interface FileRouteTypes {
     | '/find'
     | '/invite'
     | '/login'
+    | '/manage'
     | '/manual'
     | '/my-details'
     | '/next'
@@ -793,6 +816,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/calling/ice-config'
     | '/api/face/$userId'
+    | '/api/porch-photo/$porchId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -806,6 +830,7 @@ export interface RootRouteChildren {
   FindRoute: typeof FindRoute
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
+  ManageRoute: typeof ManageRoute
   ManualRoute: typeof ManualRoute
   MyDetailsRoute: typeof MyDetailsRoute
   NextRoute: typeof NextRoute
@@ -860,6 +885,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCallingIceConfigRoute: typeof ApiCallingIceConfigRoute
   ApiFaceUserIdRoute: typeof ApiFaceUserIdRoute
+  ApiPorchPhotoPorchIdRoute: typeof ApiPorchPhotoPorchIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -932,6 +958,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manage': {
+      id: '/manage'
+      path: '/manage'
+      fullPath: '/manage'
+      preLoaderRoute: typeof ManageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manual': {
@@ -1312,6 +1345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFaceUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/porch-photo/$porchId': {
+      id: '/api/porch-photo/$porchId'
+      path: '/api/porch-photo/$porchId'
+      fullPath: '/api/porch-photo/$porchId'
+      preLoaderRoute: typeof ApiPorchPhotoPorchIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1326,6 +1366,7 @@ const rootRouteChildren: RootRouteChildren = {
   FindRoute: FindRoute,
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
+  ManageRoute: ManageRoute,
   ManualRoute: ManualRoute,
   MyDetailsRoute: MyDetailsRoute,
   NextRoute: NextRoute,
@@ -1380,6 +1421,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCallingIceConfigRoute: ApiCallingIceConfigRoute,
   ApiFaceUserIdRoute: ApiFaceUserIdRoute,
+  ApiPorchPhotoPorchIdRoute: ApiPorchPhotoPorchIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

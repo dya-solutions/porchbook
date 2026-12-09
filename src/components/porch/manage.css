@@ -1,0 +1,145 @@
+/* The Manage dashboard (9 Dec 2026), in the Porchbook brand: cream page, white rounded cards,
+   olive for actions, the church accent for small touches, Fredoka titles, Source Sans 3 text. */
+.mg { padding: 14px 16px 32px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.mg-pad { margin: 0 4px; }
+.mg-head h1 { font-size: 30px; margin: 2px 2px 0 !important; }
+.mg-head p { margin: 2px 2px 0; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mg-level {
+  font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--pb-accent) 14%, transparent); color: var(--pb-accent);
+}
+
+/* Section tabs: one scrolling row of chips, staying in view. */
+.mg-tabs {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 6px;
+  position: sticky; top: 0; z-index: 3; background: var(--pb-bg);
+}
+.mg-tabs::-webkit-scrollbar { display: none; }
+.mg-tab {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--pb-border); background: var(--pb-card); color: var(--pb-text); font-weight: 600; font-size: 15px; text-decoration: none;
+}
+.mg-tab svg { color: var(--pb-quiet); }
+.mg-tab.is-on { background: var(--pb-main); border-color: var(--pb-main); color: var(--pb-on-main); }
+.mg-tab.is-on svg { color: var(--pb-on-main); }
+.mg-body { display: flex; flex-direction: column; gap: 12px; }
+.mg-sec { margin: 6px 4px 0 !important; }
+.mg-h2 { font-size: 22px; margin: 0 4px !important; }
+.mg-small { font-size: 14px; line-height: 1.45; margin: 0; }
+.mg-note { margin: 0 4px; font-size: 14px; color: var(--pb-main); font-weight: 600; }
+.mg-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.mg-empty { padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.mg-empty p { margin: 0; color: var(--pb-quiet); font-size: 15px; }
+.mg-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding-left: 0; color: var(--pb-main); font-weight: 600; text-decoration: none; }
+.mg .mg-hide { display: none; }
+
+/* Overview */
+.mg-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mg-stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 14px 14px 12px; border-radius: 18px; text-decoration: none; color: var(--pb-text);
+  min-height: 104px; transition: transform 0.12s ease;
+}
+a.mg-stat:active { transform: scale(0.98); }
+.mg-num { font-family: "Fredoka", system-ui, sans-serif; font-size: 34px; font-weight: 600; line-height: 1.05; color: var(--pb-main); font-variant-numeric: tabular-nums; }
+.mg-num.is-alert { color: var(--pb-accent); }
+.mg-stat-label { font-weight: 700; font-size: 15px; }
+.mg-stat-hint { font-size: 13px; color: var(--pb-quiet); }
+.mg-actions { display: flex; flex-direction: column; gap: 6px; }
+.mg-actions .pb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Rows (Overview list, Settings, Members) */
+.mg-list { list-style: none; margin: 0; padding: 0; overflow: hidden; border-radius: 20px; }
+.mg-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; min-height: 60px;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.mg-list > * + * { border-top: 1px solid var(--pb-border); }
+.mg-row-icon {
+  width: 40px; height: 40px; border-radius: 20px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--pb-olive-tint); color: var(--pb-main);
+}
+.mg-row-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mg-row-words b { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.mg-row-words small { font-size: 14px; color: var(--pb-quiet); line-height: 1.35; }
+.mg-chev { color: var(--pb-quiet); font-size: 22px; flex: none; }
+
+/* Members */
+.mg-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 2px; }
+.mg-chips::-webkit-scrollbar { display: none; }
+.mg-chips .pb-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.mg-chip-n { font-size: 13px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.mg-chips .pb-chip.has-count:not(.is-on) .mg-chip-n { opacity: 1; color: var(--pb-accent); font-weight: 700; }
+.mg-search input { background: var(--pb-card); }
+.mg-person.is-open { background: color-mix(in srgb, var(--pb-main) 4%, var(--pb-card)); }
+.mg-detail { padding: 0 14px 14px 70px; display: flex; flex-direction: column; gap: 12px; }
+.mg-facts { margin: 0; display: grid; gap: 6px; }
+.mg-facts > div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; font-size: 15px; }
+.mg-facts dt { color: var(--pb-quiet); }
+.mg-facts dd { margin: 0; overflow-wrap: anywhere; }
+.mg-facts a { color: var(--pb-main); font-weight: 600; }
+.mg-level-pick { display: flex; flex-direction: column; gap: 6px; }
+.mg-inline { display: flex; gap: 8px; }
+.mg-inline select { flex: 1; min-width: 0; }
+.mg-inline .pb-btn { width: auto; padding: 0 18px; }
+.mg-danger { color: #b84a3a !important; }
+html.pb-dark .mg-danger { color: #f0907e !important; }
+.mg-danger-fill { background: #b84a3a !important; border-color: #b84a3a !important; color: #fff !important; }
+.mg-confirm { padding: 12px; border-radius: 14px; background: color-mix(in srgb, #b84a3a 8%, var(--pb-card)); display: flex; flex-direction: column; gap: 10px; }
+.mg-confirm p { margin: 0; font-size: 15px; line-height: 1.45; }
+.mg-person-top { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 400px) {
+  .mg-detail { padding-left: 14px; }
+}
+
+/* Tour */
+.mg-doors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mg-door { padding: 10px 14px 4px 8px; border-radius: 18px; }
+.mg-door.is-off { opacity: 0.72; }
+.mg-door-top { display: flex; align-items: center; gap: 10px; }
+.mg-door-order { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.mg-arrow {
+  width: 40px; height: 30px; border-radius: 10px; border: 1px solid var(--pb-border); background: var(--pb-card); color: var(--pb-text);
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+}
+.mg-arrow:disabled { opacity: 0.35; cursor: default; }
+.mg-door-edit {
+  display: flex; align-items: center; gap: 8px; margin: 8px 0 0 50px; padding: 10px 0 8px; border-top: 1px solid var(--pb-border);
+  color: var(--pb-main); text-decoration: none; font-weight: 700; font-size: 15px;
+}
+.mg-door-edit small { flex: 1; color: var(--pb-quiet); font-weight: 400; font-size: 14px; }
+
+/* Reports */
+.mg-report.is-handled { opacity: 0.8; }
+.mg-report-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mg-tag { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--pb-olive-tint); color: var(--pb-main); }
+.mg-tag.is-urgent { background: color-mix(in srgb, #b84a3a 14%, transparent); color: #b84a3a; }
+html.pb-dark .mg-tag.is-urgent { color: #f0907e; }
+.mg-tag.is-praise { background: color-mix(in srgb, var(--pb-accent) 14%, transparent); color: var(--pb-accent); }
+.mg-report-words { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
+.mg-report-pic { max-width: 100%; border-radius: 12px; border: 1px solid var(--pb-border); }
+.mg-handled { display: inline-flex; align-items: center; gap: 6px; color: var(--pb-main); font-weight: 600; }
+
+/* Wide screens: a comfortable column. */
+@media (min-width: 900px) {
+  .mg { max-width: 760px; margin: 0 auto; width: 100%; }
+  .mg-stats { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* 9 Dec 2026: "Get your porch ready" (a new church's checklist) and the porch's photo. */
+.mg-ready { margin: 0 0 16px; padding: 16px 0 6px; border: 1.5px solid var(--pb-main); }
+.mg-ready-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 0 16px; }
+.mg-ready-head .pb-ttl { font-size: 20px; margin: 0 0 2px; }
+.mg-ready-hide { flex: none; min-height: 36px; }
+.mg-ready-bar { height: 8px; margin: 12px 16px 6px; border-radius: 99px; background: var(--pb-raised); overflow: hidden; }
+.mg-ready-bar i { display: block; height: 100%; border-radius: 99px; background: var(--pb-main); transition: width 0.4s ease; }
+.mg-ready-list { list-style: none; margin: 0; padding: 0; }
+.mg-ready-list li + li { border-top: 1px solid var(--pb-border); }
+.mg-ready-step { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 58px; color: var(--pb-text); text-decoration: none; }
+.mg-ready-tick { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px "Source Sans 3", sans-serif; color: var(--pb-main); border: 1.5px solid var(--pb-main); }
+.mg-ready-list li.is-done .mg-ready-tick { background: var(--pb-main); color: var(--pb-on-main); }
+.mg-ready-list li.is-done b { color: var(--pb-quiet); text-decoration: line-through; text-decoration-thickness: 1px; }
+.mg-photo { margin: 0 0 8px; overflow: hidden; padding: 0; }
+.mg-photo-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.mg-photo-empty { aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--pb-raised); color: var(--pb-quiet); }
+.mg-photo-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.mg-photo-btn { width: auto !important; min-height: 42px; padding: 0 16px; display: inline-flex; align-items: center; cursor: pointer; }

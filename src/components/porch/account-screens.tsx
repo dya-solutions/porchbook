@@ -95,10 +95,33 @@ export function VerifyEmail({ email }: { email: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function send() {
+  async function send(auto = false) {
     setError("");
+    // 9 Dec 2026: opening this screen again (or refreshing) doesn't send another code if one went
+    // out in the last 10 minutes; several codes in a row lock the person out for an hour.
+    const sentKey = `pb-code-sent:${email}`;
+    if (auto) {
+      const last = Number(localStorage.getItem(sentKey) || 0);
+      if (Date.now() - last < 10 * 60 * 1000) {
+        setNote(`We sent a 6-digit code to ${email}. It works for 15 minutes. Check your spam folder too, or tap Send a new code.`);
+        return;
+      }
+    }
     const result = await sendEmailCode().catch(() => null);
+    if (result?.ok && !result.already) {
+      try {
+        localStorage.setItem(sentKey, String(Date.now()));
+      } catch {
+        /* fine */
+      }
+    }
     if (!result?.ok) {
+      // 9 Dec 2026 (UX walkthrough): opening this screen twice quickly isn't the person's mistake:
+      // a code is already on its way, so say that instead of "wait a minute".
+      if (auto && /just sent/i.test(result?.error ?? "")) {
+        setNote(`We sent a 6-digit code to ${email}. It works for 15 minutes. Check your spam folder too.`);
+        return;
+      }
       setError(result?.error ?? "Couldn't send the code. Try again.");
       return;
     }
@@ -110,7 +133,7 @@ export function VerifyEmail({ email }: { email: string }) {
     setNote(result.testCode ? "" : `We sent a 6-digit code to ${email}. It works for 15 minutes. Check your spam folder too.`);
   }
   useEffect(() => {
-    void send();
+    void send(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -385,7 +408,7 @@ export function WaitingToJoin({ account: me }: { account: Account }) {
       <div className="pb-card" style={{ padding: 16 }}>
         <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{me.waiting?.porchName}</p>
         <p className="pb-quiet" style={{ margin: "6px 0 0", fontSize: 15, lineHeight: 1.5 }}>
-          Your request is with the church's admins. When they let you in, your church's porch opens here.
+          Your request is with the church's admins. When they let you in, your church's porch opens here, and we'll send you an alert if alerts are on.
         </p>
       </div>
       <Link to="/" search={{ room: "all", view: "public" } as never} className="pb-btn2" style={{ textDecoration: "none" }}>

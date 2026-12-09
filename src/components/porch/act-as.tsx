@@ -3,7 +3,7 @@
 // While acting as a ministry the whole app becomes the ministry's own screen (with a clear
 // "Acting as" bar), and their church's private porch is closed until they're "me" again.
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { actAs, ministryHome, ministryTeamMessages, sendMinistryTeamMessage } from "@/lib/porch/porch-join";
 import { formatWhen } from "@/lib/porch/model";
 import { initialsOf } from "@/components/porch/pb-shell";
@@ -11,6 +11,8 @@ import type { Account } from "@/components/porch/account-screens";
 import { BrandLogo } from "@/components/porch/brand-logo";
 import { PorchPublicDesk } from "@/components/porch/public-views";
 import { AdminsPanel } from "@/components/porch/admins-panel";
+import { ManageDashboard } from "@/components/porch/manage";
+import { PorchPublicPage } from "@/components/porch/public-views";
 
 async function switchTo(porchId: number) {
   const result = await actAs({ data: { porchId } }).catch(() => null);
@@ -94,6 +96,8 @@ export function MinistryShell({ account, me }: { account: Account; me: { id: str
   const [home, setHome] = useState<Home | null>(null);
   const [sheet, setSheet] = useState(false);
   const ministry = account.acting;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const viewing = pathname.startsWith("/porch/") ? Number(pathname.split("/")[2]) || 0 : 0;
   useEffect(() => {
     ministryHome()
       .then((result) => {
@@ -119,46 +123,29 @@ export function MinistryShell({ account, me }: { account: Account; me: { id: str
         </button>
         <div className="pb-top-name">
           <p className="pb-ttl">{ministry.name}</p>
-          <p>{ministry.kind === "church" ? "Church · its public side" : `Ministry · ${ministry.typeName}`}</p>
+          <p>{ministry.kind === "church" ? "Church · its public side" : ministry.typeName ? `Ministry · ${ministry.typeName}` : "Ministry"}</p>
         </div>
         <button type="button" className="pb-me is-acting" aria-label="Switch who you're acting as" onClick={() => setSheet(true)}>
           {me.imageUrl ? <img src={me.imageUrl} alt="" /> : initialsOf(me.name)}
         </button>
       </header>
-      <div className="welcome-in" style={{ gap: 14, paddingTop: 8 }}>
-        {/* Stage 6: post on the public porch for this porch, its posts, and its description. */}
-        <PorchPublicDesk
-          porchId={ministry.id}
-          porchName={ministry.name}
-          approved={ministry.status === "approved"}
-          description={home?.description ?? ""}
-          country={home?.country ?? ""}
-          onDescription={(description) => setHome((current) => (current ? { ...current, description } : current))}
-        />
-        {/* Stage 5d: a ministry's admins and their levels (Lead admin, Public page editor). A church's
-            admins are managed under Porch settings → Admins, as yourself. */}
-        {ministry.kind === "ministry" ? (
-          <AdminsPanel compact />
-        ) : (
-          <div className="pb-card welcome-card">
-            <p className="ofc-lbl" style={{ margin: 0 }}>The admin team</p>
-            <p className="pb-quiet" style={{ margin: 0, fontSize: 13 }}>Change the church's admins as yourself: Your account → Admins.</p>
-            {(home?.admins ?? []).map((admin) => (
-              <p key={admin.userId} style={{ margin: 0, fontSize: 15 }}>
-                {admin.username ? `@${admin.username}` : admin.name}
-                {admin.userId === me.id ? <span className="pb-quiet"> (you)</span> : null}
-              </p>
-            ))}
-          </div>
-        )}
-        <TeamMessages ministryName={ministry.name} />
-        <button type="button" className="pb-btn2" onClick={() => void switchTo(0)}>
-          Continue as me
-        </button>
-        <p className="pb-quiet" style={{ margin: 0, textAlign: "center", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-          <BrandLogo kind="mark" height={18} /> Porchbook
-        </p>
-      </div>
+      {/* 9 Dec 2026: the ministry's own screen is its Manage dashboard (Overview, Followers, Public
+          page, Admin team). Its public page opens here too, without leaving "Acting as". */}
+      {viewing ? (
+        <div className="welcome-in" style={{ gap: 14, paddingTop: 8 }}>
+          <Link to="/manage" search={{ s: "public" } as never} className="pb-link" style={{ alignSelf: "flex-start", paddingLeft: 0 }}>
+            ← Back to Manage
+          </Link>
+          <PorchPublicPage porchId={viewing} member={false} />
+        </div>
+      ) : (
+        <div className="ministry-manage">
+          <ManageDashboard />
+          <button type="button" className="pb-btn2" style={{ margin: "0 16px 24px", width: "calc(100% - 32px)" }} onClick={() => void switchTo(0)}>
+            Continue as me
+          </button>
+        </div>
+      )}
       {sheet ? <ActAsSheet account={account} me={me} churchName={account.porchName} onClose={() => setSheet(false)} /> : null}
     </main>
   );
@@ -167,7 +154,7 @@ export function MinistryShell({ account, me }: { account: Account; me: { id: str
 type TeamMessage = Extract<Awaited<ReturnType<typeof ministryTeamMessages>>, { ok: true }>["messages"][number];
 
 /** N7: the ministry's admins write to each other here (nobody else can read it). */
-function TeamMessages({ ministryName }: { ministryName: string }) {
+export function TeamMessages({ ministryName }: { ministryName: string }) {
   const [messages, setMessages] = useState<TeamMessage[]>([]);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);

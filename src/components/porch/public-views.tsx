@@ -333,7 +333,9 @@ export function PorchPublicPage({ porchId, member }: { porchId: number; member: 
   }
   return (
     <div className="pb ps pp-page">
-      <div className="pb-card pp-hero">
+      <div className={`pb-card pp-hero${porch.photoUrl ? " has-photo" : ""}`}>
+        {/* 9 Dec 2026: the porch's own photo (Manage → Public page), across the top of its page. */}
+        {porch.photoUrl ? <img src={porch.photoUrl} alt="" className="pp-hero-photo" /> : null}
         <PorchBadge name={porch.name} accent={porch.accent} size={64} />
         <h1 className="pb-ttl pp-hero-name">
           {porch.name}
@@ -407,6 +409,7 @@ export function PorchPublicDesk({
   description,
   country,
   onDescription,
+  direct = false,
 }: {
   porchId: number;
   porchName: string;
@@ -414,7 +417,10 @@ export function PorchPublicDesk({
   description: string;
   country: string;
   onDescription: (description: string) => void;
+  /** 9 Dec 2026: from Manage → Public page, without "Continue as" (the server checks the level). */
+  direct?: boolean;
 }) {
+  const forPorch = direct ? { porchId } : {};
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -425,20 +431,21 @@ export function PorchPublicDesk({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(description);
   const load = useCallback(() => {
-    myPorchPublicPosts()
+    myPorchPublicPosts({ data: forPorch })
       .then((result) => {
         if (!result.ok) return;
         setPosts(result.posts);
         setBranchCount(result.branchCount);
       })
       .catch(() => undefined);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [porchId, direct]);
   useEffect(() => load(), [load]);
   useEffect(() => setDraft(description), [description]);
   async function post() {
     setBusy(true);
     setError("");
-    const result = await createPublicPost({ data: { body, toBranches: toBranches && branchCount > 0 } }).catch(() => null);
+    const result = await createPublicPost({ data: { body, toBranches: toBranches && branchCount > 0, ...forPorch } }).catch(() => null);
     setBusy(false);
     if (!result?.ok) {
       setError(result?.error ?? "That didn't post. Try again.");
@@ -449,7 +456,7 @@ export function PorchPublicDesk({
     load();
   }
   async function saveWords() {
-    const result = await saveDescription({ data: { description: draft } }).catch(() => null);
+    const result = await saveDescription({ data: { description: draft, ...forPorch } }).catch(() => null);
     if (result?.ok) {
       onDescription(draft.trim());
       setEditing(false);
@@ -507,7 +514,7 @@ export function PorchPublicDesk({
         ) : (
           <>
             <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{description || "Nothing written yet."}</p>
-            <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>{[country, approved ? "Approved" : "Waiting for approval"].filter(Boolean).join(" · ")}</p>
+            <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>{[country, approved ? "Shown on the public porch" : "Waiting for Porchbook's approval"].filter(Boolean).join(" · ")}</p>
             <div className="ofc-admin">
               <button type="button" className="pb-btn2" onClick={() => setEditing(true)}>
                 Edit
@@ -531,7 +538,7 @@ export function PorchPublicDesk({
                   type="button"
                   className="welcome-link"
                   style={{ fontSize: 13, minHeight: 0 }}
-                  onClick={() => void removePublicPost({ data: { postId: item.id } }).then(load)}
+                  onClick={() => void removePublicPost({ data: { postId: item.id, ...forPorch } }).then(load)}
                 >
                   Take down
                 </button>

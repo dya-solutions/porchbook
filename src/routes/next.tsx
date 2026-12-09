@@ -1,6 +1,6 @@
 import { PeepHole } from "@/components/porch/peep-hole";
 import { W, WHint, useWord, useWordsState } from "@/components/porch/words";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { tuneIn } from "@/lib/porch/fm-player";
 import { placePart, takePart } from "@/lib/porch/place";
@@ -28,8 +28,13 @@ import { ClinicHome, setClinicStart } from "@/components/porch/clinic";
 import { TourSlot, closeTourMode, getTourMode, restoreTourMode, toggleTourMode, useTourMode, type TourMode } from "@/lib/porch/tour-mode";
 
 export const Route = createFileRoute("/next")({
+  // 9 Dec 2026: Manage → Tour → Edit opens a door straight away (?door=events).
+  validateSearch: (search: Record<string, unknown>): { door?: string } =>
+    typeof search.door === "string" && /^[a-z0-9]{2,12}$/.test(search.door) ? { door: search.door } : {},
   component: NextPage,
 });
+
+const OPENABLE: Record<string, TourMode> = { events: "events", serve: "serve", twenty: "twenty", transport: "transport", groups: "groups" };
 
 function emptyRows(): TwentyRow[] {
   return Array.from({ length: 20 }, () => ({ name: "", phone: "" }));
@@ -924,11 +929,11 @@ function MyTwenty() {
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
-  return (
-    <div className={`pb-tour tour-stage${mode ? " is-open" : ""}${mode === "worship" ? " is-radio" : ""}`}>
-      <div className="tour-doors">
-          {door("pray") ? <PrayButton /> : null}
-          {door("my20") ? (
+  // 9 Dec 2026: the doors in the order the church chose in Manage → Tour (the usual order otherwise).
+  const doorFor = (key: string): ReactNode => {
+    if (!door(key)) return null;
+    if (key === "pray") return <PrayButton />;
+    if (key === "my20") return (
           <button
             type="button"
             aria-expanded={open}
@@ -951,15 +956,27 @@ function MyTwenty() {
               )} of 20`}
             />
           </button>
-          ) : null}
-          {door("events") ? <EventsDoor /> : null}
-          {door("groups") ? <DoorButton mode="groups" label="Groups" /> : null}
-          {shown("radio") ? <FmButton /> : null}
-          {door("serve") ? <ServeButton /> : null}
-          {door("transport") ? <TransportButton /> : null}
-          {door("feedback") ? <ClinicOrFeedback /> : null}
-          {shown("groupCalls") ? <CallButton /> : null}
-        </div>
+    );
+    if (key === "events") return <EventsDoor />;
+    if (key === "groups") return <DoorButton mode="groups" label="Groups" />;
+    if (key === "serve") return <ServeButton />;
+    if (key === "transport") return <TransportButton />;
+    if (key === "feedback") return <ClinicOrFeedback />;
+    return null;
+  };
+  const usual = ["pray", "my20", "events", "groups", "serve", "transport", "feedback"];
+  const chosen = (look?.tourOrder ?? []).filter((key) => usual.includes(key));
+  const doorOrder = [...chosen, ...usual.filter((key) => !chosen.includes(key))];
+
+  return (
+    <div className={`pb-tour tour-stage${mode ? " is-open" : ""}${mode === "worship" ? " is-radio" : ""}`}>
+      <div className="tour-doors">
+        {doorOrder.map((key) => (
+          <Fragment key={key}>{doorFor(key)}</Fragment>
+        ))}
+        {shown("radio") ? <FmButton /> : null}
+        {shown("groupCalls") ? <CallButton /> : null}
+      </div>
       <div className="pb">
         <LightRow />
       </div>
@@ -1156,10 +1173,19 @@ function MyTwenty() {
 }
 
 function NextPage() {
+  const { door } = Route.useSearch();
+  const navigate = useNavigate();
   useEffect(() => {
     document.body.classList.add("tour-ground");
     return () => document.body.classList.remove("tour-ground");
   }, []);
+  useEffect(() => {
+    if (!door) return;
+    const mode = OPENABLE[door];
+    if (mode && getTourMode() !== mode) toggleTourMode(mode);
+    void navigate({ to: "/next", search: {}, replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [door]);
 
   return (
     <AppFrame>

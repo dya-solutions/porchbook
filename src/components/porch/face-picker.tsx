@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { Camera } from "lucide-react";
 import { Avatar } from "@/components/porch/bits";
 import { getMyFace, removeFace, setMyFace } from "@/lib/porch/faces";
 import { amIFounder } from "@/lib/porch/password-reset";
@@ -64,7 +65,7 @@ export function FacePicker({ name, imageUrl, onChanged }: { name: string; imageU
       <label className="face-pick-btn" aria-label="Change your photo">
         {imageUrl ? <img src={imageUrl} alt="" className="face-pick-img" /> : <Avatar name={name} imageUrl={null} size="lg" />}
         <span className="face-pick-cam" aria-hidden="true">
-          📷
+          <Camera size={16} strokeWidth={2.2} />
         </span>
         <input
           type="file"

@@ -1299,6 +1299,51 @@ JT approved the call redesign and asked for four small fixes.
 - Answer stays green and End red, as on every phone.
 - Pictures: `after-calls-polish/`. Two-church test: 374 passed, 0 failed.
 
+### 32. The Manage dashboard, and a clearer Porchbook (9 Dec 2026)
+
+JT asked for one clear place to run a porch, and for the app to feel clear and well designed. First I used Porchbook as three people and listed every confusing step (`../UX-WALKTHROUGH.md`, pictures in `../ux-pictures/`).
+
+- **Manage (new, in the bottom bar):** a sixth tab for admins and office heads, with a count of who's waiting. The sections are:
+  - **Overview:** cards for members, waiting to join, online now, posts this week and new reports; each card opens its section.
+  - **Members:** search; All / Admins / New this month / Waiting; full name, phone, city and joined date; change level; remove (asks first); Let in / Decline.
+  - **Tour:** each door with an on/off switch, ↑ ↓ to reorder, and Edit. Phaneroo-only doors show only for Phaneroo.
+  - **Offices:** create and edit offices, heads and actions.
+  - **Public page:** photo, description and public posts.
+  - **Invite:** code, link, QR and reset.
+  - **Settings:** accent, devotional, admins, branches, sounds, Rhemaclip and edit words.
+  - **Reports:** complaints and feedback in one inbox, New / Handled.
+- **Each level sees only its part:**
+  - Lead: everything.
+  - Membership: Overview, Members, Invite.
+  - Moderator: Overview, Reports.
+  - Public page editor: Overview, Public page.
+  - Office head: also Offices (their own).
+  - The server checks this too, not just the screen.
+- **Ministries:** a ministry's screen is now its Manage dashboard: Overview, Followers (public names only), Public page and Admin team.
+- **Get your porch ready (new church):** a checklist at the top of the Lead admin's Overview:
+  1. choose your accent colour;
+  2. write your description and add a photo;
+  3. set up your offices;
+  4. choose and order your Tour doors;
+  5. invite your first members.
+
+  Each step ticks itself, opens the right section, and the list goes away when all five are done. It also has a Hide button.
+- **Church photo (new):** Manage → Public page → Add a photo. It shows across the top of the church's public page.
+- **Your account is only about you:** grouped into You (My details, Alerts, Light/Dark) and Porchbook (Invite, Feedback, Help, …), with Leave this church apart, in red, above Sign out. The old admin rows are switched off, not deleted (`oldAdminEntries` in `on-hold.ts`). The Admin tools box on the Porch page is switched off too. The old pages (the roll, people waiting, porch settings, admins, branches) now open the matching part of Manage.
+- **Walkthrough fixes:**
+  - "Couldn't open Read." for every member of a new church: the app now sets up a new church's shelf itself. This would have happened on the live site too.
+  - The confirm-email screen no longer says "wait a minute" when you first open it.
+  - The waiting screen says you'll get an alert when you're let in.
+  - "Show your church you're on Porchbook now?" is asked once, on the Porch page only, instead of floating over every page.
+  - Your own page's title says "You".
+  - No empty "From your church" heading in Read.
+  - The 📷 emoji is now a proper camera icon.
+  - "Your porches" rows have a Manage / Open button.
+  - The ministry header no longer ends in a stray "·".
+  - A ministry admin can open its public page without leaving "Acting as".
+- **Rules changed:** none in porchbook-state.md. BUILD-BRIEF.md now says Fredoka (not Fraunces) for titles, as JT allowed.
+- **Pictures:** before in `../ux-pictures/`, after in `../after-manage-dashboard/`, side by side in `../compare-ux-pictures-vs-after-manage-dashboard.html`. Two-church test: 400 passed, 0 failed (new: each admin level sees only its Manage sections; the checklist ticks itself; church photos).
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

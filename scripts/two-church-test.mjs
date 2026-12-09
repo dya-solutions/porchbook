@@ -1059,6 +1059,109 @@ try {
   const benUnfollows = await ben.call("lib/porch/public-porch.ts", "setFollow", { porchId: ministry?.id, follow: false });
   record("sanity", "feed", "Running a porch means following it, and you can't unfollow it while you're its admin", (benFollows ?? []).some((p) => p.name === "Abe Ministry" && p.following && p.adminHere) && benUnfollows?.ok === false);
 
+  // ---------------- 9 Dec 2026: the Manage dashboard ----------------
+  console.log("\nManage dashboard (each admin level sees only its sections)");
+  const MG = "lib/porch/manage.ts";
+  await verify(ann); // she opens pages below; unconfirmed, each one would send her a new code
+  await ann.call(LV, "setAdminLevel", { userId: mo.userId, level: "membership" }); // Mo is Lead since the hand-over test
+  const sectionsOf = async (p) => ((await p.call(MG, "manageAccess"))?.sections ?? []).join(",");
+  const [annS, moS, miaS, patS, abeS] = await Promise.all([ann, mo, mia, pat, abe].map(sectionsOf));
+  record("sanity", "admins", "Manage: a Lead admin sees every section", annS === "overview,members,tour,offices,public,invite,settings,reports", annS);
+  record("isolation", "admins", "Manage: a Membership admin sees Overview, Members and Invite only", moS === "overview,members,invite", moS);
+  record("isolation", "admins", "Manage: a Moderator sees Overview and Reports only", miaS === "overview,reports", miaS);
+  record("isolation", "admins", "Manage: a Public page editor sees Overview and Public page only", patS === "overview,public", patS);
+  record("isolation", "admins", "Manage: a plain member sees no Manage at all", abeS === "", abeS);
+  await ann.call("lib/porch/offices.ts", "setOfficeHead", { key: "pastor", userId: pat.userId });
+  const patHeadS = await sectionsOf(pat);
+  const patHead = await pat.call(MG, "manageAccess");
+  await ann.call("lib/porch/offices.ts", "setOfficeHead", { key: "pastor", userId: ann.userId });
+  record("isolation", "offices", "Manage: an office head also gets Offices (their own office only)", patHeadS === "overview,public,offices" && (patHead?.offices ?? []).length === 1, patHeadS);
+  // Members: details only for Lead and Membership admins, and only their own church's members.
+  const [annM, moM, miaM, patM, abeM] = await Promise.all([ann, mo, mia, pat, abe].map((p) => p.call(MG, "manageMembers")));
+  record("sanity", "details", "Manage → Members: Lead and Membership admins see members with phone and joined date", annM?.ok === true && moM?.ok === true && has(moM, "+256700000030") && (moM?.members ?? []).every((m) => m.joinedAt));
+  record("isolation", "details", "Manage → Members: Moderators, Public page editors and members get nothing (no phone numbers)", miaM?.ok === false && patM?.ok === false && abeM?.ok === false && !has([miaM, patM, abeM], "+256700000030"));
+  record("isolation", "details", "Manage → Members lists only A's own members (none of Porch B)", !(annM?.members ?? []).some((m) => m.userId === ben.userId) && !has(annM, "A private post in Porch B"));
+  // Overview numbers follow the level too.
+  const [annO, moO, miaO] = await Promise.all([ann, mo, mia].map((p) => p.call(MG, "manageOverview")));
+  record("isolation", "admins", "Manage → Overview: waiting count for membership work, report count for moderation, nothing else", annO?.ok === true && typeof annO.waiting === "number" && typeof annO.newReports === "number" && moO?.newReports === null && typeof moO?.waiting === "number" && miaO?.waiting === null && typeof miaO?.newReports === "number");
+  // Tour order: Lead admins only, and for their own church only.
+  const moOrder = await mo.call(MG, "setTourOrder", { order: ["feedback", "pray"] });
+  const annOrder = await ann.call(MG, "setTourOrder", { order: ["feedback", "events", "pray"] });
+  const lookA = await abe.call("lib/porch/porch-look.ts", "myPorchLook");
+  const lookB = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
+  record("sanity", "settings", "Manage → Tour: a Lead admin puts the doors in order; members see that order", annOrder?.ok === true && (lookA?.tourOrder ?? []).join(",") === "feedback,events,pray", (lookA?.tourOrder ?? []).join(","));
+  record("isolation", "settings", "…a Membership admin can't, and Porch B's Tour is untouched", moOrder?.ok === false && (lookB?.tourOrder ?? []).length === 0);
+  // Public page from Manage (without "Continue as"): editors and Lead admins of that church only.
+  const patDirect = await pat.call(PUB, "createPublicPost", { body: "Posted from Manage by A's editor", porchId: porchA });
+  const miaDirect = await mia.call(PUB, "createPublicPost", { body: "A moderator tries to post publicly", porchId: porchA });
+  const annIntoB = await ann.call(PUB, "createPublicPost", { body: "Ann tries to post for Porch B", porchId: porchB });
+  const annDescB = await ann.call(PUB, "saveDescription", { description: "Ann rewrites B", porchId: porchB });
+  record("sanity", "feed", "Manage → Public page: the church's Public page editor posts publicly without switching", patDirect?.ok === true);
+  record("isolation", "feed", "…a Moderator can't, and nobody can post or write the description for another church", miaDirect?.ok === false && annIntoB?.ok === false && annDescB?.ok === false);
+  // Ministry: Followers (public names only) for its Lead admin; its Public page editor sees no followers.
+  await abe.call("lib/porch/porch-join.ts", "actAs", { porchId: ministry?.id });
+  const abeMinS = await sectionsOf(abe);
+  const abeFollowers = await abe.call(MG, "manageMembers");
+  await abe.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+  await ben.call("lib/porch/porch-join.ts", "actAs", { porchId: ministry?.id });
+  const benMinS = await sectionsOf(ben);
+  const benFollowers = await ben.call(MG, "manageMembers");
+  await ben.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+  record("sanity", "admins", "Manage for a ministry: its Lead admin sees Overview, Followers, Public page and Admin team", abeMinS === "overview,members,public,team" && abeFollowers?.ok === true && (abeFollowers?.followers ?? []).length > 0, abeMinS);
+  record("isolation", "details", "…followers show a public name only (no phone, no church details), and its Public page editor can't list them", !has(abeFollowers, "+2567") && benMinS === "overview,public,team" && benFollowers?.ok === false, benMinS);
+  // The old admin pages now open Manage.
+  const oldPages = [];
+  for (const path of ["/roll", "/waiting-to-join", "/porch-settings", "/porch-admins", "/porch-branches"]) {
+    await ann.page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded" });
+    await ann.page.waitForURL(/\/manage/, { timeout: 15000 }).catch(() => {});
+    oldPages.push(ann.page.url().includes("/manage"));
+  }
+  record("sanity", "settings", "The old admin pages (the roll, people waiting, porch settings, admins, branches) open Manage", oldPages.every(Boolean), oldPages.join(","));
+
+  // ---------------- 9 Dec 2026: "Get your porch ready" on a brand-new church ----------------
+  console.log("\nGet your porch ready (a new church's checklist)");
+  const porchC = (await helper("createPorch", { name: "Porch C", kind: "church" })).id;
+  const cora = await person("Cora Newlead", "cora@two-church.test");
+  const cal = await person("Cal Firstmember", "cal@two-church.test");
+  await helper("joinPorch", { email: cora.email, porchId: porchC });
+  await helper("makeAdmin", { email: cora.email, porchId: porchC });
+  await verify(cora);
+  const setup0 = await cora.call(MG, "manageSetup");
+  const doneCount = (s) => Object.values(s?.done ?? {}).filter(Boolean).length;
+  record("sanity", "settings", "A new church's Lead admin sees the 'Get your porch ready' checklist, with the steps not yet done", setup0?.ok === true && setup0.show === true && setup0.done?.accent === false && setup0.done?.public === false && setup0.done?.tour === false && setup0.done?.invite === false, JSON.stringify(setup0?.done ?? {}));
+  const [annSetup, miaSetup, abeSetup] = await Promise.all([ann, mia, abe].map((p) => p.call(MG, "manageSetup")));
+  record("isolation", "settings", "…only Lead admins get it (a Moderator and a member don't), and it shows each church only its own progress", miaSetup?.ok === false && abeSetup?.ok === false && annSetup?.ok === true && JSON.stringify(annSetup.done) !== JSON.stringify(setup0.done));
+  const PHOTO = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==";
+  const tick = async () => (await cora.call(MG, "manageSetup"))?.done ?? {};
+  await cora.call("lib/porch/porch-look.ts", "setPorchAccent", { accent: "teal" });
+  const t1 = await tick();
+  await cora.call(PUB, "saveDescription", { description: "Porch C, a church for testing.", porchId: porchC });
+  const t2a = await tick();
+  const calPhoto = await cal.call(MG, "setPorchPhoto", { image: PHOTO });
+  const coraPhoto = await cora.call(MG, "setPorchPhoto", { image: PHOTO });
+  const t2 = await tick();
+  record("sanity", "settings", "Step 1 ticks itself when the accent is chosen; step 2 only when there is a description AND a photo", t1.accent === true && t2a.public === false && coraPhoto?.ok === true && t2.public === true);
+  record("isolation", "settings", "Someone who isn't an admin (Cal, not yet in Porch C) can't change a church's photo", calPhoto?.ok === false);
+  const photoPage = await ben.get(coraPhoto?.photoUrl ?? "/api/porch-photo/0");
+  const cardC = await ben.call(PUB, "porchPage", { porchId: porchC }).catch(() => null);
+  record("sanity", "feed", "The church's photo shows on its public page for anyone", photoPage.status === 200 && has(cardC, "/api/porch-photo/"), `${photoPage.status} ${coraPhoto?.photoUrl} ${cardC?.porch?.photoUrl}`);
+  await cora.call("lib/porch/offices.ts", "createOffice", { name: "Office of the Pastor", actions: ["chat"] });
+  const t3 = await tick();
+  await cora.call(MG, "setTourOrder", { order: ["events", "pray"] });
+  const t4 = await tick();
+  record("sanity", "settings", "Steps 3 and 4 tick themselves when an office is made and the Tour doors are ordered", t3.offices === true && t4.tour === true && t4.invite === false);
+  await helper("joinPorch", { email: cal.email, porchId: porchC });
+  const setupDone = await cora.call(MG, "manageSetup");
+  record("sanity", "settings", "Step 5 ticks when the first member joins, and with all five done the checklist goes away", doneCount(setupDone) === 5 && setupDone.show === false, JSON.stringify(setupDone?.done ?? {}));
+  const calHides = await cal.call(MG, "hideSetup", { hidden: true });
+  const benHides = await ben.call(MG, "hideSetup", { hidden: true });
+  const annHides = await ann.call(MG, "hideSetup", { hidden: true });
+  const annAfter = await ann.call(MG, "manageSetup");
+  const coraAfter = await cora.call(MG, "manageSetup");
+  await ann.call(MG, "hideSetup", { hidden: false });
+  record("sanity", "settings", "A Lead admin can hide the checklist before it's finished", annHides?.ok === true && annAfter?.show === false && annAfter?.hidden === true);
+  record("isolation", "settings", "…a member can't hide it, and hiding it in one church doesn't hide it in another", calHides?.ok === false && coraAfter?.hidden === false && (benHides?.ok === true ? (await ann.call(MG, "manageSetup"))?.hidden === false : true));
+
   console.log("\nThe test database runs like the live one");
   const dbWho = await helper("whoAmI");
   record("sanity", "accounts", "The test database runs as a Neon-like owner account (not all-powerful), and the app switches to the limited account for people", dbWho?.ok === true && dbWho.owner === "porch_owner" && dbWho.superuser === false && dbWho.canSwitch === true, JSON.stringify(dbWho ?? {}));

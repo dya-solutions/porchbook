@@ -57,6 +57,13 @@ export const ON_HOLD = {
   // after a week with no problems, their code is deleted (with the unused code the audit found). ----
   /** A05: Admin tools → Delete events (one button that wiped every event video, flyer and announcement). */
   deleteAllEvents: true,
+  /**
+   * 9 Dec 2026: the old, scattered admin entries (in Your account: People waiting to join, Branches,
+   * Admins, Porch settings, Admin tools, User's complaints, Edit words; the Admin tools panel on the
+   * Porch page; and the old pages /roll, /waiting-to-join, /porch-settings, /porch-admins and
+   * /porch-branches, which now open Manage). Everything is in the Manage dashboard instead.
+   */
+  oldAdminEntries: true,
   /** A06: Reset password on a member's page (the founder setting a member's password). */
   memberPasswordReset: true,
   /** A08: "You appear as" (Online / Do not disturb / Hidden). "Show me on the porch" stays; Do not disturb returns with calls. */

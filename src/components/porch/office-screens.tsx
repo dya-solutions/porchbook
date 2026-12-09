@@ -96,13 +96,14 @@ let homeMemory: { offices: OfficeCard[]; isFounder: boolean } | null = null;
 
 type Person = { userId: string; displayName: string };
 
-export function OfficesList() {
+/** `inManage` (9 Dec 2026): Manage → Offices, where admins create and edit offices. */
+export function OfficesList({ inManage = false }: { inManage?: boolean } = {}) {
   const user = useCurrentUser();
   const [offices, setOffices] = useState<OfficeCard[]>(homeMemory?.offices ?? []);
   const [isAdmin, setIsAdmin] = useState(homeMemory?.isFounder ?? false);
   const [people, setPeople] = useState<Person[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(homeMemory ? "ready" : "loading");
-  const [managing, setManaging] = useState(false);
+  const [managing, setManaging] = useState(inManage);
   const [editing, setEditing] = useState<string>("");
   const [tick, setTick] = useState(0);
 
@@ -131,12 +132,18 @@ export function OfficesList() {
 
   return (
     <div className="pb ofc">
-      <div>
-        <h1 className="pb-ttl" style={{ fontSize: 28 }}>Offices</h1>
-        <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 15 }}>
-          Reach the right people in your church.
+      {inManage ? (
+        <p className="pb-quiet" style={{ margin: 0, fontSize: 15 }}>
+          Each office has a head and offers members ways to reach it. Tap Edit to change one.
         </p>
-      </div>
+      ) : (
+        <div>
+          <h1 className="pb-ttl" style={{ fontSize: 28 }}>Offices</h1>
+          <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 15 }}>
+            Reach the right people in your church.
+          </p>
+        </div>
+      )}
 
       {offices.map((office) =>
         managing && editing === office.key ? (
@@ -182,7 +189,7 @@ export function OfficesList() {
         <div className="pb-card" style={{ padding: 16 }}>
           <p style={{ margin: 0, fontWeight: 700 }}>No offices yet</p>
           <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 14 }}>
-            {isAdmin ? "Create your church's first office below." : "Your church hasn't set up its offices yet."}
+            {isAdmin ? (inManage ? "Create your church's first office below." : "Create offices in Manage → Offices.") : "Your church hasn't set up its offices yet."}
           </p>
         </div>
       ) : null}
@@ -198,11 +205,19 @@ export function OfficesList() {
         />
       ) : null}
 
-      <p className="pb-quiet" style={{ margin: "2px 4px 0", fontSize: 13 }}>
-        Each church sets up its own offices.
-      </p>
+      {inManage ? null : (
+        <p className="pb-quiet" style={{ margin: "2px 4px 0", fontSize: 13 }}>
+          Each church sets up its own offices.
+        </p>
+      )}
 
-      {isAdmin ? (
+      {isAdmin && !inManage ? (
+        // 9 Dec 2026: offices are created and changed in Manage → Offices.
+        <Link to="/manage" search={{ s: "offices" } as never} className="pb-btn2" style={{ textDecoration: "none" }}>
+          Manage offices
+        </Link>
+      ) : null}
+      {isAdmin && inManage ? (
         <div className="ofc-admin">
           {managing ? (
             <>
@@ -211,16 +226,11 @@ export function OfficesList() {
                   New office
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="pb-btn2"
-                onClick={() => {
-                  setManaging(false);
-                  setEditing("");
-                }}
-              >
-                Done
-              </button>
+              {editing ? (
+                <button type="button" className="pb-btn2" onClick={() => setEditing("")}>
+                  Cancel
+                </button>
+              ) : null}
             </>
           ) : (
             <button

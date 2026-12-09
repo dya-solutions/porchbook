@@ -2,7 +2,7 @@
 // anyone who started or runs a porch.
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { blockedAttempts, decidePorch, myPorches, waitingPorches } from "@/lib/porch/porch-join";
+import { blockedAttempts, decidePorch, myPorches, waitingPorches, actAs } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
 import { shown as featureShown } from "@/lib/porch/on-hold";
@@ -235,6 +235,18 @@ export function YourPorches() {
               <span className="ofc-hint">{kindName(porch.kind)} · you're an admin</span>
             </span>
             <span className={`pb-tag ${porch.status === "approved" ? "is-green" : "is-quiet"}`}>{statusName(porch.status)}</span>
+            {/* 9 Dec 2026 (UX walkthrough): open each porch you run from here. */}
+            {porch.kind === "church" ? (
+              <Link to="/manage" className="pb-btn2 ofc-open">Manage</Link>
+            ) : (
+              <button
+                type="button"
+                className="pb-btn2 ofc-open"
+                onClick={() => void actAs({ data: { porchId: porch.id } }).then((result) => result?.ok && window.location.replace("/manage"))}
+              >
+                Open
+              </button>
+            )}
           </div>
         ))}
       </div>

@@ -186,6 +186,86 @@ export function PbIcon({ name, size = 24 }: { name: string; size?: number }) {
     ),
     back: <path d="M15 5l-7 7 7 7" />,
     phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+    // 9 Dec 2026: Manage
+    manage: (
+      <>
+        <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="10" cy="17" r="2" />
+      </>
+    ),
+    grid: (
+      <>
+        <rect x="4" y="4" width="7" height="7" rx="1.5" />
+        <rect x="13" y="4" width="7" height="7" rx="1.5" />
+        <rect x="4" y="13" width="7" height="7" rx="1.5" />
+        <rect x="13" y="13" width="7" height="7" rx="1.5" />
+      </>
+    ),
+    people: (
+      <>
+        <circle cx="9" cy="9" r="3" />
+        <path d="M3.5 19c1-2.6 3-4 5.5-4s4.5 1.4 5.5 4" />
+        <path d="M15.5 6.2a3 3 0 0 1 0 5.6M17.5 15.3c1.3.6 2.3 1.9 3 3.7" />
+      </>
+    ),
+    invite: (
+      <>
+        <circle cx="10" cy="9" r="3.2" />
+        <path d="M4 19c1.2-2.6 3.3-3.8 6-3.8 1 0 1.9.2 2.7.5M18 14v6M15 17h6" />
+      </>
+    ),
+    gear: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
+      </>
+    ),
+    inbox: (
+      <>
+        <path d="M4 13l2.5-8h11L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+        <path d="M4 13h5l1 2h4l1-2h5" />
+      </>
+    ),
+    shield: <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />,
+    megaphone: (
+      <>
+        <path d="M4 10v4h3l8 4V6l-8 4z" />
+        <path d="M18 9.5a3.5 3.5 0 0 1 0 5M8 14l1 5h2.5" />
+      </>
+    ),
+    up: <path d="M6 15l6-6 6 6" />,
+    down: <path d="M6 9l6 6 6-6" />,
+    palette: (
+      <>
+        <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.8 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z" />
+        <circle cx="7.5" cy="11" r="1" />
+        <circle cx="10" cy="7" r="1" />
+        <circle cx="14.5" cy="7" r="1" />
+      </>
+    ),
+    branch: (
+      <>
+        <circle cx="6" cy="5" r="2" />
+        <circle cx="6" cy="19" r="2" />
+        <circle cx="18" cy="8" r="2" />
+        <path d="M6 7v10M18 10c0 4-6 3-12 7" />
+      </>
+    ),
+    sound: (
+      <>
+        <path d="M4 10v4h4l5 4V6l-5 4z" />
+        <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+      </>
+    ),
+    play: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="3" />
+        <path d="M10 9l5 3-5 3z" />
+      </>
+    ),
+    pen: <path d="M15 5l4 4L8 20H4v-4zM13 7l4 4" />,
+    check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
     person: (
       <>
         <circle cx="12" cy="9" r="3.2" />
@@ -239,9 +319,10 @@ export const MAIN_TABS = [
   { to: "/messages", label: "Chat", icon: "chat", match: (path: string) => path.startsWith("/messages") },
 ] as const;
 
-export function BottomNav({ pathname, unread }: { pathname: string; unread: number }) {
+/** `manage` (9 Dec 2026): admins and office heads get a sixth tab, Manage, with a count of what's waiting. */
+export function BottomNav({ pathname, unread, manage = false, waiting = 0 }: { pathname: string; unread: number; manage?: boolean; waiting?: number }) {
   return (
-    <nav className="pb pb-nav" aria-label="Main">
+    <nav className={`pb pb-nav${manage ? " has-manage" : ""}`} aria-label="Main">
       {MAIN_TABS.map((tab) => {
         const on = tab.match(pathname);
         return (
@@ -258,6 +339,13 @@ export function BottomNav({ pathname, unread }: { pathname: string; unread: numb
           </Link>
         );
       })}
+      {manage ? (
+        <Link to="/manage" aria-current={pathname === "/manage" ? "page" : undefined} className={pathname === "/manage" ? "is-on" : ""}>
+          <PbIcon name="manage" />
+          <span>Manage</span>
+          {waiting > 0 ? <span className="pb-badge">{waiting > 9 ? "9+" : waiting}</span> : null}
+        </Link>
+      ) : null}
     </nav>
   );
 }

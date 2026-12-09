@@ -13,6 +13,8 @@ export type PorchLook = {
   theme: ThemeId;
   admin: boolean;
   tourOff: string[];
+  /** 9 Dec 2026: the order of the Tour doors (Manage → Tour). Empty: the usual order. */
+  tourOrder: string[];
   member: boolean;
   owner: boolean;
   waiting: boolean;
@@ -51,8 +53,8 @@ export const myPorchLook = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<PorchLook> => {
     const sql = await getSql();
-    const rows = await sql.query<{ id: number; name: string; short_name: string; theme: string | null; admin: unknown; tour_off: unknown; status: string; accent: string | null }>(
-      `select p.id, p.name, p.short_name, p.status, s.theme, s.tour_off, s.accent, is_porch_admin($1) as admin
+    const rows = await sql.query<{ id: number; name: string; short_name: string; theme: string | null; admin: unknown; tour_off: unknown; tour_order: unknown; status: string; accent: string | null }>(
+      `select p.id, p.name, p.short_name, p.status, s.theme, s.tour_off, to_jsonb(s) -> 'tour_order' as tour_order, s.accent, is_porch_admin($1) as admin
          from porches p left join porch_settings s on s.porch_id = p.id
         where p.id = my_porch($1)`,
       [context.userId],
@@ -76,6 +78,7 @@ export const myPorchLook = createServerFn({ method: "POST" })
       // My 20 and Transport are Phaneroo's alone: always off for every other church.
       tourOff: phaneroo ? doorList(row?.tour_off) : [...new Set([...doorList(row?.tour_off), ...PHANEROO_ONLY_DOORS])],
       phaneroo,
+      tourOrder: doorList(row?.tour_order),
       // Stage 5a: not in a church yet (joins with an invite code), and the platform owner.
       member: Boolean(row),
       owner: isTrue(owner[0]?.owner),
@@ -141,6 +144,10 @@ export const setPorchAccent = createServerFn({ method: "POST" })
        on conflict (porch_id) do update set accent = excluded.accent, updated_at = now()`,
       [context.userId, data.accent],
     );
+    // 9 Dec 2026: "Get your porch ready" ticks step 1 once the Lead admin has chosen a colour
+    // (a new church starts with one already, so having an accent isn't enough).
+    await sql.query("alter table porch_settings add column if not exists accent_chosen boolean not null default false");
+    await sql.query("update porch_settings set accent_chosen = true where porch_id = my_porch($1)", [context.userId]);
     return { ok: true as const };
   });
 

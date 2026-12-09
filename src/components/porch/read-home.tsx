@@ -127,7 +127,10 @@ export function ReadHome({
         <span className="pb-btn" style={{ minHeight: 46, width: "fit-content", fontSize: 15 }}>Continue reading</span>
       </button>
 
+      {/* 9 Dec 2026 (UX walkthrough): no empty heading when the church has nothing on its shelf yet. */}
+      {hasDevotion || admin || books.length ? (
       <p className="ofc-sec" style={{ margin: "4px 4px 0" }}>From your church</p>
+      ) : null}
       <div className="read-shelf">
         {hasDevotion ? (
           <button type="button" className="read-book" onClick={() => onOpen("devotion")}>
@@ -148,12 +151,12 @@ export function ReadHome({
             <span className="read-book-hint">{today}</span>
           </button>
         ) : admin ? (
-          <Link to="/porch-settings" className="read-book">
+          <Link to="/manage" search={{ s: "settings", f: "devotional" } as never} className="read-book">
             <span className="read-cover" style={{ background: "var(--pb-raised)", color: "var(--pb-quiet)" }}>
               <Icon name="sun" />
             </span>
             <span className="read-book-name">Set up a devotional</span>
-            <span className="read-book-hint">In Porch settings</span>
+            <span className="read-book-hint">In Manage → Settings</span>
           </Link>
         ) : null}
         {books.map((book) => (

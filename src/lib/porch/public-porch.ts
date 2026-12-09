@@ -23,9 +23,36 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS"Z"'`;
 export const PUBLIC_POST_MAX = 1500;
 
+/**
+ * 9 Dec 2026 (Manage → Public page): the porch whose public side you're working on. The porch asked
+ * for, when you're one of its Lead admins or Public page editors; otherwise the porch you're acting as.
+ */
+const PUBLIC_PORCH = (uid: string, pid: string) =>
+  `(case when coalesce(${pid}, 0) > 0 and can_act_as(${uid}, ${pid}) then ${pid}
+         else (select acting_porch_id from profiles where user_id = ${uid} and can_act_as(${uid}, acting_porch_id)) end)`;
+const porchIdOf = (input: unknown) => {
+  const raw = Number(input && typeof input === "object" ? (input as Record<string, unknown>).porchId : 0);
+  return Number.isInteger(raw) && raw > 0 ? raw : 0;
+};
+
 let ready: Promise<void> | null = null;
 export function ensurePublic(sql: Sql) {
   ready ??= (async () => {
+    // 9 Dec 2026: a porch's own photo, shown on its public page (Manage → Public page).
+    await sql.query(`create table if not exists porch_photos (
+      porch_id integer primary key references porches (id) on delete cascade,
+      mime text not null default 'image/jpeg',
+      data text not null,
+      updated_at timestamptz not null default now()
+    )`);
+    // The photo is public, but the table has a porch_id, so the database keeps its rows to the
+    // church's own members. These two functions read it for anyone (the photo only, nothing else).
+    await sql.query(`create or replace function porch_photo_at(pid integer) returns bigint language sql stable security definer set search_path = public as $$
+      select extract(epoch from updated_at)::bigint from porch_photos where porch_id = pid
+    $$`);
+    await sql.query(`create or replace function porch_photo_file(pid integer) returns table (mime text, data text) language sql stable security definer set search_path = public as $$
+      select mime, data from porch_photos where porch_id = pid
+    $$`);
     await sql.query(`create table if not exists public_posts (
       id serial primary key,
       porch_id integer not null references porches (id) on delete cascade,
@@ -210,16 +237,15 @@ export const createPublicPost = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     const record = asRecord(input);
     const raw = record.body;
-    return { body: typeof raw === "string" ? raw.replace(/[ \t]+/g, " ").trim().slice(0, PUBLIC_POST_MAX) : "", toBranches: record.toBranches === true };
+    return { body: typeof raw === "string" ? raw.replace(/[ \t]+/g, " ").trim().slice(0, PUBLIC_POST_MAX) : "", toBranches: record.toBranches === true, porchId: porchIdOf(input) };
   })
   .handler(async ({ context, data }) => {
     if (!data.body) return { ok: false as const, error: "Write something first." };
     const sql = await getSql();
     await ensurePublic(sql);
     const rows = await sql.query<{ id: number | null; status: string | null; name: string | null }>(
-      `select c.id, c.status, c.name from profiles p join porches c on c.id = p.acting_porch_id
-        where p.user_id = $1 and can_act_as($1, c.id)`,
-      [context.userId],
+      `select c.id, c.status, c.name from porches c where c.id = ${PUBLIC_PORCH("$1", "$2::int")} and can_act_as($1, c.id)`,
+      [context.userId, data.porchId],
     );
     const porch = rows[0];
     if (!porch?.id) {
@@ -244,16 +270,16 @@ export const createPublicPost = createServerFn({ method: "POST" })
 /** Take a public post down (the porch's admins, acting as it). */
 export const removePublicPost = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: unknown) => ({ postId: Number(asRecord(input).postId) || 0 }))
+  .validator((input: unknown) => ({ postId: Number(asRecord(input).postId) || 0, porchId: porchIdOf(input) }))
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     await ensurePublic(sql);
     const rows = await sql.query(
       `update public_posts pp set removed_at = now()
         where pp.id = $1 and pp.removed_at is null
-          and pp.porch_id = (select acting_porch_id from profiles where user_id = $2) and can_act_as($2, pp.porch_id)
+          and pp.porch_id = ${PUBLIC_PORCH("$2", "$3::int")} and can_act_as($2, pp.porch_id)
         returning pp.id`,
-      [data.postId, context.userId],
+      [data.postId, context.userId, data.porchId],
     );
     if (!rows.length) return { ok: false as const, error: "Only the porch's admins, acting as it, can take its posts down." };
     return { ok: true as const };
@@ -282,6 +308,8 @@ export type PorchCard = {
   /** Stage 7: the main church this porch is a (linked) branch of. */
   mainId: number | null;
   mainName: string;
+  /** 9 Dec 2026: the porch's photo ("" when it has none). */
+  photoUrl: string;
 };
 
 const CARD_SELECT = `
@@ -292,7 +320,8 @@ const CARD_SELECT = `
          bm.id as main_id, bm.name as main_name,
          exists (select 1 from porch_admins a where a.user_id = $1 and a.porch_id = c.id and (c.kind = 'ministry' or in_porch($1, c.id))) as admin_here,
          (c.kind = 'church' and church_of($1) is null) as can_ask,
-         can_act_as($1, c.id) as runs
+         can_act_as($1, c.id) as runs,
+         porch_photo_at(c.id) as photo_at
     from porches c left join porch_settings s on s.porch_id = c.id
     left join porches bm on bm.id = c.main_porch_id and c.branch_status = 'linked' and bm.status = 'approved'`;
 
@@ -315,6 +344,7 @@ type CardRow = {
   runs: unknown;
   main_id: number | null;
   main_name: string | null;
+  photo_at: number | string | null;
 };
 function toCard(row: CardRow): PorchCard {
   return {
@@ -335,6 +365,7 @@ function toCard(row: CardRow): PorchCard {
     runs: yes(row.runs),
     mainId: row.main_id ? Number(row.main_id) : null,
     mainName: row.main_name ?? "",
+    photoUrl: row.photo_at ? `/api/porch-photo/${Number(row.id)}?v=${row.photo_at}` : "",
   };
 }
 
@@ -480,15 +511,15 @@ export const saveDescription = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => {
     const raw = asRecord(input).description;
-    return { description: typeof raw === "string" ? raw.replace(/[ \t]+/g, " ").trim().slice(0, 400) : "" };
+    return { description: typeof raw === "string" ? raw.replace(/[ \t]+/g, " ").trim().slice(0, 400) : "", porchId: porchIdOf(input) };
   })
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql.query(
       `update porches c set description = $2
-        where c.id = (select acting_porch_id from profiles where user_id = $1) and can_act_as($1, c.id)
+        where c.id = ${PUBLIC_PORCH("$1", "$3::int")} and can_act_as($1, c.id)
         returning c.id`,
-      [context.userId, data.description],
+      [context.userId, data.description, data.porchId],
     );
     if (!rows.length) return { ok: false as const, error: "Continue as your porch to write its description." };
     return { ok: true as const };
@@ -497,10 +528,11 @@ export const saveDescription = createServerFn({ method: "POST" })
 /** The public posts of the porch you're acting as (for its own screen). */
 export const myPorchPublicPosts = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+  .validator((input: unknown) => ({ porchId: porchIdOf(input) }))
+  .handler(async ({ context, data }) => {
     const sql = await getSql();
     await ensurePublic(sql);
-    const acting = await sql.query<{ id: number | null }>("select acting_porch_id as id from profiles where user_id = $1 and can_act_as($1, acting_porch_id)", [context.userId]);
+    const acting = await sql.query<{ id: number | null }>(`select ${PUBLIC_PORCH("$1", "$2::int")} as id`, [context.userId, data.porchId]);
     if (!acting[0]?.id) return { ok: false as const, posts: [] as PublicPost[] };
     const posts = await postsWhere(sql, context.userId, "pp.porch_id = $2", [acting[0].id], 30);
     // Stage 7: how many linked branches it has (for "Also show to our branches' followers").
