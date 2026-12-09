@@ -142,8 +142,11 @@ function askAs(): string | null {
 
 /** A set-up statement (create/alter/do…) that lost a race with another copy of the app. */
 function isSetupRace(text: string, err: unknown): boolean {
-  if (!/^\s*(create|alter|do|drop|comment|grant)\b/i.test(text)) return false;
   const code = (err as { code?: string } | null)?.code;
+  // 9 Dec 2026: during start-up every step is set-up (including "select porch_lock(…)", which
+  // switches on a table's church lock), so a lost race is retried there too.
+  if (!databaseLockReady && (code === "XX000" || code === "40P01")) return true;
+  if (!/^\s*(create|alter|do|drop|comment|grant)\b/i.test(text)) return false;
   // 23505: two copies wrote the same catalog row; 42P07/42710: "already exists";
   // XX000 "tuple concurrently updated"; 40P01 deadlock.
   return code === "23505" || code === "42P07" || code === "42710" || code === "XX000" || code === "40P01";

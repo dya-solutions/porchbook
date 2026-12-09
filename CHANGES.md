@@ -1352,6 +1352,7 @@ JT approved the Manage dashboard and asked for four fixes.
 - **"Manage" once:** the top bar shows only the church name; the big heading says Manage (as on Calls).
 - **Member details:** the phone number has two small buttons, **Call** (opens the phone's dialler) and **WhatsApp**. Numbers saved without a country code get +256 (Uganda) for these links. Long emails break after the @, never in the middle of a word.
 - **/start:** fixed the "hydration" error. The server drew a different first screen than the phone (it doesn't know who is signed in), so the page now waits until it's running on the phone.
+- **Start-up race:** when a new version goes live, two copies of the server can set up the database at the same moment. One step (switching on each church's privacy lock) wasn't retried when that happened, which put two harmless errors in the live log. It now waits a moment and tries again, like the other set-up steps.
 - Two-church test: 400 passed, 0 failed.
 
 ## Approved for the redesign stage
