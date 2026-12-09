@@ -1288,6 +1288,17 @@ It was tried with the old butterfly put back, and it failed as it should.
 - **two-church test: 374 passed, 0 failed** (including the 6 new Brand checks);
 - before and after pictures of 32 screens in Light and Dark, plus a browser tab, phone home screen, WhatsApp share, phone alert and the code email: `before-brand-sweep/` and `after-brand-sweep/`, side by side in `compare-before-brand-sweep-vs-after-brand-sweep.html`. The after pictures load no old picture and show no old colour on any screen.
 
+### 31. Calls polish (9 Dec 2026)
+
+JT approved the call redesign and asked for four small fixes.
+
+- **Shrunk-call bar:** the bar at the top while you use the app during a call is now Porchbook olive (darker olive in Dark), not bright green.
+- **"Calls" once:** the top bar on the Calls page no longer says "Calls" under the church name; only the big heading does.
+- **Short call lines:** each line is now short and never cut off: "Outgoing · 9:16 AM", "Missed · Yesterday", "Unavailable · Mon" (Unavailable = their Do not disturb was on).
+- **Grouped by person, like WhatsApp:** one line per person with a count, e.g. "Daniel Sample (6)", showing the last call. A tap opens each call with its time ("Today, 9:19 AM") and length. The list now looks at your last 80 calls (was 15).
+- Answer stays green and End red, as on every phone.
+- Pictures: `after-calls-polish/`. Two-church test: 374 passed, 0 failed.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

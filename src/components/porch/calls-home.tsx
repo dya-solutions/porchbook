@@ -61,33 +61,104 @@ export function QuietSwitch() {
   );
 }
 
-const when = (at: string) => {
+// 9 Dec 2026: short call lines ("Missed · 12:45") that never get cut off, and calls grouped by
+// person like WhatsApp ("Daniel Sample (5)"); a tap shows each call.
+const clock = (date: Date) => date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const daysAgo = (date: Date) => Math.floor((new Date(new Date().toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86400000);
+
+/** Short: "12:45" today, then "Yesterday", "Mon", "3 Dec". */
+const whenShort = (at: string) => {
   const date = new Date(at);
-  const now = new Date();
-  const days = Math.floor((new Date(now.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86400000);
-  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  if (days <= 0) return time;
-  if (days === 1) return `Yesterday, ${time}`;
-  if (days < 7) return `${date.toLocaleDateString(undefined, { weekday: "long" })}, ${time}`;
+  const days = daysAgo(date);
+  if (days <= 0) return clock(date);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return date.toLocaleDateString(undefined, { weekday: "short" });
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 };
 
+/** For one call in the opened list: "Today, 12:45", "Yesterday, 09:10", "3 Dec, 18:02". */
+const whenFull = (at: string) => {
+  const date = new Date(at);
+  const days = daysAgo(date);
+  if (days <= 0) return `Today, ${clock(date)}`;
+  if (days === 1) return `Yesterday, ${clock(date)}`;
+  return `${date.toLocaleDateString(undefined, days < 7 ? { weekday: "short" } : { day: "numeric", month: "short" })}, ${clock(date)}`;
+};
+
 function describe(row: Row) {
-  const missed = !row.outgoing && (row.status === "missed" || row.status === "busy" || row.status === "dnd" || row.status === "ringing");
+  const missed = !row.outgoing && row.status !== "answered" && row.status !== "ended" && row.status !== "declined";
   const word = row.outgoing
     ? row.status === "answered" || row.status === "ended"
       ? "Outgoing"
       : row.status === "declined"
         ? "Declined"
         : row.status === "dnd"
-          ? "Do not disturb was on"
+          ? "Unavailable"
           : "No answer"
     : missed
       ? "Missed"
       : row.status === "declined"
-        ? "You declined"
+        ? "Declined"
         : "Incoming";
   return { missed, word, icon: missed ? "missed" : row.outgoing ? "outgoing" : "incoming" };
+}
+
+type Group = { withId: string; withName: string; calls: Row[] };
+
+/** All calls with the same person together, the most recent person first. */
+function byPerson(rows: Row[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const row of rows) {
+    const group = groups.get(row.withId) ?? { withId: row.withId, withName: row.withName, calls: [] };
+    group.calls.push(row);
+    groups.set(row.withId, group);
+  }
+  return [...groups.values()];
+}
+
+function RecentPerson({ group, photo }: { group: Group; photo: string | null }) {
+  const [open, setOpen] = useState(false);
+  const last = group.calls[0];
+  const info = describe(last);
+  const count = group.calls.length;
+  return (
+    <li className={`ch-person${open ? " is-open" : ""}`}>
+      <div className="ch-row">
+        <button type="button" className="ch-open" aria-expanded={open} aria-label={`${group.withName}, ${count} ${count === 1 ? "call" : "calls"}. Show each call`} onClick={() => setOpen((value) => !value)}>
+          <PbAvatar id={group.withId} name={group.withName} imageUrl={photo} size={48} />
+          <span className="ch-who">
+            <b className={info.missed ? "is-missed" : ""}>
+              {group.withName}
+              {count > 1 ? <span className="ch-count"> ({count})</span> : null}
+            </b>
+            <small className={info.missed ? "is-missed" : ""}>
+              <CallIcon name={last.video ? "video" : info.icon} size={15} />
+              {info.word} · {whenShort(last.at)}
+            </small>
+          </span>
+        </button>
+        <CallButton userId={group.withId} name={group.withName} video={last.video} />
+      </div>
+      {open ? (
+        <ul className="ch-calls" aria-label={`Calls with ${group.withName}`}>
+          {group.calls.map((row) => {
+            const one = describe(row);
+            return (
+              <li key={row.id} className={one.missed ? "is-missed" : ""}>
+                <CallIcon name={one.icon} size={15} />
+                <span className="ch-call-word">
+                  {one.word}
+                  {row.video ? " video" : ""}
+                  {row.minutes > 0 ? ` · ${row.minutes} min` : ""}
+                </span>
+                <span className="ch-call-time">{whenFull(row.at)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </li>
+  );
 }
 
 export function CallsHome() {
@@ -161,24 +232,9 @@ export function CallsHome() {
           {rows === null ? <p className="ch-empty">Loading your calls…</p> : null}
           {rows && rows.length === 0 ? <p className="ch-empty">No calls yet. Find someone above to call them.</p> : null}
           <ul className="ch-list">
-            {(rows ?? []).map((row) => {
-              const info = describe(row);
-              return (
-                <li key={row.id} className="ch-row">
-                  <PbAvatar id={row.withId} name={row.withName} imageUrl={photos.get(row.withId) ?? null} size={48} />
-                  <span className="ch-who">
-                    <b className={info.missed ? "is-missed" : ""}>{row.withName}</b>
-                    <small className={info.missed ? "is-missed" : ""}>
-                      <CallIcon name={info.icon} size={15} />
-                      {row.video ? "Video · " : ""}
-                      {info.word}
-                      {row.minutes > 0 ? ` · ${row.minutes} min` : ""} · {when(row.at)}
-                    </small>
-                  </span>
-                  <CallButton userId={row.withId} name={row.withName} video={row.video} />
-                </li>
-              );
-            })}
+            {byPerson(rows ?? []).map((group) => (
+              <RecentPerson key={group.withId} group={group} photo={photos.get(group.withId) ?? null} />
+            ))}
           </ul>
         </section>
       )}

@@ -1220,7 +1220,8 @@ function screenName(pathname: string) {
   if (pathname === "/my-details") return "My details";
   if (pathname === "/presence") return "On the porch now";
   if (pathname === "/roll") return "The roll";
-  if (pathname.startsWith("/calls")) return "Calls";
+  // 9 Dec 2026: the Calls page shows only its big "Calls" heading (not the word twice).
+  if (pathname.startsWith("/calls")) return "";
   if (pathname === "/privacy") return "Privacy";
   return "Your porch";
 }

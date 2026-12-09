@@ -290,7 +290,7 @@ export function TopBar({
       )}
       <div className="pb-top-name">
         <p className="pb-ttl">{look?.shortName ?? "Porchbook"}</p>
-        <p>{subtitle}</p>
+        {subtitle ? <p>{subtitle}</p> : null}
       </div>
       {bell}
       {onSwitch ? (

@@ -8,5 +8,5 @@ export const myCalls = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     if (!shown("calls")) return { ok: false as const, calls: [] };
     const { callHistory } = await import("@/lib/porch/line-server.server");
-    return { ok: true as const, calls: await callHistory(context.userId, 15) };
+    return { ok: true as const, calls: await callHistory(context.userId, 80) };
   });

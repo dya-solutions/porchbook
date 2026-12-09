@@ -20,3 +20,17 @@
 /* Missed calls: a soft red */
 .ch-who .is-missed { color: #b84a3a; }
 html.pb-dark .ch-who .is-missed { color: #f0907e; }
+/* 9 Dec 2026: recent calls grouped by person; a tap shows each call */
+.ch-person + .ch-person { border-top: 1px solid var(--pb-border); }
+.ch-person .ch-row { padding: 10px 12px 10px 14px; }
+.ch-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 2px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ch-open:focus-visible { outline: 3px solid var(--pb-main); outline-offset: 2px; border-radius: 12px; }
+.ch-count { font-weight: 600; color: var(--pb-quiet); }
+.ch-calls { list-style: none; margin: 0; padding: 2px 14px 10px 74px; display: flex; flex-direction: column; }
+.ch-calls li { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 14px; color: var(--pb-quiet); }
+.ch-calls li + li { border-top: 1px solid var(--pb-border); }
+.ch-calls li svg { flex: none; }
+.ch-call-word { flex: 1; min-width: 0; color: var(--pb-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-call-time { flex: none; font-variant-numeric: tabular-nums; }
+.ch-calls li.is-missed, .ch-calls li.is-missed .ch-call-word { color: #b84a3a; }
+html.pb-dark .ch-calls li.is-missed, html.pb-dark .ch-calls li.is-missed .ch-call-word { color: #f0907e; }
