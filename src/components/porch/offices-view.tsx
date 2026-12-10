@@ -1011,6 +1011,8 @@ export function OfficeRoom({ officeKey, member, room }: { officeKey: string; mem
         )}
         {page.kind === "notes" && page.memberId && page.room !== "official" && page.notes.length ? <StatusTag status={page.requestStatus} /> : null}
       </header>
+      {/* 10 Dec 2026 (chat rebuild): where the request stands, at the top of an office chat. */}
+      {page.kind === "notes" && page.memberId && page.room !== "official" && page.notes.length ? <StatusSteps status={page.requestStatus} /> : null}
       {page.kind === "rooms" ? (
         <div className="pb-row" style={{ gap: 14, marginTop: 10 }}>
           <ActionTile action="office" size={60} />
@@ -1509,5 +1511,21 @@ function AnnounceBox({ officeKey, officeName }: { officeKey: string; officeName:
       {note ? <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>{note}</p> : null}
       <button type="submit" className="pb-btn" disabled={busy || !body.trim()}>{busy ? "Posting…" : "Post announcement"}</button>
     </form>
+  );
+}
+
+/** Sent → Confirmed → Answered, with the reached steps filled in. */
+function StatusSteps({ status }: { status: "open" | "received" | "answered" }) {
+  const at = status === "answered" ? 2 : status === "received" ? 1 : 0;
+  const steps = ["Sent", "Confirmed", "Answered"];
+  return (
+    <ol className="pb-steps" aria-label={`Request: ${steps[at]}`}>
+      {steps.map((name, i) => (
+        <li key={name} className={i <= at ? "is-done" : ""} aria-current={i === at ? "step" : undefined}>
+          <span aria-hidden="true">{i < at || status === "answered" ? "✓" : i === at ? "●" : ""}</span>
+          {name}
+        </li>
+      ))}
+    </ol>
   );
 }

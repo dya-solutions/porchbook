@@ -1,4 +1,5 @@
 import { useBackLayer } from "@/lib/porch/back-stack";
+import { shareText } from "@/lib/porch/reading-prefs";
 import { shown } from "@/lib/porch/on-hold";
 import { W, WHint, useWord } from "@/components/porch/words";
 import { useEffect, useMemo, useState } from "react";
@@ -117,6 +118,10 @@ export function EventsHome() {
   const [adding, setAdding] = useState(false);
   const [screenVideos, setScreenVideos] = useState(false);
   useBackLayer(adding, () => setAdding(false), "events:add");
+  // 10 Dec 2026 (UX rebuild): Upcoming | Past, a card list, and each event on its own page.
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [openId, setOpenId] = useState(0);
+  useBackLayer(openId > 0, () => setOpenId(0), "events:page");
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let cancel = false;
@@ -152,11 +157,49 @@ export function EventsHome() {
           </button>
         )
       ) : null}
-      {events === null ? <p className="mt-4 text-sm text-muted">Opening events…</p> : null}
-      {events?.length === 0 ? <p className="mt-4 text-sm text-muted"><W k="events.none">No events yet.</W></p> : null}
-      {events?.map((event) => (
-        <EventCard key={event.id} event={event} founder={founder} board={board} onChange={reload} />
-      ))}
+      {openId && events?.some((e) => e.id === openId) ? (
+        <EventCard key={openId} event={events.find((e) => e.id === openId)!} founder={founder} board={board} onChange={reload} />
+      ) : (
+        <>
+          <div className="pb-seg ev-tabs" role="tablist" aria-label="Events">
+            {(["upcoming", "past"] as const).map((key) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-on" : ""} onClick={() => setTab(key)}>
+                {key === "upcoming" ? "Upcoming" : "Past"}
+              </button>
+            ))}
+          </div>
+          {events === null ? (
+            <div className="ev-list" aria-label="Opening events">
+              {[1, 2].map((n) => (
+                <div key={n} className="ev-tile is-ghost" />
+              ))}
+            </div>
+          ) : null}
+          {events && events.filter((e) => (tab === "past" ? e.past : !e.past)).length === 0 ? (
+            <p className="ev-empty">
+              {tab === "past" ? "No past events yet." : founder ? "Nothing coming up. Add an event above so everyone knows." : "Nothing coming up yet. New events will show here."}
+            </p>
+          ) : null}
+          <div className="ev-list">
+            {events
+              ?.filter((e) => (tab === "past" ? e.past : !e.past))
+              .map((event) => (
+                <button key={event.id} type="button" className={`ev-tile${event.past ? " is-past" : ""}`} onClick={() => setOpenId(event.id)}>
+                  {event.flyer ? <img src={event.flyer} alt="" className="ev-tile-art" loading="lazy" decoding="async" /> : <span className="ev-tile-art is-date" aria-hidden="true"><b>{new Date(`${event.startsOn}T12:00:00Z`).getUTCDate() || ""}</b>{new Date(`${event.startsOn}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}</span>}
+                  <span className="ev-tile-words">
+                    <span className="ev-tile-title">{event.title}</span>
+                    <span className="ev-tile-m">
+                      {dates(event)}
+                      {event.gates ? ` · ${clock(event.gates)}` : ""}
+                    </span>
+                    {event.venue ? <span className="ev-tile-m">{event.venue}</span> : null}
+                    <span className="ev-tile-going">{event.past ? "Passed" : `${event.yes.toLocaleString()} going${event.mine === "yes" ? " · you too" : ""}`}</span>
+                  </span>
+                </button>
+              ))}
+          </div>
+        </>
+      )}
       {founder && shown("porchGuy") ? (
         <div className="ev-card">
           <button type="button" className={`${quietButtonClass} px-0`} onClick={() => setScreenVideos((v) => !v)}>
@@ -264,14 +307,27 @@ function EventCard({ event, founder, board, onChange }: { event: PorchEvent; fou
   const yes = event.yes - (event.mine === "yes" ? 1 : 0) + (mine === "yes" ? 1 : 0);
   const maybe = event.maybe - (event.mine === "maybe" ? 1 : 0) + (mine === "maybe" ? 1 : 0);
   return (
-    <article className={`ev-card${event.past ? " is-past" : ""}`}>
-      {event.flyer ? <img src={event.flyer} alt="" className="ev-flyer" loading="lazy" decoding="async" /> : null}
+    <article className={`ev-card ev-page${event.past ? " is-past" : ""}`}>
+      {event.flyer ? <img src={event.flyer} alt="" className="ev-flyer ev-flyer-big" decoding="async" /> : null}
       <h3>{event.title}</h3>
-      <p className="ev-m">
-        {dates(event)}
-        {event.venue ? ` · ${event.venue}` : ""}
-      </p>
-      {event.gates ? <p className="ev-m">Gates open {clock(event.gates)}</p> : null}
+      <p className="ev-m">📅 {dates(event)}</p>
+      {event.gates ? <p className="ev-m">🕒 Gates open {clock(event.gates)}</p> : null}
+      {event.venue ? (
+        <p className="ev-m">
+          📍 {event.venue} ·{" "}
+          <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.venue)}`} target="_blank" rel="noreferrer" className="ev-link">
+            Open in Maps
+          </a>
+        </p>
+      ) : null}
+      <div className="ev-acts">
+        <button type="button" onClick={() => addToCalendar(event)}>
+          Add to calendar
+        </button>
+        <button type="button" onClick={() => void shareText(`${event.title}\n${dates(event)}${event.gates ? ` · ${clock(event.gates)}` : ""}${event.venue ? `\n${event.venue}` : ""}\n${window.location.origin}/next?door=events`, event.title)}>
+          Share
+        </button>
+      </div>
       {event.about ? (
         <p className={`ev-about${more ? " is-open" : ""}`} onClick={() => setMore((v) => !v)}>
           {event.about}
@@ -285,12 +341,12 @@ function EventCard({ event, founder, board, onChange }: { event: PorchEvent; fou
           <div className="ev-seg">
             {(["yes", "maybe", "no"] as const).map((item) => (
               <button key={item} type="button" className={mine === item ? "is-on" : ""} onClick={() => void answer(item)}>
-                {item === "yes" ? <W k="events.yes">Yes</W> : item === "maybe" ? <W k="events.maybe">Maybe</W> : <W k="events.no">No</W>}
+                {item === "yes" ? "I'm going" : item === "maybe" ? <W k="events.maybe">Maybe</W> : "Can't go"}
               </button>
             ))}
           </div>
           <p className="ev-mut">
-            <W k="events.counts" vars={{ yes: yes.toLocaleString(), maybe: maybe.toLocaleString() }}>{"{yes} yes · {maybe} maybe"}</W>
+            {`${yes.toLocaleString()} going · ${maybe.toLocaleString()} maybe`}
           </p>
           <button type="button" className="ev-travel-btn" onClick={() => toggle("travel")}>
             {event.travel ? <W k="events.your-travel">Your travel & stay</W> : <W k="events.plan-travel">Travelling to it? Plan travel & stay</W>} {panel === "travel" ? "▴" : "→"}
@@ -753,4 +809,41 @@ function GuestBoard({ event }: { event: PorchEvent }) {
       </button>
     </div>
   );
+}
+
+/** 10 Dec 2026: the event as a calendar file the phone's calendar opens (all-day, or from gates-open time). */
+function addToCalendar(event: PorchEvent) {
+  const d = (value: string) => value.replace(/-/g, "");
+  const esc = (value: string) => value.replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+  const next = (value: string) => {
+    const t = new Date(`${value}T12:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + 1);
+    return t.toISOString().slice(0, 10).replace(/-/g, "");
+  };
+  const timed = /^\d{2}:\d{2}$/.test(event.gates) && (!event.endsOn || event.endsOn === event.startsOn);
+  const start = timed ? `DTSTART:${d(event.startsOn)}T${event.gates.replace(":", "")}00` : `DTSTART;VALUE=DATE:${d(event.startsOn)}`;
+  const end = timed ? `DTEND:${d(event.startsOn)}T${String(Math.min(23, Number(event.gates.slice(0, 2)) + 3)).padStart(2, "0")}${event.gates.slice(3)}00` : `DTEND;VALUE=DATE:${next(event.endsOn || event.startsOn)}`;
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Porchbook//Events//EN",
+    "BEGIN:VEVENT",
+    `UID:porchbook-event-${event.id}@porchbook.app`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+    start,
+    end,
+    `SUMMARY:${esc(event.title)}`,
+    event.venue ? `LOCATION:${esc(event.venue)}` : "",
+    event.about ? `DESCRIPTION:${esc(event.about.slice(0, 800))}` : "",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].filter(Boolean).join("\r\n");
+  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${event.title.replace(/[^a-z0-9]+/gi, "-").slice(0, 40) || "event"}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

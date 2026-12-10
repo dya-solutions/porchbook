@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type UIEvent } from "react";
-import { ChevronLeft, Search, Send, Star, X } from "lucide-react";
+import { Camera, Check, CheckCheck, ChevronLeft, Clock, Copy, Pencil, Pin, Reply, Search, Send, Star, Trash2, X } from "lucide-react";
+import { Sheet } from "@/components/porch/sheet";
+import { shrinkPicture, useVisibleScreen } from "@/lib/porch/shrink-picture";
+import { useBackLayer } from "@/lib/porch/back-stack";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getThread, sendMessage, setResponding } from "@/lib/porch/api";
 import { deleteMessage, editMessage, pinMessage, reactMessage, starMessage } from "@/lib/porch/chat";
@@ -64,6 +67,12 @@ export function ThreadView({ userId }: { userId: string }) {
   const [find, setFind] = useState("");
   const [starsOnly, setStarsOnly] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // 10 Dec 2026 (chat rebuild): a photo waiting to be sent, a photo opened large, a small "Copied".
+  const [photo, setPhoto] = useState("");
+  const [bigPhoto, setBigPhoto] = useState("");
+  const [toast, setToast] = useState("");
+  useBackLayer(Boolean(bigPhoto), () => setBigPhoto(""), "chat:photo");
+  const screen = useVisibleScreen();
   const scroller = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const hold = useRef<{ id: number; timer: number; x: number; y: number; swiped: boolean } | null>(null);
@@ -164,7 +173,7 @@ export function ThreadView({ userId }: { userId: string }) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || pending || !page) return;
+    if ((!body && !photo) || pending || !page) return;
     setPending(true);
     setError("");
     if (editing) {
@@ -182,7 +191,8 @@ export function ThreadView({ userId }: { userId: string }) {
     const optimistic: DirectMessage = {
       id: -Date.now(),
       authorId: viewerId,
-      body,
+      body: body || (photo ? "📷 Photo" : ""),
+      photo: photo || "",
       createdAt: new Date().toISOString(),
       mine: true,
       edited: false,
@@ -197,15 +207,18 @@ export function ThreadView({ userId }: { userId: string }) {
     setPage({ ...page, messages: [...page.messages, optimistic], responding: page.responding });
     setDraft("");
     const answering = reply;
+    const sending = photo;
     setReply(null);
+    setPhoto("");
     stickRef.current = true;
     const result = await sendMessage({
-      data: { userId, body, replyTo: answering?.id ?? null, ...seed },
+      data: { userId, body, photo: sending || undefined, replyTo: answering?.id ?? null, ...seed } as never,
     });
     setPending(false);
     if (!result.ok) {
       setPage(page);
       setDraft(body);
+      setPhoto(sending);
       setReply(answering);
       setError(result.error);
       return;
@@ -264,7 +277,10 @@ export function ThreadView({ userId }: { userId: string }) {
   let lastDay = "";
 
   return (
-    <div className="pb pb-convo pc-thread fixed inset-x-0 top-[var(--porch-head,7.25rem)] bottom-0 z-10 flex flex-col lg:relative lg:z-auto lg:h-[calc(100dvh-8.5rem)] lg:overflow-hidden lg:rounded-3xl">
+    <div
+      className="pb pb-convo pc-thread pb-convo-full flex flex-col lg:relative lg:z-auto lg:h-[calc(100dvh-8.5rem)] lg:overflow-hidden lg:rounded-3xl"
+      style={screen ? ({ ["--convo-h" as string]: `${screen.height}px`, ["--convo-top" as string]: `${screen.top}px` }) : undefined}
+    >
       <header className="pb-convo-head">
         <Link to="/messages" aria-label="Back" className="pb-iconbtn">
           <ChevronLeft className="size-5" aria-hidden="true" />
@@ -338,7 +354,7 @@ export function ThreadView({ userId }: { userId: string }) {
       <div ref={scroller} onScroll={onScroll} className="pb-convo-notes">
         {shown.length === 0 ? (
           <p className="pb-quiet" style={{ paddingTop: 40, textAlign: "center", fontSize: 14 }}>
-            {needle || starsOnly ? "Nothing matches." : mineSpace ? "A note just for you." : "Say hello. Swipe a message to reply."}
+            {needle || starsOnly ? "Nothing matches." : mineSpace ? "A note just for you." : "Say hello. Swipe a message right to reply, or press and hold it for more."}
           </p>
         ) : (
           shown.map((message) => {
@@ -348,7 +364,7 @@ export function ThreadView({ userId }: { userId: string }) {
             return (
               <div key={message.id} id={`msg-${message.id}`}>
                 {showDay ? (
-                  <p className="pb-quiet" style={{ margin: "10px auto", width: "fit-content", fontSize: 12 }}>{day}</p>
+                  <p className="pb-convo-day">{day}</p>
                 ) : null}
                 <div className={`flex ${message.mine ? "justify-end" : "justify-start"}`}>
                   <div
@@ -367,9 +383,14 @@ export function ThreadView({ userId }: { userId: string }) {
                         {message.replyBody || "Message"}
                       </p>
                     ) : null}
+                    {message.photo && !message.deleted ? (
+                      <button type="button" className="pb-convo-photo" onPointerDown={(event) => event.stopPropagation()} onClick={() => setBigPhoto(message.photo ?? "")} aria-label="Open the photo">
+                        <img src={message.photo} alt="Photo" loading="lazy" />
+                      </button>
+                    ) : null}
                     {message.deleted ? (
                       <p className="text-sm italic opacity-70">Message deleted</p>
-                    ) : (
+                    ) : message.photo && message.body === "📷 Photo" ? null : (
                       <LinkText
                         text={message.body}
                         linkClass="underline underline-offset-2"
@@ -394,6 +415,15 @@ export function ThreadView({ userId }: { userId: string }) {
                       {message.starred ? <Star className="size-3 fill-current" /> : null}
                       {message.edited ? <span>Edited</span> : null}
                       <time dateTime={message.createdAt}>{clock(message.createdAt)}</time>
+                      {message.mine && !message.deleted && !mineSpace ? (
+                        message.id < 0 ? (
+                          <Clock className="size-3" aria-label="Sending" />
+                        ) : message.seen ? (
+                          <CheckCheck className="size-4 pb-tick-seen" aria-label="Seen" />
+                        ) : (
+                          <Check className="size-4" aria-label="Sent" />
+                        )
+                      ) : null}
                     </p>
                   </div>
                 </div>
@@ -409,56 +439,74 @@ export function ThreadView({ userId }: { userId: string }) {
           </div>
         ) : null}
       </div>
-      {menu ? (
-        <div className="pb-convo-bar pb-convo-menu">
-          <div className="flex gap-2">
-            {CHAT_REACTS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                className="pb-react-btn"
-                onClick={() => void act(() => reactMessage({ data: { messageId: menu.id, emoji, ...seed } }))}
-              >
-                {emoji}
+      <Sheet open={Boolean(menu)} onClose={() => setMenu(null)} title="Message" tag="chat:menu">
+        {menu ? (
+          <>
+            <div className="pb-convo-reacts">
+              {CHAT_REACTS.map((emoji) => (
+                <button key={emoji} type="button" className="pb-react-btn" aria-label={`React ${emoji}`} onClick={() => void act(() => reactMessage({ data: { messageId: menu.id, emoji, ...seed } }))}>
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <div className="pb-sheet-actions">
+              <button type="button" onClick={() => { setReply(menu); setEditing(null); setMenu(null); }}>
+                <Reply className="size-5" aria-hidden="true" /> Reply
               </button>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2 text-sm">
-            <button type="button" className={quietButtonClass} onClick={() => { setReply(menu); setEditing(null); setMenu(null); }}>
-              Reply
-            </button>
-            {menu.canEdit ? (
-              <button
-                type="button"
-                className={quietButtonClass}
-                onClick={() => {
-                  setEditing(menu);
-                  setReply(null);
-                  setDraft(menu.body);
-                  setMenu(null);
-                }}
-              >
-                Edit
+              {menu.body && !(menu.photo && menu.body === "📷 Photo") ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const words = menu.body;
+                    setMenu(null);
+                    void navigator.clipboard?.writeText(words).then(
+                      () => { setToast("Copied"); window.setTimeout(() => setToast(""), 1800); },
+                      () => setError("Couldn't copy."),
+                    );
+                  }}
+                >
+                  <Copy className="size-5" aria-hidden="true" /> Copy
+                </button>
+              ) : null}
+              {menu.canEdit && !menu.photo ? (
+                <button type="button" onClick={() => { setEditing(menu); setReply(null); setDraft(menu.body); setMenu(null); }}>
+                  <Pencil className="size-5" aria-hidden="true" /> Edit
+                </button>
+              ) : null}
+              <button type="button" onClick={() => void act(() => starMessage({ data: { messageId: menu.id, ...seed } }))}>
+                <Star className="size-5" aria-hidden="true" /> {menu.starred ? "Unstar" : "Star"}
               </button>
-            ) : null}
-            <button type="button" className={quietButtonClass} onClick={() => void act(() => starMessage({ data: { messageId: menu.id, ...seed } }))}>
-              {menu.starred ? "Unstar" : "Star"}
-            </button>
-            <button type="button" className={quietButtonClass} onClick={() => void act(() => pinMessage({ data: { messageId: menu.id, ...seed } }))}>
-              {page.pinned?.id === menu.id ? "Unpin" : "Pin"}
-            </button>
-            <button type="button" className={quietButtonClass} onClick={() => void act(() => deleteMessage({ data: { messageId: menu.id, everyone: false, ...seed } }))}>
-              Delete for me
-            </button>
-            {menu.canDeleteAll ? (
-              <button type="button" className={quietButtonClass} onClick={() => void act(() => deleteMessage({ data: { messageId: menu.id, everyone: true, ...seed } }))}>
-                Delete for everyone
+              <button type="button" onClick={() => void act(() => pinMessage({ data: { messageId: menu.id, ...seed } }))}>
+                <Pin className="size-5" aria-hidden="true" /> {page.pinned?.id === menu.id ? "Unpin" : "Pin"}
               </button>
-            ) : null}
-            <button type="button" className={quietButtonClass} onClick={() => setMenu(null)}>
-              Close
-            </button>
-          </div>
+              <button type="button" className="is-danger" onClick={() => void act(() => deleteMessage({ data: { messageId: menu.id, everyone: false, ...seed } }))}>
+                <Trash2 className="size-5" aria-hidden="true" /> Delete for me
+              </button>
+              {menu.canDeleteAll ? (
+                <button type="button" className="is-danger" onClick={() => void act(() => deleteMessage({ data: { messageId: menu.id, everyone: true, ...seed } }))}>
+                  <Trash2 className="size-5" aria-hidden="true" /> Delete for everyone
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </Sheet>
+      {bigPhoto ? (
+        <div className="pb-photo-big" role="dialog" aria-label="Photo" onClick={() => setBigPhoto("")}>
+          <button type="button" className="pb-photo-big-close" aria-label="Close">
+            <X className="size-6" />
+          </button>
+          <img src={bigPhoto} alt="Photo" />
+        </div>
+      ) : null}
+      {toast ? <p className="bv-toast" role="status" style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}>{toast}</p> : null}
+      {photo ? (
+        <div className="pb-convo-bar pb-convo-note">
+          <img src={photo} alt="" className="pb-convo-thumb" />
+          <p className="min-w-0 flex-1 truncate">Photo ready · add a caption or tap Send</p>
+          <button type="button" aria-label="Remove the photo" onClick={() => setPhoto("")}>
+            <X className="size-4" />
+          </button>
         </div>
       ) : null}
       {reply ? (
@@ -484,7 +532,26 @@ export function ThreadView({ userId }: { userId: string }) {
           </button>
         </div>
       ) : null}
-      <form onSubmit={onSubmit} className="ofc-compose">
+      <form onSubmit={onSubmit} className="ofc-compose pb-convo-compose">
+        {mineSpace || editing ? null : (
+          <label className="pb-convo-cam" aria-label="Send a photo">
+            <Camera className="size-5" aria-hidden="true" />
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file) return;
+                void shrinkPicture(file).then(
+                  (small) => (small ? setPhoto(small) : setError("That photo is too large. Try another.")),
+                  () => setError("Couldn't use that photo. Try another."),
+                );
+              }}
+            />
+          </label>
+        )}
         <label className="sr-only" htmlFor="private-note">
           Message
         </label>
@@ -502,7 +569,7 @@ export function ThreadView({ userId }: { userId: string }) {
           type="submit"
           aria-label="Send"
           className="ofc-send"
-          disabled={pending || !draft.trim()}
+          disabled={pending || (!draft.trim() && !photo)}
         >
           <Send className="size-5" aria-hidden="true" />
         </button>

@@ -1095,6 +1095,7 @@ type MessageRow = {
   reply_to: number | null;
   edited_at: string | null;
   deleted_at: string | null;
+  photo?: string;
 };
 
 export const listThreads = createServerFn({ method: "POST" })
@@ -1224,7 +1225,8 @@ export const getThread = createServerFn({ method: "POST" })
     const messages = await sql.query<MessageRow>(
       `select m.id, m.author_id, m.body, m.reply_to,
               to_char(m.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at,
-              m.edited_at::text as edited_at, m.deleted_at::text as deleted_at
+              m.edited_at::text as edited_at, m.deleted_at::text as deleted_at,
+              case when coalesce(m.photo, '') <> '' then left(md5(m.photo), 16) else '' end as photo
        from messages m
        where m.conversation_id = $1
          and not exists (
@@ -1250,6 +1252,14 @@ export const getThread = createServerFn({ method: "POST" })
     const byId = new Map(messages.map((message) => [num(message.id), message]));
     const now = Date.now();
     await markConversationRead(sql, conversationId, context.userId);
+    // 10 Dec 2026 (chat rebuild): when the other person last opened this conversation (for the ticks).
+    const otherRead = isSelf
+      ? []
+      : await sql.query<{ read_at: string }>(
+          `select to_char(read_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as read_at from conversation_reads where conversation_id = $1 and user_id = $2`,
+          [conversationId, data.userId],
+        );
+    const seenUpTo = otherRead[0]?.read_at ? Date.parse(otherRead[0].read_at) : 0;
     const signals = isSelf
       ? []
       : await sql.query<{ n: number }>(
@@ -1303,6 +1313,8 @@ export const getThread = createServerFn({ method: "POST" })
           reactions: [...grouped.values()],
           canEdit: mine && !deleted && age <= 15 * 60 * 1000,
           canDeleteAll: mine && !deleted && age <= 48 * 60 * 60 * 1000,
+          photo: !deleted && message.photo ? `/api/chat-photo?id=${id}&v=${message.photo}` : "",
+          seen: mine && seenUpTo > 0 && Date.parse(message.created_at) <= seenUpTo,
         };
       }),
     };
@@ -1316,11 +1328,14 @@ export const sendMessage = createServerFn({ method: "POST" })
       userId: parseUserId(raw.userId),
       body: typeof raw.body === "string" ? clip(raw.body, 2000) : "",
       replyTo: Number.isInteger(Number(raw.replyTo)) ? Number(raw.replyTo) : null,
+      // 10 Dec 2026 (chat rebuild): a photo, already made smaller on the phone.
+      photo: typeof raw.photo === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(raw.photo) && raw.photo.length <= 900_000 ? raw.photo : "",
       seed: parseSeed(raw),
     };
   })
   .handler(async ({ context, data }) => {
     if (!data.userId) return { ok: false as const, error: "Choose someone to message." };
+    if (data.photo && !data.body) data.body = "📷 Photo";
     if (!data.body) return { ok: false as const, error: "Write a note first." };
     if (data.userId === context.userId && !featureShown("mySpace")) return { ok: false as const, error: "Notes to yourself now live in My notebook." };
     const sql = await getSql();
@@ -1341,9 +1356,15 @@ export const sendMessage = createServerFn({ method: "POST" })
       if (!target.length) return { ok: false as const, error: "That message is not here to reply to." };
       replyTo = data.replyTo;
     }
+    let photo = "";
+    const photoMime = data.photo ? (/^data:([^;,]+);/.exec(data.photo)?.[1] ?? "image/jpeg") : "";
+    if (data.photo) {
+      const { storeDataUrl } = await import("@/lib/porch/stored-file.server");
+      photo = await storeDataUrl("chat", data.photo);
+    }
     await sql`
-      insert into messages (conversation_id, author_id, body, reply_to)
-      values (${conversationId}, ${context.userId}, ${data.body}, ${replyTo})
+      insert into messages (conversation_id, author_id, body, reply_to, photo, photo_mime)
+      values (${conversationId}, ${context.userId}, ${data.body}, ${replyTo}, ${photo}, ${photoMime})
     `;
     await sql`
       delete from conversation_signals

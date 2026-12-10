@@ -53,37 +53,57 @@ function Face({ name, imageUrl, id, size = 48, online }: { name: string; imageUr
   );
 }
 
+// 10 Dec 2026 (chat rebuild): a small card, shown until it's closed (once per phone).
+const ALERTS_CLOSED = "pb-chat-alerts-closed";
 function AlertsNote({ seed }: { seed: { displayName: string; email: string | null; imageUrl: string | null } }) {
   const [state, setState] = useState<"unknown" | NotificationPermission | "unsupported">("unknown");
   const [error, setError] = useState("");
+  const [closed, setClosed] = useState(true);
   useEffect(() => {
     setState(alertPermission());
+    try {
+      setClosed(localStorage.getItem(ALERTS_CLOSED) === "1");
+    } catch {
+      setClosed(false);
+    }
   }, []);
-  if (state === "unknown" || state === "unsupported" || state === "granted") return null;
+  if (closed || state === "unknown" || state === "unsupported" || state === "granted") return null;
+  const close = () => {
+    setClosed(true);
+    try {
+      localStorage.setItem(ALERTS_CLOSED, "1");
+    } catch {
+      /* this visit only */
+    }
+  };
   return (
-    <div className="pb-card" style={{ padding: "12px 16px" }}>
-      <p style={{ margin: 0, fontSize: 14 }}>
-        {state === "denied"
-          ? "Alerts are blocked in this browser. Allow them in the site settings, then come back."
-          : "Turn on alerts so a message can reach this phone even when Porchbook is closed. The message itself stays private."}
-      </p>
-      {state === "default" ? (
-        <button
-          type="button"
-          className="pb-link"
-          style={{ color: "var(--pb-main)", padding: 0 }}
-          onClick={() => {
-            setError("");
-            void enableAlerts(seed).then((result) => {
-              setState(alertPermission());
-              if (!result.ok) setError(result.error);
-            });
-          }}
-        >
-          Turn on alerts
-        </button>
-      ) : null}
-      <Fault text={error} className="mt-1" />
+    <div className="pb-card pb-chat-alerts">
+      <span className="pb-chat-alerts-icon" aria-hidden="true">🔔</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ margin: 0, fontSize: 14 }}>
+          {state === "denied" ? "Alerts are blocked. Allow them in this site's settings to hear about new messages." : "Get an alert when a message arrives."}
+        </p>
+        {state === "default" ? (
+          <button
+            type="button"
+            className="pb-link"
+            style={{ color: "var(--pb-main)", padding: 0, minHeight: 36, fontWeight: 700 }}
+            onClick={() => {
+              setError("");
+              void enableAlerts(seed).then((result) => {
+                setState(alertPermission());
+                if (!result.ok) setError(result.error);
+              });
+            }}
+          >
+            Turn on alerts
+          </button>
+        ) : null}
+        <Fault text={error} className="mt-1" />
+      </div>
+      <button type="button" className="pb-chat-alerts-x" aria-label="Close" onClick={close}>
+        ✕
+      </button>
     </div>
   );
 }

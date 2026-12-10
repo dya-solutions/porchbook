@@ -39,6 +39,7 @@ import { Route as WaitingToJoinRouteImport } from './routes/waiting-to-join'
 import { Route as ApiBibleWorkerRouteImport } from './routes/api/bible-worker'
 import { Route as ApiBrowseRouteImport } from './routes/api/browse'
 import { Route as ApiBuildRouteImport } from './routes/api/build'
+import { Route as ApiChatPhotoRouteImport } from './routes/api/chat-photo'
 import { Route as ApiCityBoardRouteImport } from './routes/api/city-board'
 import { Route as ApiDevotionPictureRouteImport } from './routes/api/devotion-picture'
 import { Route as ApiEventFlyerRouteImport } from './routes/api/event-flyer'
@@ -225,6 +226,11 @@ const ApiBrowseRoute = ApiBrowseRouteImport.update({
 const ApiBuildRoute = ApiBuildRouteImport.update({
   id: '/api/build',
   path: '/api/build',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatPhotoRoute = ApiChatPhotoRouteImport.update({
+  id: '/api/chat-photo',
+  path: '/api/chat-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCityBoardRoute = ApiCityBoardRouteImport.update({
@@ -444,6 +450,7 @@ export interface FileRoutesByFullPath {
   '/api/bible-worker': typeof ApiBibleWorkerRoute
   '/api/browse': typeof ApiBrowseRoute
   '/api/build': typeof ApiBuildRoute
+  '/api/chat-photo': typeof ApiChatPhotoRoute
   '/api/city-board': typeof ApiCityBoardRoute
   '/api/devotion-picture': typeof ApiDevotionPictureRoute
   '/api/event-flyer': typeof ApiEventFlyerRoute
@@ -513,6 +520,7 @@ export interface FileRoutesByTo {
   '/api/bible-worker': typeof ApiBibleWorkerRoute
   '/api/browse': typeof ApiBrowseRoute
   '/api/build': typeof ApiBuildRoute
+  '/api/chat-photo': typeof ApiChatPhotoRoute
   '/api/city-board': typeof ApiCityBoardRoute
   '/api/devotion-picture': typeof ApiDevotionPictureRoute
   '/api/event-flyer': typeof ApiEventFlyerRoute
@@ -583,6 +591,7 @@ export interface FileRoutesById {
   '/api/bible-worker': typeof ApiBibleWorkerRoute
   '/api/browse': typeof ApiBrowseRoute
   '/api/build': typeof ApiBuildRoute
+  '/api/chat-photo': typeof ApiChatPhotoRoute
   '/api/city-board': typeof ApiCityBoardRoute
   '/api/devotion-picture': typeof ApiDevotionPictureRoute
   '/api/event-flyer': typeof ApiEventFlyerRoute
@@ -654,6 +663,7 @@ export interface FileRouteTypes {
     | '/api/bible-worker'
     | '/api/browse'
     | '/api/build'
+    | '/api/chat-photo'
     | '/api/city-board'
     | '/api/devotion-picture'
     | '/api/event-flyer'
@@ -723,6 +733,7 @@ export interface FileRouteTypes {
     | '/api/bible-worker'
     | '/api/browse'
     | '/api/build'
+    | '/api/chat-photo'
     | '/api/city-board'
     | '/api/devotion-picture'
     | '/api/event-flyer'
@@ -792,6 +803,7 @@ export interface FileRouteTypes {
     | '/api/bible-worker'
     | '/api/browse'
     | '/api/build'
+    | '/api/chat-photo'
     | '/api/city-board'
     | '/api/devotion-picture'
     | '/api/event-flyer'
@@ -862,6 +874,7 @@ export interface RootRouteChildren {
   ApiBibleWorkerRoute: typeof ApiBibleWorkerRoute
   ApiBrowseRoute: typeof ApiBrowseRoute
   ApiBuildRoute: typeof ApiBuildRoute
+  ApiChatPhotoRoute: typeof ApiChatPhotoRoute
   ApiCityBoardRoute: typeof ApiCityBoardRoute
   ApiDevotionPictureRoute: typeof ApiDevotionPictureRoute
   ApiEventFlyerRoute: typeof ApiEventFlyerRoute
@@ -1111,6 +1124,13 @@ declare module '@tanstack/react-router' {
       path: '/api/build'
       fullPath: '/api/build'
       preLoaderRoute: typeof ApiBuildRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat-photo': {
+      id: '/api/chat-photo'
+      path: '/api/chat-photo'
+      fullPath: '/api/chat-photo'
+      preLoaderRoute: typeof ApiChatPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/city-board': {
@@ -1406,6 +1426,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBibleWorkerRoute: ApiBibleWorkerRoute,
   ApiBrowseRoute: ApiBrowseRoute,
   ApiBuildRoute: ApiBuildRoute,
+  ApiChatPhotoRoute: ApiChatPhotoRoute,
   ApiCityBoardRoute: ApiCityBoardRoute,
   ApiDevotionPictureRoute: ApiDevotionPictureRoute,
   ApiEventFlyerRoute: ApiEventFlyerRoute,

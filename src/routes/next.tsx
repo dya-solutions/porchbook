@@ -1183,8 +1183,13 @@ function NextPage() {
   useEffect(() => {
     if (!door) return;
     const mode = OPENABLE[door];
-    if (mode && getTourMode() !== mode) toggleTourMode(mode);
-    void navigate({ to: "/next", search: {}, replace: true });
+    // 10 Dec 2026: tidy the address first, THEN open the door (opening it adds a back step, which
+    // replacing the address afterwards used to wipe out, so the door closed again at once).
+    void navigate({ to: "/next", search: {}, replace: true }).then(() => {
+      window.setTimeout(() => {
+        if (mode && getTourMode() !== mode) toggleTourMode(mode);
+      }, 60);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [door]);
 

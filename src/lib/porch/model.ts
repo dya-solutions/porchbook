@@ -92,6 +92,10 @@ export type DirectMessage = {
   reactions: ChatReact[];
   canEdit: boolean;
   canDeleteAll: boolean;
+  /** 10 Dec 2026: the photo's address, when the message carries one. */
+  photo?: string;
+  /** 10 Dec 2026: my message has been opened by the other person (two ticks). */
+  seen?: boolean;
 };
 
 export type ThreadPage = {

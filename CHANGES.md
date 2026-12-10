@@ -1505,6 +1505,61 @@ JT approved Manifest Al Zahya but had to search for it, so the owner now has one
   - `porch-approvals.tsx`, `porches-waiting.tsx`, `frame.tsx`, `pb-shell.tsx`, `pb.css`, `note-bell.tsx`, `notes.ts`, `porch-join.ts`, `email.server.ts`, `email-look.ts`, `account-screens.tsx`
   - `scripts/two-church-test.mjs`
 
+### 40. The whole app's user experience, fixed properly (10 Dec 2026)
+
+JT: "The user experience still isn't right… Fix it properly across the WHOLE app." The rules are written down in **UX-RULES.md** (next to BUILD-BRIEF.md), with an audit of every screen (rating before → after).
+
+- **Back everywhere (rule 1).**
+  - The top bar has a Back arrow on every screen that isn't one of the main tabs, and while a panel is open on a tab (a Tour door, an open book).
+  - It goes to the previous screen. A page opened straight from an alert or a link goes to its parent instead (a chat → Chat, a person → People, a Manage page → Manage).
+  - New shared pop-up (`sheet.tsx`): Cancel/Done at the top, closes on tap outside, swipe down, Escape and the phone's Back.
+  - The notifications, a post opened from a notification, Forgot password and Feedback now close with the phone's Back and/or a tap outside. Privacy has a Back.
+  - `?door=events` (and the other Tour doors) opens the door again: Manage → Tour → Edit works.
+- **Nothing covers the bars (rule 2).**
+  - The Bible, devotional, notebook and church books used to cover the top bar and menu bar. They now sit between them, with a **full screen** button that hides the bars while reading.
+  - The notifications panel stops above the menu bar; tapping a tab closes it.
+  - The "Show your church you're on Porchbook?" question sits in the page instead of floating over the posts.
+- **Chat, rebuilt like a messaging app.**
+  - Conversation: one header only (Back, face, name → their page, search, voice and video call); the app's top bar and menu bar step aside.
+  - The typing box stays just above the keyboard on iPhone and Android.
+  - **Send photos** (camera button; made smaller on the phone first; stored like post photos; tap to see it large).
+  - **Ticks:** a clock while sending, ✓ sent, blue ✓✓ once they've opened the chat.
+  - **Press and hold a message:** a sheet with reactions, Reply, Copy, Edit, Star, Pin, Delete for me, Delete for everyone.
+  - Day labels as small pills.
+  - List: the alerts card is small, closable, and shown once.
+  - **Groups** open as a group conversation (names on bubbles). Tap the name for **Group info**: members, Leave; the leader adds or removes people.
+  - **Office chats** show Sent → Confirmed → Answered at the top.
+- **Events, rebuilt.**
+  - Upcoming | Past tabs.
+  - Cards with flyer (or a date tile), title, date and time, place, and how many are going.
+  - Each event opens as its own page: large flyer, details, **Open in Maps**, **I'm going** / Maybe / Can't go, **Add to calendar** (a calendar file the phone opens), **Share**.
+  - Admins add and edit from Manage → Tour → Events → Edit.
+- **Read, rebuilt.**
+  - Four sections: Bible, Today's devotional, Church books, My notebook (room for reading plans), with helpful notes when a section is empty.
+  - **New Bible reader:**
+    - easy book → chapter picker;
+    - Previous / Next chapter;
+    - remembers the book, chapter and verse;
+    - text size (6 steps) and Light / Sepia / Dark reading;
+    - comfortable line width;
+    - search;
+    - tap verses to highlight them (4 colours), save, copy or share;
+    - a "Saved verses" list;
+    - full screen (tap the page to show or hide the controls).
+    - The old reader's dictionary and word study are one tap away.
+  - **Devotional:** date, title, highlighted verse, comfortable text, A−/A+ size (shared with the Bible), Share, the earlier days, full screen.
+- **Smaller things.**
+  - The People list's call buttons no longer touch the card edge.
+  - Manage → Tour arrows are finger-sized.
+  - Help, Find porches and Start a porch name themselves under the church name.
+  - In a chat on a small phone the header buttons are a little smaller, so the name fits.
+- **Pictures:**
+  - `../before-ux-fix/` and `../after-ux-fix/`: every screen, Light and Dark, 360 px and 430 px.
+  - `../after-ux-fix/compare.html` puts them side by side.
+  - Scripts: `../ux-fix-pictures.mjs` and `../ux-compare.mjs`.
+- **Two-church test:** 3 new checks on a 360 px phone: every non-tab screen has a Back at the top left; nothing fixed covers the menu bar (5 tabs and 6 other screens); in a chat the typing box stays visible, also with the keyboard up.
+- **Database:** two new columns on `messages` (`photo`, `photo_mime`), added at start-up like the others.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

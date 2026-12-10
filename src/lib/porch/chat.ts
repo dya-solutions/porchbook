@@ -17,6 +17,9 @@ export function ensureChat(sql: Sql): Promise<void> {
     await sql`alter table messages add column if not exists reply_to integer`;
     await sql`alter table messages add column if not exists edited_at timestamptz`;
     await sql`alter table messages add column if not exists deleted_at timestamptz`;
+    // 10 Dec 2026 (chat rebuild): a photo in a message (Blob storage reference, or the picture itself).
+    await sql`alter table messages add column if not exists photo text not null default ''`;
+    await sql`alter table messages add column if not exists photo_mime text not null default ''`;
     await sql`
       create table if not exists message_hides (
         message_id integer not null references messages (id) on delete cascade,

@@ -1431,3 +1431,246 @@ html.pb-on .ofc-open { width: auto !important; min-height: 38px !important; padd
 .pb-phone-code select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .pb-phone-code:focus-within { outline: 2px solid var(--pb-main); outline-offset: 1px; }
 html .welcome.is-olive .welcome-card .pb-phone-code { background: #f7f5ee; border-color: #e2e5d6; color: #1f2416; }
+
+/* ---- 10 Dec 2026: UX rules (UX-RULES.md) ---- */
+/* Rule 1: the Back arrow at the top left of every non-tab screen. Finger-sized (44px). */
+.pb-top-back {
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  color: inherit;
+  background: transparent;
+}
+.pb-top-back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+.pb-top-back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* Inside a conversation the conversation's own header (Back, face, name, calls) is the top bar. */
+@media (max-width: 1023px) {
+  body.pb-in-convo .pb-top { display: none; }
+}
+/* Rule 1: the one bottom sheet (sheet.tsx). Modal: dims the screen, then slides up from the bottom. */
+.pb-sheet-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 18, 10, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: pb-fade 0.18s ease-out;
+}
+.pb-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+  display: flex;
+  flex-direction: column;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  border-radius: 22px 22px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease-out;
+  animation: pb-rise 0.22s ease-out;
+  outline: none;
+}
+.pb-sheet.is-wide { max-width: 760px; }
+.pb-sheet-grip { display: flex; justify-content: center; padding: 10px 0 2px; touch-action: none; cursor: grab; }
+.pb-sheet-grip span { width: 40px; height: 5px; border-radius: 3px; background: var(--pb-line); }
+.pb-sheet-head { display: flex; align-items: center; gap: 12px; padding: 4px 12px 8px 20px; touch-action: none; }
+.pb-sheet-head .pb-ttl { flex: 1; min-width: 0; margin: 0; font-size: 20px; }
+.pb-sheet-close { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 22px; font-weight: 600; font-size: 16px; color: var(--pb-main); background: transparent; }
+.pb-sheet-close:active { background: var(--pb-main-soft); }
+.pb-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; }
+@keyframes pb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pb-rise { from { transform: translateY(40px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+/* A list of actions inside a sheet (long-press menus). */
+.pb-sheet-actions { display: flex; flex-direction: column; }
+.pb-sheet-actions button, .pb-sheet-actions a {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 4px; font-size: 16px; text-align: left;
+  border-bottom: 1px solid var(--pb-line); background: transparent; color: inherit;
+}
+.pb-sheet-actions button:last-child { border-bottom: 0; }
+.pb-sheet-actions .is-danger { color: var(--pb-danger, #b3261e); }
+:root { --pb-danger: #b3261e; }
+html.pb-dark { --pb-danger: #f0907e; }
+
+/* ---- 10 Dec 2026: the Bible reader (bible-view.tsx) ---- */
+.bv { --bv-bg: var(--pb-bg); --bv-ink: var(--pb-text); --bv-quiet: var(--pb-quiet); --bv-card: var(--pb-card); --bv-line: var(--pb-line);
+  background: var(--bv-bg); color: var(--bv-ink); min-height: 100%; border-radius: 16px; }
+.bv.is-light { --bv-bg: #fbfaf6; --bv-ink: #1f2416; --bv-quiet: #5c6452; --bv-card: #ffffff; --bv-line: #e2e5d6; }
+.bv.is-sepia { --bv-bg: #f4ecd8; --bv-ink: #3b2f1e; --bv-quiet: #6f5d43; --bv-card: #fbf4e2; --bv-line: #e2d5b8; }
+.bv.is-dark { --bv-bg: #121510; --bv-ink: #e9ece0; --bv-quiet: #a9b09b; --bv-card: #1b2017; --bv-line: #2a3122; }
+.bv-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--bv-bg); border-bottom: 1px solid var(--bv-line); transition: transform 0.2s, opacity 0.2s; }
+.bv-where { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--bv-card); border: 1px solid var(--bv-line); font-weight: 700; font-size: 16px; color: inherit; }
+.bv-spacer { flex: 1; }
+.bv-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; color: inherit; background: transparent; }
+.bv-icon:active { background: var(--bv-line); }
+.bv-aa { font-weight: 700; font-size: 17px; }
+.bv-page { max-width: 38rem; margin: 0 auto; padding: 16px 22px 28px; }
+.bv-title { font-family: Fredoka, "Source Sans 3", sans-serif; font-weight: 500; font-size: 30px; margin: 4px 0 14px; }
+.bv-title span { color: var(--pb-main); }
+.bv-text { font-family: Georgia, "Times New Roman", serif; font-size: var(--bv-size, 18px); line-height: 1.75; }
+.bv-verse { cursor: pointer; border-radius: 4px; padding: 1px 0; -webkit-tap-highlight-color: transparent; }
+.bv-verse sup { font-family: "Source Sans 3", sans-serif; font-size: 0.6em; font-weight: 700; color: var(--pb-main); margin: 0 3px 0 2px; }
+.bv-verse.is-picked { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; background: color-mix(in srgb, var(--pb-main) 12%, transparent); }
+.hl-gold { background: rgba(226, 180, 90, 0.38); }
+.hl-olive { background: rgba(163, 184, 108, 0.42); }
+.hl-blue { background: rgba(147, 179, 242, 0.42); }
+.hl-rose { background: rgba(240, 138, 144, 0.36); }
+.bv-saved-dot { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: var(--pb-accent); margin-left: 3px; vertical-align: middle; }
+.bv-turn { display: flex; gap: 10px; justify-content: space-between; margin: 26px 0 8px; }
+.bv-turn button { min-height: 48px; flex: 1; }
+.bv-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 10px; }
+.bv-foot .pb-link { min-height: 44px; color: var(--pb-main); font-weight: 600; }
+.bv-skeleton { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
+.bv-skeleton span { height: 14px; border-radius: 7px; background: var(--bv-line); animation: pb-pulse 1.2s ease-in-out infinite; }
+@keyframes pb-pulse { 50% { opacity: 0.45; } }
+.bv-empty { padding: 30px 0; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.bv-actions { position: sticky; bottom: 0; z-index: 3; margin: 0 -1px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--bv-card); border-top: 1px solid var(--bv-line); box-shadow: 0 -6px 18px rgba(0,0,0,0.08); }
+.bv-actions > p { margin: 0 0 8px; font-weight: 700; }
+.bv-colors { display: flex; gap: 10px; margin-bottom: 8px; }
+.bv-color { width: 40px; height: 40px; border-radius: 20px; border: 2px solid var(--bv-line); }
+.bv-color.is-clear { display: grid; place-items: center; background: transparent; color: var(--bv-quiet); }
+.bv-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.bv-acts button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--bv-line); background: var(--bv-bg); font-weight: 600; color: inherit; }
+.bv-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--book-dock, 0px) + 16px); z-index: 70; margin: 0; padding: 10px 18px; border-radius: 22px; background: var(--pb-text); color: var(--pb-bg); font-weight: 600; }
+.bv-part { margin: 14px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pb-quiet); }
+.bv-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.bv-books button, .bv-chapters button { min-height: 44px; border-radius: 12px; background: var(--pb-react); color: inherit; font-size: 15px; text-align: left; padding: 0 12px; }
+.bv-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
+.bv-chapters button { text-align: center; padding: 0; font-weight: 600; }
+.bv-books .is-on, .bv-chapters .is-on { background: var(--pb-main); color: var(--pb-on-main); }
+.bv-sizes { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bv-sizes button { min-width: 64px; min-height: 48px; border-radius: 24px; border: 1px solid var(--pb-line); background: var(--pb-card); font-weight: 700; font-size: 17px; color: inherit; }
+.bv-sizes span { font-family: Georgia, serif; }
+.bv-looks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.bv-look { min-height: 52px; border-radius: 14px; border: 2px solid var(--pb-line); font-weight: 600; }
+.bv-look.is-app { background: var(--pb-bg); color: var(--pb-text); }
+.bv-look.is-light { background: #fbfaf6; color: #1f2416; }
+.bv-look.is-sepia { background: #f4ecd8; color: #3b2f1e; }
+.bv-look.is-dark { background: #121510; color: #e9ece0; }
+.bv-look.is-on { border-color: var(--pb-main); box-shadow: 0 0 0 2px var(--pb-main); }
+.bv-saved { display: flex; flex-direction: column; gap: 8px; }
+.bv-saved button { text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--pb-react); color: inherit; display: flex; flex-direction: column; gap: 4px; min-height: 44px; }
+.bv-saved strong { font-size: 14px; color: var(--pb-main); }
+.bv-saved span { font-family: Georgia, serif; font-size: 15px; line-height: 1.5; }
+/* Full screen: the reader fills the phone; the app's bars step aside. */
+body.pb-read-full .pb-top, body.pb-read-full .pb-nav { display: none !important; }
+body.pb-read-full .bv, body.pb-read-full .pb-reader { position: fixed; inset: 0; z-index: 75; margin: 0; overflow-y: auto; padding-top: env(safe-area-inset-top); }
+.bv.is-quiet .bv-bar { transform: translateY(-110%); opacity: 0; pointer-events: none; }
+body.pb-read-full .bv-toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+/* ---- 10 Dec 2026: Read books sit between the top bar and the menu bar (rule 2) ---- */
+@media (max-width: 1023px) {
+  body.pc-reading .pc-book, body.pc-reading .pdfs, body.pc-reading .book-window {
+    position: fixed !important;
+    top: var(--porch-head, 4.5rem) !important;
+    bottom: calc(4.25rem + env(safe-area-inset-bottom)) !important;
+    left: 0 !important; right: 0 !important;
+    height: auto !important;
+    z-index: 40 !important;
+  }
+}
+body.pb-read-full.pc-reading .pc-book, body.pb-read-full.pc-reading .pdfs, body.pb-read-full.pc-reading .book-window {
+  top: 0 !important; bottom: 0 !important; left: 0 !important; right: 0 !important; z-index: 75 !important;
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); border-radius: 0 !important;
+}
+.read-full-btn {
+  position: fixed; right: 16px; bottom: calc(4.25rem + env(safe-area-inset-bottom) + 14px); z-index: 76;
+  width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center;
+  background: var(--pb-card); color: var(--pb-text); border: 1px solid var(--pb-line); box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+}
+body.pb-read-full .read-full-btn { bottom: calc(14px + env(safe-area-inset-bottom)); }
+.dev-tools { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--pb-line); background: var(--pb-bg); }
+.dev-tools-name { flex: 1; margin: 0; font-weight: 700; font-size: 15px; }
+.dev-tools button { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--pb-line); background: var(--pb-card); color: var(--pb-text); font-weight: 700; }
+.dev-tools-said { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(4.25rem + env(safe-area-inset-bottom) + 16px); padding: 10px 18px; border-radius: 22px; background: var(--pb-text); color: var(--pb-bg); font-weight: 600; z-index: 77; }
+.devotion-sheet p { font-size: var(--dev-size, 1.12rem); }
+.read-sec { margin: 10px 4px 0 !important; }
+.read-today { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: inherit; padding: 14px; min-height: 84px; }
+.read-today-art { width: 64px; height: 64px; flex: none; border-radius: 14px; display: grid; place-items: center; background: #24331a center / cover no-repeat; color: #f2c55c; }
+.read-today-date { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--pb-main); }
+.read-empty { margin: 0; padding: 14px 16px; color: var(--pb-quiet); font-size: 15px; }
+/* Inside the app the top bar's Back does this; the book's own Back and the old Bible/Devotional/Notes
+   switch only show in full screen (where the top bar steps aside). */
+@media (max-width: 1023px) {
+  body.pc-reading:not(.pb-read-full) .pc-book [aria-label="Back to the library"],
+  body.pc-reading:not(.pb-read-full) .pc-book [aria-label="Back to the notes"],
+  body.pc-reading:not(.pb-read-full) .pc-book .study-trio { display: none !important; }
+}
+
+/* ---- 10 Dec 2026: Chat conversation (thread-view.tsx), like a messaging app ---- */
+/* On phones the conversation is the whole screen above the keyboard: its own header (Back, face, name,
+   calls) on top, the typing box at the bottom; the app's top bar and menu bar step aside. */
+@media (max-width: 1023px) {
+  .pb-convo-full {
+    position: fixed; left: 0; right: 0;
+    top: var(--convo-top, 0px);
+    height: var(--convo-h, 100dvh);
+    z-index: 30;
+    background: var(--pb-bg);
+  }
+  .pb-convo-full .pb-convo-head { padding-top: calc(8px + env(safe-area-inset-top)); }
+  .pb-convo-full .pb-convo-compose { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+.pb-convo-day { margin: 12px auto; width: fit-content; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; color: var(--pb-quiet); background: var(--pb-card); border: 1px solid var(--pb-line); }
+.pb-convo-photo { display: block; margin: -2px -4px 6px; padding: 0; border-radius: 12px; overflow: hidden; background: transparent; }
+.pb-convo-photo img { display: block; max-width: min(260px, 64vw); max-height: 320px; object-fit: cover; }
+.pb-convo-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
+.pb-convo-cam { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 22px; color: var(--pb-quiet); cursor: pointer; }
+.pb-convo-cam:active { background: var(--pb-main-soft); }
+.pb-tick-seen { color: #53bdeb; }
+.pb-convo-reacts { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0 12px; border-bottom: 1px solid var(--pb-line); margin-bottom: 4px; }
+.pb-convo-reacts .pb-react-btn { width: 48px; height: 48px; font-size: 24px; border-radius: 24px; background: var(--pb-react); }
+.pb-photo-big { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.92); display: grid; place-items: center; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.pb-photo-big img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pb-photo-big-close { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 10px; width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, 0.14); }
+.pb-chat-alerts { display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px 10px 14px; }
+.pb-chat-alerts-icon { font-size: 18px; line-height: 1.4; }
+.pb-chat-alerts-x { width: 40px; height: 40px; flex: none; border-radius: 20px; color: var(--pb-quiet); background: transparent; }
+.pb-convo-who { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; text-align: left; background: transparent; color: var(--pb-text); min-height: 44px; }
+.pb-convo-author { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--pb-second); }
+.pb-group-info { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--pb-bg); }
+.pb-group-info-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px calc(24px + env(safe-area-inset-bottom)); }
+.pb-group-info-face { display: flex; justify-content: center; margin-bottom: 8px; }
+.pb-group-info-body [aria-label="All groups"] { display: none; }
+.pb-steps { list-style: none; display: flex; gap: 6px; margin: 8px 12px; padding: 8px 10px; border-radius: 14px; background: var(--pb-card); border: 1px solid var(--pb-line); }
+.pb-steps li { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--pb-quiet); }
+.pb-steps li span { width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; font-size: 11px; border: 1.5px solid var(--pb-line-3); }
+.pb-steps li.is-done { color: var(--pb-main); }
+.pb-steps li.is-done span { background: var(--pb-main); border-color: var(--pb-main); color: var(--pb-on-main); }
+@media (max-width: 400px) { .pb-convo-head { gap: 6px; padding-left: 8px; padding-right: 8px; } .pb-convo-head .pb-iconbtn { width: 40px; height: 40px; } }
+
+/* ---- 10 Dec 2026: Events (events-home.tsx) ---- */
+.ev-tabs { margin: 12px 0 10px; }
+.ev-list { display: flex; flex-direction: column; gap: 10px; }
+.ev-tile { display: flex; gap: 12px; align-items: stretch; width: 100%; text-align: left; padding: 10px; border-radius: 16px; background: var(--pb-card); border: 1px solid var(--pb-line); color: var(--pb-text); min-height: 96px; }
+.ev-tile.is-ghost { animation: pb-pulse 1.2s ease-in-out infinite; }
+.ev-tile.is-past { opacity: 0.75; }
+.ev-tile-art { width: 84px; min-height: 84px; flex: none; border-radius: 12px; object-fit: cover; background: var(--pb-react); }
+.ev-tile-art.is-date { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--pb-main-soft); color: var(--pb-main); font-weight: 700; font-size: 13px; text-transform: uppercase; }
+.ev-tile-art.is-date b { font-size: 28px; line-height: 1; }
+.ev-tile-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
+.ev-tile-title { font-weight: 700; font-size: 17px; line-height: 1.25; }
+.ev-tile-m { font-size: 14px; color: var(--pb-quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-tile-going { margin-top: auto; font-size: 13px; font-weight: 700; color: var(--pb-main); }
+.ev-empty { margin: 8px 0; padding: 18px 16px; border-radius: 16px; background: var(--pb-card); border: 1px solid var(--pb-line); color: var(--pb-quiet); }
+.ev-flyer-big { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 14px; background: var(--pb-react); }
+.ev-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+.ev-acts button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--pb-line); background: var(--pb-card); color: var(--pb-text); font-weight: 600; }
+.ev-link { color: var(--pb-main); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* Rule 2 (10 Dec 2026): the "Show your church you're on Porchbook?" question sits in the page above the
+   feed instead of floating over the cards. */
+html.pb-on .pi-card { position: static; transform: none; width: auto; margin: 10px 16px 0; box-shadow: none; }
+.mg-arrow { min-width: 44px !important; min-height: 40px !important; }
+.mg-door-order { gap: 4px; }
+/* Rule 2 (10 Dec 2026): on phones the notifications panel stops above the menu bar, and the menu bar
+   stays visible and usable (tapping a tab closes the panel and goes there). */
+@media (max-width: 1023px) {
+  .note-shade { bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  .note-sheet.is-brand { max-height: calc(100% - 16px); }
+}

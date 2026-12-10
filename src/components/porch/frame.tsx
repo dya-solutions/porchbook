@@ -1,4 +1,5 @@
 import { AskNews, RideNews } from "@/components/porch/transport-team";
+import { canGoBack, useOpenLayers } from "@/lib/porch/back-stack";
 import { ThemesSheet } from "@/components/porch/themes";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { RadioNews } from "@/components/porch/radio-news";
@@ -129,6 +130,7 @@ export function AuthCard({ startMode = "join", note }: { startMode?: "join" | "e
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [forgot, setForgot] = useState(false);
+  useBackLayer(forgot, () => setForgot(false), "login:forgot");
   const [done, setDone] = useState("");
 
   async function onSubmit(event: FormEvent) {
@@ -185,6 +187,10 @@ export function AuthCard({ startMode = "join", note }: { startMode?: "join" | "e
   if (forgot) {
     return (
       <div className="rounded-3xl glass-edge bg-card p-5 shadow-sm sm:p-6">
+        {/* 10 Dec 2026 (UX rules): a clear way back to Log in. */}
+        <button type="button" className="mb-2 flex min-h-11 items-center gap-1 font-semibold text-pine" onClick={() => setForgot(false)}>
+          <span aria-hidden="true">‹</span> Back to Log in
+        </button>
         <ForgotPassword
           startEmail={email}
           onDone={(message, typed) => {
@@ -789,6 +795,7 @@ export function AppFrame({
   // 9 Dec 2026: the Manage tab, for admins and office heads (the server says who).
   const manage = useManageAccess(user?.id);
   const manageWaiting = useManageWaiting(manage);
+  const openLayers = useOpenLayers();
   // 10 Dec 2026: the platform owner's Platform tab, with porches waiting for approval.
   const platform = usePlatformCount(user?.id);
   const guy = pathname === "/city" || pathname === "/porchguy";
@@ -1124,6 +1131,18 @@ export function AppFrame({
   // My porch and Who is on the porch have the new design; the other screens get theirs in Stages 4b and 4c.
   const newScreen = pathname === "/" || pathname === "/presence";
   const showBars = !guy && pathname !== "/call";
+  // 10 Dec 2026 (UX rules, rule 1): Back at the top left on every screen that isn't a main tab, and
+  // while a panel is open on a tab (a Tour door, an open book). It goes to the previous screen; a page
+  // opened straight from an alert or a link goes to its parent instead of leaving Porchbook.
+  const showBack = !onMainTab(pathname) || openLayers > 0;
+  const goBack = () => {
+    if (openLayers > 0 || canGoBack()) window.history.back();
+    else {
+      const to = parentOf(pathname);
+      const search = pathname.startsWith("/public/") ? { room: "all", view: "public" } : to === "/" ? { room: "all" } : undefined;
+      void navigate({ to: to as never, search: search as never });
+    }
+  };
   const owner = look?.name ?? "Phaneroo Ministries Mbarara";
 
   return (
@@ -1141,6 +1160,7 @@ export function AppFrame({
             me={{ id: user.id, name: user.displayName ?? "", imageUrl: face ?? user.profileImageUrl ?? null }}
             bell={<NoteBell userId={user.id} seed={{ displayName: user.displayName ?? "", email: user.primaryEmail, imageUrl: user.profileImageUrl }} />}
             onSwitch={account?.ministries.length ? () => setActSheet(true) : undefined}
+            onBack={showBack ? goBack : undefined}
           />
         ) : null}
         {actSheet && account ? (
@@ -1239,6 +1259,9 @@ function screenName(pathname: string, me = "") {
   // 9 Dec 2026: the Calls page shows only its big "Calls" heading (not the word twice).
   if (pathname.startsWith("/calls")) return "";
   if (pathname === "/privacy") return "Privacy";
+  if (pathname === "/faq") return "Help";
+  if (pathname === "/find" || pathname.startsWith("/porch/")) return "Find porches";
+  if (pathname === "/start") return "Start a porch";
   return "Your porch";
 }
 
@@ -1565,4 +1588,21 @@ export function AccountCard({ user }: { user: AppUser }) {
       </div>
     </section>
   );
+}
+
+/** The five main tabs (no Back arrow there unless a panel is open). */
+export function onMainTab(pathname: string) {
+  return pathname === "/" || pathname === "/next" || pathname === "/offices" || pathname === "/read" || pathname === "/messages";
+}
+
+/** Where Back goes when a page was opened straight (from an alert or a link) with nothing before it. */
+export function parentOf(pathname: string) {
+  if (pathname.startsWith("/messages/")) return "/messages";
+  if (pathname.startsWith("/people/")) return "/people";
+  if (pathname.startsWith("/groups/")) return "/groups";
+  if (pathname.startsWith("/offices/")) return "/offices";
+  if (pathname.startsWith("/porch/")) return "/find";
+  if (pathname === "/porch-settings" || pathname === "/porch-admins" || pathname === "/porch-branches" || pathname === "/roll" || pathname === "/waiting-to-join") return "/manage";
+  if (pathname === "/groups" || pathname === "/calls") return "/messages";
+  return "/";
 }

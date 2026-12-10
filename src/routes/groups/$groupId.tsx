@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/components/porch/frame";
-import { GroupHomeView } from "@/components/porch/groups-plain";
+import { GroupChat } from "@/components/porch/group-chat";
 
+// 10 Dec 2026 (chat rebuild): a group opens as its conversation; its name opens Group info.
 export const Route = createFileRoute("/groups/$groupId")({
   component: GroupRoute,
 });
@@ -10,7 +11,7 @@ function GroupRoute() {
   const { groupId } = Route.useParams();
   return (
     <AppFrame>
-      <GroupHomeView groupId={groupId} />
+      <GroupChat groupId={groupId} />
     </AppFrame>
   );
 }

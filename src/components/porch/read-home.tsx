@@ -111,6 +111,8 @@ export function ReadHome({
     <div className="pb read-home">
       <h1 className="pb-ttl" style={{ fontSize: 28 }}>Read</h1>
 
+      {/* 10 Dec 2026 (UX rebuild): four clear sections: Bible, Today's devotional, Church books, My notebook. */}
+      <p className="ofc-sec read-sec">Bible</p>
       <button type="button" className="pb-card read-bible" onClick={() => onOpen("bible")}>
         <span className="pb-row" style={{ gap: 10 }}>
           <span style={{ color: "var(--pb-main)", display: "flex" }}>
@@ -127,50 +129,59 @@ export function ReadHome({
         <span className="pb-btn" style={{ minHeight: 46, width: "fit-content", fontSize: 15 }}>Continue reading</span>
       </button>
 
-      {/* 9 Dec 2026 (UX walkthrough): no empty heading when the church has nothing on its shelf yet. */}
-      {hasDevotion || admin || books.length ? (
-      <p className="ofc-sec" style={{ margin: "4px 4px 0" }}>From your church</p>
-      ) : null}
-      <div className="read-shelf">
-        {hasDevotion ? (
-          <button type="button" className="read-book" onClick={() => onOpen("devotion")}>
-            <span
-              className="read-cover read-cover-devotion"
-              style={face.picture ? { backgroundImage: `url("${face.picture}")` } : { background: COVERS[0] }}
-            >
-              {face.picture ? null : (
-                <>
-                  <span className="read-cover-kicker">
-                    <Icon name="sun" size={16} /> Today
-                  </span>
-                  {face.title ? <span className="read-cover-title">{face.title}</span> : null}
-                </>
-              )}
-            </span>
-            <span className="read-book-name read-book-clamp">{face.picture && face.title ? face.title : "Today's devotional"}</span>
-            <span className="read-book-hint">{today}</span>
-          </button>
-        ) : admin ? (
-          <Link to="/manage" search={{ s: "settings", f: "devotional" } as never} className="read-book">
-            <span className="read-cover" style={{ background: "var(--pb-raised)", color: "var(--pb-quiet)" }}>
-              <Icon name="sun" />
-            </span>
-            <span className="read-book-name">Set up a devotional</span>
-            <span className="read-book-hint">In Manage → Settings</span>
-          </Link>
-        ) : null}
-        {books.map((book) => (
-          <button key={book.key} type="button" className="read-book" onClick={() => onOpen(book.key)}>
-            <span className="read-cover" style={{ background: coverOf(book.key) }}>
-              <Icon name={book.hasPdf ? "pdf" : "book"} />
-            </span>
-            <span className="read-book-name">{book.title}</span>
-            <span className="read-book-hint">{book.hasPdf ? "PDF" : book.link ? "Link" : "Book"}</span>
-          </button>
-        ))}
-      </div>
+      <p className="ofc-sec read-sec">Today&apos;s devotional</p>
+      {hasDevotion ? (
+        <button type="button" className="pb-card read-today" onClick={() => onOpen("devotion")}>
+          <span
+            className="read-today-art"
+            style={face.picture ? { backgroundImage: `url("${face.picture}")` } : undefined}
+            aria-hidden="true"
+          >
+            {face.picture ? null : <Icon name="sun" size={26} />}
+          </span>
+          <span className="ofc-words">
+            <span className="read-today-date">{today}</span>
+            <span className="ofc-name read-book-clamp">{face.title || "Today's devotional"}</span>
+            <span className="ofc-hint">Read today&apos;s · earlier days inside</span>
+          </span>
+          <span className="pb-quiet">
+            <Icon name="arrow" size={18} />
+          </span>
+        </button>
+      ) : admin ? (
+        <Link to="/manage" search={{ s: "settings", f: "devotional" } as never} className="pb-card read-today">
+          <span className="read-today-art" aria-hidden="true">
+            <Icon name="sun" size={26} />
+          </span>
+          <span className="ofc-words">
+            <span className="ofc-name">Set up a devotional</span>
+            <span className="ofc-hint">Write your own or link one, in Manage → Settings</span>
+          </span>
+        </Link>
+      ) : (
+        <p className="pb-card read-empty">Your church hasn&apos;t added a devotional yet.</p>
+      )}
 
-      <p className="ofc-sec" style={{ margin: "4px 4px 0" }}>Mine</p>
+      <p className="ofc-sec read-sec">Church books</p>
+      {books.length ? (
+        <div className="read-shelf">
+          {books.map((book) => (
+            <button key={book.key} type="button" className="read-book" onClick={() => onOpen(book.key)}>
+              <span className="read-cover" style={{ background: coverOf(book.key) }}>
+                <Icon name={book.hasPdf ? "pdf" : "book"} />
+              </span>
+              <span className="read-book-name">{book.title}</span>
+              <span className="read-book-hint">{book.hasPdf ? "PDF" : book.link ? "Link" : "Book"}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="pb-card read-empty">
+          {admin ? "No church books yet. Add one with the shelf tools below (a PDF or typed pages)." : "Your church hasn't added any books yet."}
+        </p>
+      )}
+
+      <p className="ofc-sec read-sec">My notebook</p>
       <button type="button" className="pb-card ofc-row" style={{ width: "100%", textAlign: "left", font: "inherit" }} onClick={() => onOpen("notebook")}>
         <span className="ofc-tile" style={{ width: 42, height: 42, color: "var(--pb-second)", background: "var(--pb-second-soft)" }}>
           <Icon name="note" />

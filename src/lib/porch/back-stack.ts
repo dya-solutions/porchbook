@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /**
  * Back, one layer at a time. Every panel, form or card that opens leaves a step in the
@@ -12,6 +12,32 @@ let nextId = 1;
 let quietPops = 0;
 let listening = false;
 
+// 10 Dec 2026 (UX rules): the top bar shows a Back arrow while any panel is open, so it needs to know.
+const watchers = new Set<() => void>();
+let shownCount = 0;
+function changed() {
+  if (shownCount === stack.length) return;
+  shownCount = stack.length;
+  watchers.forEach((watcher) => watcher());
+}
+/** How many panels, forms or cards are open (each one is a back step). */
+export function useOpenLayers() {
+  return useSyncExternalStore(
+    (watcher) => {
+      watchers.add(watcher);
+      return () => watchers.delete(watcher);
+    },
+    () => stack.length,
+    () => 0,
+  );
+}
+/** Is there an earlier Porchbook screen to go back to (not the "press back again to leave" step)? */
+export function canGoBack() {
+  if (typeof window === "undefined") return false;
+  const now = state();
+  return indexNow() >= 1 && !now.porchGuard;
+}
+
 type State = Record<string, unknown> & { __TSR_index?: number; porchLayer?: string };
 function state(): State {
   return (typeof window !== "undefined" && (window.history.state as State | null)) || {};
@@ -24,6 +50,9 @@ function randomKey() {
   return Math.random().toString(36).slice(2, 10);
 }
 
+function soon() {
+  queueMicrotask(changed);
+}
 function listen() {
   if (listening || typeof window === "undefined") return;
   listening = true;
@@ -35,7 +64,7 @@ function listen() {
     const at = indexNow();
     // Back: close every layer that sat above where we are now (normally just one).
     while (stack.length && stack[stack.length - 1].index > at) {
-      const top = stack.pop();
+      const top = (soon(), stack.pop());
       try {
         top?.close();
       } catch {
@@ -65,18 +94,18 @@ export function openLayer(tag: string, close: () => void): number {
     const keep = pendingRewind;
     pendingRewind = null;
     if (keep.tag !== tag) window.history.replaceState({ ...current, porchLayer: tag }, "");
-    stack.push({ id, tag, index: keep.index, close });
+    soon(), stack.push({ id, tag, index: keep.index, close });
     return id;
   }
   // Coming back to a step this layer already has (e.g. returning to Tour): reuse it.
   if (current.porchLayer === tag && !stack.some((layer) => layer.index === indexNow())) {
-    stack.push({ id, tag, index: indexNow(), close });
+    soon(), stack.push({ id, tag, index: indexNow(), close });
     return id;
   }
   const index = indexNow() + 1;
   const key = randomKey();
   window.history.pushState({ ...current, __TSR_index: index, __TSR_key: key, key, porchLayer: tag }, "");
-  stack.push({ id, tag, index, close });
+  soon(), stack.push({ id, tag, index, close });
   return id;
 }
 
@@ -94,7 +123,7 @@ export function retagLayer(id: number, tag: string, close: () => void) {
 export function closeLayer(id: number) {
   const at = stack.findIndex((layer) => layer.id === id);
   if (at < 0) return;
-  const removed = stack.splice(at);
+  const removed = (soon(), stack).splice(at);
   // Anything that was open on top of it closes with it.
   for (const layer of removed.slice(1).reverse()) {
     try {
@@ -122,7 +151,7 @@ let pendingRewind: { tag: string; index: number } | null = null;
 /** The page is going away (the layer stays in history, so Back can reopen it). */
 export function dropLayer(id: number) {
   const at = stack.findIndex((layer) => layer.id === id);
-  if (at >= 0) stack.splice(at, 1);
+  if (at >= 0) (soon(), stack).splice(at, 1);
 }
 
 /** The step we're standing on, if it belongs to a layer (to reopen it on return). */

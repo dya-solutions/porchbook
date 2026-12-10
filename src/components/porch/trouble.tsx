@@ -506,7 +506,7 @@ export function TroubleBar() {
         </section>
       ) : null}
       {thanks.length && !open ? (
-        <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4">
+        <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4" onClick={(event) => event.target === event.currentTarget && closeThanks()}>
           <div className="pb fb-sheet max-h-[85vh] w-full max-w-md overflow-y-auto">
             <div className="flex items-start gap-3">
               <Speaker />
@@ -526,7 +526,7 @@ export function TroubleBar() {
         </div>
       ) : null}
       {open ? (
-        <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4">
+        <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4" onClick={(event) => event.target === event.currentTarget && setOpen(false)}>
           <div className="pb fb-sheet max-h-[85vh] w-full max-w-md overflow-y-auto">
             {sent ? (
               <div className="flex items-start gap-3">

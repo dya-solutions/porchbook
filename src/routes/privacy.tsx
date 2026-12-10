@@ -22,10 +22,27 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function PrivacyPage() {
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-5 py-12">
-      <Link to="/" search={{ room: "all" }} className="font-display text-2xl text-ink">
-        Porchbook
-      </Link>
+    <main className="mx-auto min-h-dvh max-w-2xl px-5 pb-12 pt-[calc(1rem+env(safe-area-inset-top))]">
+      {/* 10 Dec 2026 (UX rules): Back to where you came from (or Porchbook's start when opened from a link). */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Back"
+          className="grid size-11 place-items-center rounded-full text-ink"
+          onClick={() => {
+            const at = (window.history.state as { __TSR_index?: number } | null)?.__TSR_index ?? 0;
+            if (at > 0) window.history.back();
+            else window.location.assign("/");
+          }}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <Link to="/" search={{ room: "all" }} className="font-display text-2xl text-ink">
+          Porchbook
+        </Link>
+      </div>
       <h1 className="mt-8 font-display text-4xl text-ink">Privacy</h1>
       <p className="mt-2 text-sm text-muted">
         Last changed: 9 December 2026.

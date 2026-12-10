@@ -115,6 +115,7 @@ export function DevotionRead({
   const sheet = (
     <article className={`devotion-sheet ${picture && !lite ? "devotion-glass" : ""}`}>
       <p className="devotion-day">{day}</p>
+      {link ? (
       <div className="devotion-tongues" role="group" aria-label="Language">
         <button type="button" className={tongue === "en" ? "is-on" : ""} aria-pressed={tongue === "en"} onClick={() => setTongue("en")}>
           English
@@ -126,6 +127,7 @@ export function DevotionRead({
           Luganda
         </button>
       </div>
+      ) : null}
       {local && runya.source === "machine" ? (
         <p className="devotion-tongue-note">Machine translated (Sunbird AI). It may have mistakes; the English is Phaneroo&apos;s original.</p>
       ) : null}

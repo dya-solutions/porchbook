@@ -1732,6 +1732,74 @@ try {
   const nInfo = (await helper("porch", { porchId: porchN.id }))?.porch;
   record("sanity", "settings", "…the step ticks itself, and the hidden checklist goes away again", nSetup2?.done?.country === true && nSetup2?.show === false && niaSets?.country === "Uganda", JSON.stringify(nInfo ?? {}));
 
+  // ---------------- 10 Dec 2026: UX rules (UX-RULES.md) on a small phone ----------------
+  console.log("\nUX rules: Back on every non-tab screen, nothing over the menu bar, the chat typing box stays visible");
+  {
+    const ux = await ann.context.newPage();
+    await ux.setViewportSize({ width: 360, height: 740 });
+    const open = async (path) => {
+      await ux.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      await ux.waitForSelector(".pb-nav, .pb-convo-head", { timeout: 60000 }).catch(() => {});
+      await wait(1500);
+    };
+    const backAt = () =>
+      ux.evaluate(() =>
+        [...document.querySelectorAll("a,button")].some((el) => {
+          const r = el.getBoundingClientRect();
+          const label = `${el.getAttribute("aria-label") ?? ""} ${el.textContent ?? ""}`;
+          return r.width > 0 && r.left < 120 && r.top < 140 && /back/i.test(label);
+        }),
+      );
+    const navCovered = () =>
+      ux.evaluate(() => {
+        const nav = document.querySelector(".pb-nav");
+        if (!nav) return "";
+        const r = nav.getBoundingClientRect();
+        if (r.height < 1) return "";
+        const bad = new Set();
+        for (let x = r.left + 10; x < r.right; x += 40) {
+          for (const y of [r.top + 6, r.top + r.height / 2]) {
+            const el = document.elementFromPoint(x, y);
+            if (el && !nav.contains(el)) bad.add(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]}`);
+          }
+        }
+        return [...bad].join(", ");
+      });
+    const nonTab = ["/people", "/groups", "/calls", "/manage", "/invite", `/people/${abe.userId}`];
+    const noBack = [];
+    const covered = [];
+    for (const path of nonTab) {
+      await open(path);
+      if (!(await backAt())) noBack.push(path);
+      const c = await navCovered();
+      if (c) covered.push(`${path}: ${c}`);
+    }
+    for (const path of ["/?room=all", "/next", "/offices", "/read", "/messages"]) {
+      await open(path);
+      const c = await navCovered();
+      if (c) covered.push(`${path}: ${c}`);
+    }
+    record("sanity", "ux", "Every screen that isn't a main tab has a Back at the top left", noBack.length === 0, noBack.join(" "));
+    record("sanity", "ux", "Nothing fixed covers the menu bar (5 tabs and 6 other screens)", covered.length === 0, covered.join(" | "));
+    await open(`/messages/${abe.userId}`);
+    const boxSeen = async () =>
+      ux.evaluate(() => {
+        const box = document.querySelector("#private-note");
+        if (!box) return "no typing box";
+        const r = box.getBoundingClientRect();
+        const h = window.visualViewport?.height ?? innerHeight;
+        return r.height > 0 && r.top >= 0 && r.bottom <= h + 1 ? "" : `at ${Math.round(r.top)}–${Math.round(r.bottom)} of ${Math.round(h)}`;
+      });
+    const full = await boxSeen();
+    await ux.locator("#private-note").click().catch(() => {});
+    await ux.setViewportSize({ width: 360, height: 420 }); // as if the keyboard took the bottom of the screen
+    await wait(800);
+    const small = await boxSeen();
+    const convoBack = await backAt();
+    record("sanity", "ux", "In a chat the typing box stays visible (full screen, and with the keyboard up), with Back at the top left", !full && !small && convoBack, `${full} ${small} ${convoBack ? "" : "no Back"}`.trim());
+    await ux.close().catch(() => {});
+  }
+
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------
   console.log("\nWithout Phaneroo (a fresh copy set up like the live site)");
   await browser.close().catch(() => {});

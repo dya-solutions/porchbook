@@ -36,6 +36,9 @@ import { ReadHome } from "@/components/porch/read-home";
 import { shown as featureShown } from "@/lib/porch/on-hold";
 import { BrandMarkFill } from "@/components/porch/brand-logo";
 
+import { BibleView } from "@/components/porch/bible-view";
+import { ReadingFullButton } from "@/components/porch/reading-full";
+import { DevotionTools } from "@/components/porch/devotion-tools";
 const BibleReader = lazy(() => import("@/components/porch/bible-reader").then((mod) => ({ default: mod.BibleReader })));
 const NotebookList = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookList })));
 const NotebookPage = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookPage })));
@@ -481,6 +484,9 @@ function ReadPage() {
   });
   const [founder, setFounder] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  // 10 Dec 2026 (UX rebuild): the old Bible reader stays for its dictionary and word study.
+  const [study, setStudy] = useState(false);
+  useBackLayer(study, () => setStudy(false), "read:study");
   // On a laptop the open book sits beside the shelf.
   useEffect(() => {
     document.body.classList.toggle("pc-reading", Boolean(open));
@@ -969,7 +975,8 @@ function ReadPage() {
   return (
     <AppFrame>
       {/* Stage 4c: the Read screen in the new design. The wooden shelf only shows while an admin uses a shelf tool. */}
-      <ReadHome books={library} onOpen={(key) => void openBook(key)} devotion={devotion} admin={founder} seed={seed} />
+      {open === "bible" ? <BibleView onStudyTools={() => setStudy(true)} /> : null}
+      {open === "bible" ? null : <ReadHome books={library} onOpen={(key) => void openBook(key)} devotion={devotion} admin={founder} seed={seed} />}
       {note && !open ? <p className="text-sm text-muted">{note}</p> : null}
       <TitleCtx.Provider value={titleTools}>
       {picking || adjusting || coverMode || flyMode || titleMode || renameMode ? <BookShelf onRenamePick={renameMode ? (key) => { if (key === "notebook") { setRenameNote("Notes keeps its name."); return; } const book = [...kept, ...library].find((item) => item.key === key); setRenaming(key); setRenameDraft(book?.title ?? ""); setRenameNote(""); } : undefined} renamePicked={renameMode ? renaming : ""} flyMode={flyMode} flyOf={covers.flyOf} flyPicked={flyPicked} onFlySelect={setFlyPicked} onFlyPlace={(key, spot) => changeFly(key, spot)} coverMode={coverMode} coverOf={covers.coverOf} hasCover={covers.hasCover} onCoverFile={(key, file) => { setCoverNote("Putting on the new cover…"); void covers.choose(key, file).then(setCoverNote); }} onCoverReset={(key) => void covers.reset(key).then(setCoverNote)} books={[...kept, ...library]} picking={picking} chosen={chosen} standing={standing} adjusting={adjusting} sizes={sizes} onOpen={(key) => void openBook(key)} onChoose={setChosen} onKeep={() => setNote("The Bible, the notebook, and the devotional stay.")} onSize={keepSize} onReset={resetSize} /> : null}
@@ -1198,17 +1205,12 @@ function ReadPage() {
           ) : null}
         </div>
       ) : null}
-      {open === "bible" ? createPortal(<Suspense fallback={<Opening label="Opening the Bible…" onBack={() => setOpen(null)} />}><BibleReader onBack={() => setOpen(null)} onSwitch={(to) => void switchTo(to)} /></Suspense>, document.body) : null}
+      {open === "bible" && study ? createPortal(<Suspense fallback={<Opening label="Opening the Bible…" onBack={() => setStudy(false)} />}><BibleReader onBack={() => setStudy(false)} onSwitch={(to) => { setStudy(false); void switchTo(to); }} /></Suspense>, document.body) : null}
+      {open && open !== "bible" ? <ReadingFullButton /> : null}
       {open === "devotion"
         ? createPortal(
             <div className="pc-book fixed inset-0 z-[80] flex flex-col bg-[#07140c]">
-              <div className="flex items-center border-b border-white/10 bg-[#07140c] px-3">
-                <button type="button" className="flex min-h-12 items-center gap-1 text-base font-semibold text-[var(--pb-main)]" onClick={() => setOpen(null)}>
-                  <ChevronLeft className="size-5" aria-hidden="true" />
-                  Back to the library
-                </button>
-              </div>
-              <StudyTrio current="devotion" onPick={(to) => void switchTo(to)} />
+              <DevotionTools title={devotion.title} />
               <DevotionDays day={pastDay} onDay={setPastDay} />
               {pastDay || !shown("devotionVoice") ? null : <DevotionListen />}
               {founder && devotion.source !== "own" && (!link || changeLink) ? (

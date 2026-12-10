@@ -381,9 +381,12 @@ export function TopBar({
   bell,
   me,
   onSwitch,
+  onBack,
 }: {
   look: PorchLook | null;
   subtitle: string;
+  /** 10 Dec 2026 (UX rules): on every screen that isn't a main tab, and while a panel is open. */
+  onBack?: () => void;
   bell: ReactNode;
   me: { id: string; name: string; imageUrl: string | null };
   /** N3: for people who run a ministry, the badge and the picture open "Continue as". */
@@ -391,7 +394,13 @@ export function TopBar({
 }) {
   return (
     <header className="pb pb-top">
-      {onSwitch ? (
+      {onBack ? (
+        <button type="button" className="pb-top-back" aria-label="Back" onClick={onBack}>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      ) : onSwitch ? (
         <button type="button" className="pb-logo" aria-label="Continue as me or as a ministry you run" onClick={onSwitch}>
           {look?.initials ?? ""}
         </button>

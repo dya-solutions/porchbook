@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useBackLayer } from "@/lib/porch/back-stack";
 import { bellCount, bellNotes, bellSeen, type BellNote } from "@/lib/porch/notes";
 import { getOnePost } from "@/lib/porch/api";
 import { setBellOn, useNoteStyle } from "@/lib/porch/note-style";
@@ -79,10 +80,16 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
   const [waiting, setWaiting] = useState(0);
   const [porchesWaiting, setPorchesWaiting] = useState(0);
   const [open, setOpen] = useState(false);
+  // 10 Dec 2026 (UX rules): the phone's Back closes the notifications, like every pop-up.
+  useBackLayer(open, () => setOpen(false), "bell");
+  // A tab tapped in the menu bar (still visible below the panel) closes the panel.
+  const where = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => setOpen(false), [where]);
   const [notes, setNotes] = useState<BellNote[] | null>(null);
   const [more, setMore] = useState(false);
   const [tab, setTab] = useState<Tab>("all");
   const [post, setPost] = useState<Post | null>(null);
+  useBackLayer(Boolean(post), () => setPost(null), "bell:post");
   const [Card, setCard] = useState<ComponentType<{ post: Post; userId: string; seed: Seed; onChange: () => void }> | null>(null);
   // K15 (7 Dec 2026): one look for everyone, in the brand. The old "porch"/"light" styles are kept in styles.css.
   useNoteStyle();
