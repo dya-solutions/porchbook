@@ -1696,3 +1696,4 @@ html.pb-dark .ev-tabs { background: var(--pb-card); }
   .pb-convo-more { width: 32px !important; }
 }
 .ofc-head.is-extra-back { display: none !important; }
+.pb-body > .pb-waiting-card { margin-bottom: 0; }
