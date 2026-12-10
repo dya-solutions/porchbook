@@ -72,7 +72,7 @@ try {
     const rows = await q(`select porch_id, count(*)::int as n from (${text}) x group by porch_id`).catch(() => []);
     ownerCount[name] = rows;
   }
-  async function asPerson(label, userId, ownId, otherId, otherName) {
+  async function asPerson(label, userId, ownId, otherId, otherName, needOther = true) {
     if (!userId) return check(`${label} found`, false);
     await client.query("savepoint s");
     await client.query("set local role porch_app");
@@ -89,12 +89,24 @@ try {
       otherExists += (ownerCount[name].find((r) => Number(r.porch_id) === otherId)?.n ?? 0);
     }
     await client.query("rollback to savepoint s");
-    check(`Asked as ${label}, none of ${otherName}'s rows come back (${otherExists} of them exist)`, leaked.length === 0 && otherExists > 0, leaked.join(", "));
-    check(`…while ${label} still sees their own church's rows`, ownSeen > 0, `${ownSeen}`);
+    check(`Asked as ${label}, none of ${otherName}'s rows come back (${otherExists} of them exist)`, leaked.length === 0 && (otherExists > 0 || !needOther), leaked.join(", "));
+    if (needOther) check(`…while ${label} still sees their own church's rows`, ownSeen > 0, `${ownSeen}`);
+    else console.log(`  (${label} sees ${ownSeen} kinds of their own church's rows)`);
   }
-  await asPerson("Ben (a member of Alpha)", await personIn(alpha?.id, "Ben"), alpha?.id, bravo?.id, "Bravo");
-  await asPerson("Cora (a member of Bravo)", await personIn(bravo?.id, "Cora"), bravo?.id, alpha?.id, "Alpha");
-  await asPerson("Pastor Bravo (Bravo's admin)", await personIn(bravo?.id, "Bravo"), bravo?.id, alpha?.id, "Alpha");
+  if (alpha && bravo) {
+    await asPerson("Ben (a member of Alpha)", await personIn(alpha.id, "Ben"), alpha.id, bravo.id, "Bravo");
+    await asPerson("Cora (a member of Bravo)", await personIn(bravo.id, "Cora"), bravo.id, alpha.id, "Alpha");
+    await asPerson("Pastor Bravo (Bravo's admin)", await personIn(bravo.id, "Bravo"), bravo.id, alpha.id, "Alpha");
+  } else {
+    // 10 Dec 2026: the test churches are gone (launch). Ask as one real member of each church that
+    // has members instead: no other church's rows may come back. Only counts are printed (no names).
+    console.log("  The test churches have been removed, so this asks as one real member of each church with members.");
+    const real = await q(`select c.id, (select m.user_id from porch_members m where m.porch_id = c.id order by m.user_id limit 1) as someone
+                            from porches c where c.kind = 'church' order by c.id`);
+    const withPeople = real.filter((r) => r.someone);
+    if (!withPeople.length) console.log("  No church has members yet: only the set-up above could be checked.");
+    for (const r of withPeople) await asPerson(`a member of church #${r.id}`, r.someone, Number(r.id), -1, "any other church", false);
+  }
 
   console.log("\nSpace");
   const size = (await q(`select pg_database_size(current_database())::bigint as b`))[0];

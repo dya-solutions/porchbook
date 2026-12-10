@@ -1425,6 +1425,22 @@ JT approved entry 34 and asked for two follow-ups.
 - **Files changed:** `routes/privacy.tsx`, `DEPLOY.md`.
 - **Two-church test:** 417 passed, 0 failed.
 
+### 37. Launch prep: test data removed (10 Dec 2026)
+
+- **Listed everything on the live site first** (read-only), for JT to check:
+  - TEST: 3 porches (Alpha, Bravo, Alpha Worship Team) and 8 `@test.porchbook.app` accounts.
+  - REAL: Phaneroo Ministries Mbarara, That Fit Community and Manifest Al Zahya, and 9 real accounts.
+- **Removed the test data** with `online-test-data.mjs` after JT confirmed. The count run first said 8 test accounts, 3 churches and 68 other rows, with 0 real people affected; then it removed them. The test passwords section was deleted from `TEST-ACCOUNT.md` (the local-only test accounts stay).
+- **The live lock check after removal:**
+  - Its "forgetful query" checks used to ask as the test people, so with them gone they reported failures.
+  - It now asks as one real member of each church that has members, and checks no other church's rows come back. It prints only counts, never names or content, and stays read-only.
+  - Result: OK. Until a second church has members, this can only show that no other church's rows leak in; it can't prove another church's rows are hidden.
+- **DEPLOY.md:** checklist steps 5 and 7 ticked.
+- **Not done yet, waiting for JT:**
+  - Step 8: the live platform owner is visionbearer.dya@gmail.com, not johntraver29@gmail.com.
+  - Removing Phaneroo Ministries Mbarara: it's built in as porch 1 and comes back at every start unless the code changes.
+- **Files changed:** `scripts/online-lock-check.mjs`, `DEPLOY.md`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

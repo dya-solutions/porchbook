@@ -61,14 +61,14 @@ Do these in order. Tick each one off here when done.
 2. [ ] **Move older files to Blob:** sign in as the platform owner → Your account → **Porches waiting for approval** → **Photos and uploads** → press **Move … to Blob storage**. It moves a few at a time and keeps going until it says "Done". (Only the test data's files are there today.)
 3. [ ] **Read the privacy page** (https://porchbook.app/privacy). Every yellow "[JT, please check: …]" mark is something to confirm. Tell Claude the answers; Claude updates the page and removes the marks.
 4. [ ] **Check Brevo:** log in to Brevo, check the sender `no-reply@porchbook.app` is still verified, and send yourself a "Forgot password?" code on porchbook.app to see one arrive.
-5. [ ] **Remove the test data** (the made-up churches and people), **only when real members are about to join**:
+5. [x] **Remove the test data** (done 10 Dec 2026: 8 test accounts, 3 test porches and 68 other rows; no real people affected; test passwords section deleted from TEST-ACCOUNT.md) (the made-up churches and people), **only when real members are about to join**:
    - First count what would go (nothing is removed): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-test-data.mjs remove`
    - Then really remove it: `node --no-warnings --env-file=../NEON-URL.txt scripts/online-test-data.mjs remove --yes`
    - **What goes:** every `@test.porchbook.app` account, both test churches, the test ministry, and everything posted in them.
    - **What stays:** real people who joined a test church to try it just leave it; their accounts stay.
    - Then delete the test passwords section from `TEST-ACCOUNT.md`.
 6. [ ] **Let search engines in (only when you announce the launch):** remove `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` from Vercel's settings, then redeploy (Deployments → the newest → **Redeploy**).
-7. [ ] **Run the live lock check** (read-only, changes nothing): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-lock-check.mjs`. It must end with "LIVE LOCK CHECK: OK". (Run it after removing the test data too; with no test churches left it can only check the set-up, not the forgetful queries.)
+7. [x] **Run the live lock check** (done 10 Dec 2026: OK. With the test churches gone it now asks as one real member of each church with members) (read-only, changes nothing): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-lock-check.mjs`. It must end with "LIVE LOCK CHECK: OK". (Run it after removing the test data too; with no test churches left it can only check the set-up, not the forgetful queries.)
 8. [ ] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches.
 9. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone.
 
