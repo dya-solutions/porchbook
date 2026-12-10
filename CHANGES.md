@@ -1580,6 +1580,39 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
   - The Forgot password picture couldn't open (the script didn't tap Log in first); fixed in the script.
 - **Two-church test:** 437 passed, 0 failed.
 
+### 42. Five changes: Read on desktop, menu highlight, join QR card, "Porch" wording, prayer in the background (10 Dec 2026)
+
+- **Read on desktop:** on wide screens the black reading panel beside the shelf ("Choose a book on the shelf.", and any open book) ran down over the menu bar. Everything pinned to the bottom of a screen now stops above the bars at the bottom, measured live (the menu bar, plus the new mini-player when it shows), at every width. That covers the book panel, a book on a phone or tablet, the full-screen button, the "said" note and the notes shade. The pictures now include tablet (768 px) and desktop (1440 px) widths. The two-church test's "nothing covers the menu bar" check now also runs on a tablet and a desktop, across 5 screens and every Read view.
+- **Menu: the section you're on is unmistakable.** The tab you're on has a soft olive pill behind its icon and label, a filled icon and a bold, darker label. The other tabs are plain and lighter. The change is instant, in Light and Dark. The church accent stays in the number badges. On wide screens each tab stays a compact pill instead of stretching. (There is no separate desktop side menu; the same bottom bar is used at every width.)
+- **New join QR card** (Manage → Invite, the Invite page, "Show it big", and the downloads):
+  - Rounded, joined-up dots in Porchbook's deep olive #576C31 on white, not the church accent.
+  - Rounded-square corner markers with a round centre.
+  - The Porchbook circle-of-people mark in a white-ringed olive circle in the middle.
+  - The church's name in Fredoka, olive, under the code, with a thin olive frame around the card.
+  - Highest error correction (H) and a quiet margin of 4 dots all round. The name sits below that margin.
+  - **Download for printing** gives a 2400-pixel PNG. **Download as SVG** is there too.
+  - Drawn by Porchbook itself with the free qrcode library it already had; nothing new is sent to phones.
+  - **Proof it scans** (scripts/qr-scan-check.mjs, also run inside the two-church test): 4 churches, including a very long name and one with accents, at 7 sizes from 240 to 2400 pixels. All 56 readings gave back the exact join link. Two free readers were used: ZXing reads the whole card with the name, and jsQR reads the code.
+  - On the way, the test caught two real faults, both now fixed. Hairline seams between the dots confused readers, so all the dots are now drawn as one shape. The name sat inside the code's blank margin, so it now sits below it. jsQR alone still mistakes the letters of a long name for corner markers, which is why it reads the code without the name and ZXing reads the whole card.
+- **Wording: "Porch" where it means the place your church gathers.** Changes:
+  - "Porchbook is quiet" → "The Porch is quiet" (the empty Porch feed).
+  - "Show your church you're on Porchbook now?" → "Show your church you're on the Porch now?" (the presence question).
+  - "Edify the Porchbook community" → "Edify your church on the Porch" (the post slides).
+  - "Let others know you're on Porchbook" isn't in the app's wording any more (no screen shows it).
+  - Every other "Porchbook" means the app or brand and stays. That covers welcome and sign-in, alerts, "Refresh Porchbook", "Keep Porchbook running", "That person hasn't joined Porchbook", approval by Porchbook, invite messages to people outside, emails, the privacy page, Help/FAQ and the page title.
+- **Prayer keeps playing in the background, like a music app:**
+  - Pray now plays through one shared background player (a real `<audio>` element that lives outside the screens, in src/lib/porch/bg-player.ts). It loops and keeps going while you move around the app, switch apps or lock the phone.
+  - The phone's lock screen and notification show **"Praying · [church name]"** with the Porchbook icon, plus Play/Pause and Stop.
+  - Stopping in the app, or Stop on the lock screen, stops it cleanly: silence, the controls disappear, and Porchbook Radio may come back.
+  - A **mini-player** bar (Pause/Play, Stop) shows just above the menu bar while a sound is playing or paused, never over it.
+  - The future Radio (Stage 9) can use the same player: `playSound({ id: "radio", … })`.
+  - **Porchbook's own quiet prayer music** (public/prayer-quiet.mp3, made for Porchbook, 96 seconds, loops without a join) plays when a church hasn't chosen any. Before, Pray did nothing without music set.
+  - Two faults the new test found, both fixed:
+    - The Pray door started the sound on touch-down, and phones only let a page start a sound from a finished tap. It now starts on the tap.
+    - The offline helper (public/sw.js) tried to save the pieces a sound file is fetched in. It couldn't, so it handed the player nothing ("no supported source"). It now leaves those piece-by-piece requests to the browser and only saves whole files. This would have stopped prayer music on phones that had Porchbook open before.
+  - Admins can set the prayer music to a link to a sound file (.mp3 and similar, https only), or go back to the quiet music. A YouTube link still works, but YouTube can't play in the background, so the setting says it stops when people leave Porchbook. The sound link is stored per church (new column `prayer_track.audio_url`, added at runtime).
+- **Two-church test: 448 passed, 0 failed.** New checks for the wider menu-bar check, the QR proof, the prayer player (plays, lock-screen title and buttons, keeps playing while hidden and on other screens, mini-player above the menu bar, lock-screen Pause/Play/Stop, mini-player Stop) and prayer links staying in their own church.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

@@ -20,6 +20,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkQrScans } from "./qr-scan-check.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(join(ROOT, "package.json"));
@@ -768,6 +769,15 @@ try {
   await ben.call("lib/porch/rhema.ts", "setPrayer", { url: "https://www.youtube.com/watch?v=BBBBBBBBBBB" });
   const abePrayer = await abe.call("lib/porch/rhema.ts", "getPrayer");
   record("isolation", "pray", "Ben's prayer music doesn't change Porch A's", abePrayer?.videoId === "AAAAAAAAAAA");
+  // 10 Dec 2026: a link to a sound file plays in the background player; it stays in its own church.
+  const annPrayerLink = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://example.test/music/prayer.mp3" });
+  const benPrayerSees = await ben.call("lib/porch/rhema.ts", "getPrayer");
+  const abePrayerSees = await abe.call("lib/porch/rhema.ts", "getPrayer");
+  record("isolation", "pray", "A sound-file link for prayer music is kept for Porch A only (Ben's church keeps its own)", annPrayerLink?.ok === true && abePrayerSees?.audioUrl === "https://example.test/music/prayer.mp3" && !abePrayerSees?.videoId && benPrayerSees?.videoId === "BBBBBBBBBBB" && !benPrayerSees?.audioUrl, JSON.stringify({ abePrayerSees, benPrayerSees }));
+  const notSound = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "http://example.test/prayer.mp3" });
+  record("sanity", "pray", "Only https sound links or YouTube links are accepted for prayer music", notSound?.ok === false);
+  // Back to Porchbook's own quiet prayer music (the background-player checks below use it).
+  await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "" });
 
   // ---- Feedback ----
   const abeTrouble = await abe.call("lib/porch/trouble.ts", "sendTrouble", { words: "A complaint in Porch A", kind: "local" });
@@ -1779,8 +1789,36 @@ try {
       const c = await navCovered();
       if (c) covered.push(`${path}: ${c}`);
     }
+    // 10 Dec 2026 (five changes): the same check on a tablet and a desktop, including every Read view
+    // (on desktop a book opens in a panel beside the shelf, which once ran over the menu bar).
+    const wide = [];
+    const readViews = [
+      ["Read", null],
+      ["Bible", /^Continue reading$|^Holy Bible/],
+      ["devotional", /Read today|Set up a devotional/],
+      ["notebook", /My notebook/],
+    ];
+    for (const [label, size] of [["tablet", { width: 768, height: 1024 }], ["desktop", { width: 1440, height: 900 }]]) {
+      await ux.setViewportSize(size);
+      for (const path of ["/?room=all", "/next", "/offices", "/messages", "/manage"]) {
+        await open(path);
+        const c = await navCovered();
+        if (c) wide.push(`${label} ${path}: ${c}`);
+      }
+      for (const [view, button] of readViews) {
+        await open("/read");
+        if (button) {
+          await ux.getByText(button).first().click({ timeout: 5000 }).catch(() => {});
+          await wait(1500);
+        }
+        const c = await navCovered();
+        if (c) wide.push(`${label} Read → ${view}: ${c}`);
+      }
+    }
+    await ux.setViewportSize({ width: 360, height: 740 });
     record("sanity", "ux", "Every screen that isn't a main tab has a Back at the top left", noBack.length === 0, noBack.join(" "));
     record("sanity", "ux", "Nothing fixed covers the menu bar (5 tabs and 6 other screens)", covered.length === 0, covered.join(" | "));
+    record("sanity", "ux", "…nor on a tablet or desktop (5 screens and every Read view at each width)", wide.length === 0, wide.join(" | "));
     await open(`/messages/${abe.userId}`);
     const boxSeen = async () =>
       ux.evaluate(() => {
@@ -1798,6 +1836,121 @@ try {
     const convoBack = await backAt();
     record("sanity", "ux", "In a chat the typing box stays visible (full screen, and with the keyboard up), with Back at the top left", !full && !small && convoBack, `${full} ${small} ${convoBack ? "" : "no Back"}`.trim());
     await ux.close().catch(() => {});
+  }
+
+  // ---------------- 10 Dec 2026: prayer plays in the background player ----------------
+  console.log("\nPrayer sound: one background player, lock-screen controls, mini-player, Stop");
+  {
+    const pr = await ann.context.newPage();
+    // Keep the lock-screen buttons the app registers, so the test can press them like a phone would.
+    await pr.addInitScript(() => {
+      window.__mh = {};
+      const ms = navigator.mediaSession;
+      if (ms) {
+        const set = ms.setActionHandler.bind(ms);
+        ms.setActionHandler = (action, fn) => {
+          window.__mh[action] = fn;
+          try {
+            set(action, fn);
+          } catch {
+            /* not offered here */
+          }
+        };
+      }
+      // If the browser refuses to start the sound, keep its reason for the report.
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        const started = play.call(this);
+        if (this.id === "pb-bg-player") started.catch((e) => (window.__playErr = `${e.name}: ${e.message}`));
+        return started;
+      };
+      const pause = HTMLMediaElement.prototype.pause;
+      HTMLMediaElement.prototype.pause = function () {
+        if (this.id === "pb-bg-player") window.__pauses = (window.__pauses ?? []).concat(new Error().stack.split("\n").slice(2, 5).join(" < "));
+        return pause.call(this);
+      };
+    });
+    await pr.setViewportSize({ width: 360, height: 740 });
+    await pr.goto(`${BASE}/next`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await pr.waitForSelector(".pb-nav", { timeout: 60000 }).catch(() => {});
+    await wait(2500);
+    await pr.getByText(/^Pray\b/).first().click({ timeout: 8000 }).catch(() => {});
+    await wait(2500);
+    const state = () =>
+      pr.evaluate(() => {
+        const a = document.getElementById("pb-bg-player");
+        const md = navigator.mediaSession?.metadata;
+        const mini = document.querySelector(".mini-player");
+        const nav = document.querySelector(".pb-nav");
+        const m = mini?.getBoundingClientRect();
+        const n = nav?.getBoundingClientRect();
+        return {
+          playing: Boolean(a && !a.paused && a.currentSrc),
+          src: a?.getAttribute("src") ?? "",
+          loop: Boolean(a?.loop),
+          tag: a?.tagName ?? "",
+          title: md?.title ?? "",
+          art: (md?.artwork ?? []).map((x) => x.src).join(" "),
+          mini: mini ? (mini.textContent ?? "") : "",
+          miniAbove: Boolean(m && n && m.bottom <= n.top + 1),
+          handlers: Object.keys(window.__mh ?? {}).filter((k) => window.__mh[k]),
+          refused: window.__playErr ?? "",
+          pausedBy: (window.__pauses ?? []).slice(0, 2),
+        };
+      });
+    const started = await state();
+    record("sanity", "prayer", "Pray plays through a real <audio> player, looping, with the quiet prayer music", started.playing && started.tag === "AUDIO" && started.loop && /prayer-quiet\.mp3/.test(started.src), JSON.stringify(started));
+    record("sanity", "prayer", "…the lock screen shows \"Praying · church name\" with the Porchbook icon, and Play/Pause/Stop", /^Praying · \S/.test(started.title) && /icon-512\.png/.test(started.art) && ["play", "pause", "stop"].every((k) => started.handlers.includes(k)), JSON.stringify(started));
+    // As if the member switched apps: the page is hidden; the sound must not stop.
+    await pr.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    await wait(1500);
+    const hidden = await state();
+    await pr.evaluate(() => {
+      delete document.hidden;
+      delete document.visibilityState;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    record("sanity", "prayer", "…it keeps playing while the app is hidden (another app, or the screen locked)", hidden.playing, JSON.stringify(hidden));
+    await pr.locator(".pb-nav a[href^='/read']").first().click().catch(() => {});
+    await wait(2500);
+    const elsewhere = await state();
+    record("sanity", "prayer", "…and on other screens, with a mini-player just above the menu bar (not over it)", elsewhere.playing && /Praying/.test(elsewhere.mini) && elsewhere.miniAbove, JSON.stringify(elsewhere));
+    await pr.evaluate(() => window.__mh.pause?.());
+    await wait(700);
+    const paused = await state();
+    await pr.evaluate(() => window.__mh.play?.());
+    await wait(1200);
+    const again = await state();
+    record("sanity", "prayer", "…lock-screen Pause and Play work, and the mini-player follows", !paused.playing && /Paused/.test(paused.mini) && again.playing && /Playing/.test(again.mini), `${JSON.stringify(paused)} ${JSON.stringify(again)}`);
+    await pr.evaluate(() => window.__mh.stop?.());
+    await wait(900);
+    const stopped = await state();
+    record("sanity", "prayer", "…lock-screen Stop stops it cleanly (silence, no controls, no mini-player)", !stopped.playing && !stopped.src && !stopped.title && !stopped.mini, JSON.stringify(stopped));
+    await pr.goto(`${BASE}/next`, { waitUntil: "domcontentloaded" }).catch(() => {});
+    await pr.waitForSelector(".pb-nav", { timeout: 60000 }).catch(() => {});
+    await wait(2500);
+    await pr.getByText(/^Pray\b/).first().click({ timeout: 8000 }).catch(() => {});
+    await wait(2000);
+    const second = await state();
+    await pr.locator(".mini-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
+    await wait(900);
+    const stoppedInApp = await state();
+    record("sanity", "prayer", "…and the mini-player's Stop in the app stops it cleanly too", second.playing && !stoppedInApp.playing && !stoppedInApp.mini && !stoppedInApp.title, `${JSON.stringify(second)} ${JSON.stringify(stoppedInApp)}`);
+    await pr.close().catch(() => {});
+  }
+
+  // ---------------- 10 Dec 2026: the new join QR card scans ----------------
+  console.log("\nJoin QR card: read back with two QR readers, 4 churches, print and phone-camera sizes");
+  {
+    const scans = await checkQrScans(browser).catch((e) => [{ ok: false, name: "error", size: 0, reader: "", got: String(e).slice(0, 200) }]);
+    const bad = scans.filter((r) => !r.ok);
+    const churches = new Set(scans.map((r) => r.name)).size;
+    record("sanity", "invite", `The join QR card scans: ${scans.length} readings of ${churches} churches give back the exact join link`, scans.length >= 18 && churches >= 3 && bad.length === 0, bad.map((r) => `${r.name} ${r.size}px ${r.reader}: ${r.got}`).join(" | "));
   }
 
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------

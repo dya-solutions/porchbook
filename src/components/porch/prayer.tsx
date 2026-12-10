@@ -3,10 +3,17 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getPrayer, setPrayer } from "@/lib/porch/rhema";
 import { fieldClass, quietButtonClass } from "@/components/porch/bits";
 import { carrySound } from "@/lib/porch/carry-sound";
+import { playSound, pauseSound, resumeSound, stopSound, bgPlayerView, useBgPlayer } from "@/lib/porch/bg-player";
 
-type PrayerState = { on: boolean; videoId: string | null; start: number };
+/** Porchbook's own quiet prayer music (made for Porchbook, loops without a join). Used when the church hasn't set any. */
+export const PRAYER_QUIET = "/prayer-quiet.mp3";
 
-let state: PrayerState = { on: false, videoId: null, start: 0 };
+// 10 Dec 2026: prayer plays through the one background player (a real <audio>), so it keeps going
+// when the member switches apps or locks the phone. Only a church that chose a YouTube video still
+// uses the hidden YouTube window, which can't play in the background.
+type PrayerState = { on: boolean; videoId: string | null; start: number; audioUrl: string | null; church: string };
+
+let state: PrayerState = { on: false, videoId: null, start: 0, audioUrl: null, church: "" };
 let at = 0;
 let lastTap = 0;
 const listeners = new Set<() => void>();
@@ -62,14 +69,41 @@ function pauseHere() {
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
 }
 
-export function setPrayerTrack(videoId: string | null, start: number) {
+export function setPrayerTrack(videoId: string | null, start: number, audioUrl: string | null = null, church = "") {
   if (videoId !== state.videoId) at = start;
-  state = { on: videoId ? state.on : false, videoId, start };
+  if (state.on && state.videoId && videoId !== state.videoId) pauseHere();
+  state = { on: videoId ? state.on : false, videoId, start, audioUrl, church };
   emit();
 }
 
+function prayerSound() {
+  return {
+    id: "prayer",
+    src: state.audioUrl || PRAYER_QUIET,
+    title: state.church ? `Praying · ${state.church}` : "Praying",
+    artist: "Porchbook",
+    loop: true,
+  };
+}
+
 export function pressPray() {
-  if (!state.videoId) return false;
+  if (!state.videoId) {
+    const now = Date.now();
+    const bg = bgPlayerView();
+    const mine = bg.id === "prayer";
+    if (now - lastTap < 320 && mine) {
+      // A quick second tap starts the music again from the beginning.
+      lastTap = 0;
+      stopSound();
+      void playSound(prayerSound());
+      return true;
+    }
+    lastTap = now;
+    if (mine && bg.playing) pauseSound();
+    else if (mine) resumeSound();
+    else void playSound(prayerSound());
+    return true;
+  }
   const now = Date.now();
   if (now - lastTap < 320) {
     lastTap = 0;
@@ -83,7 +117,18 @@ export function pressPray() {
 }
 
 export function usePrayerOn() {
-  return useSyncExternalStore(subscribe, snapshot, snapshot).on;
+  const youtube = useSyncExternalStore(subscribe, snapshot, snapshot).on;
+  const bg = useBgPlayer();
+  return youtube || (bg.id === "prayer" && bg.playing);
+}
+
+/** Stop prayer altogether (the Stop button on the Pray door). */
+export function stopPrayer() {
+  if (state.videoId) {
+    pauseHere();
+    at = state.start;
+  }
+  if (bgPlayerView().id === "prayer") stopSound();
 }
 
 function useSeed() {
@@ -108,7 +153,7 @@ export function PrayerBed() {
     const load = () => {
       getPrayer({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } })
         .then((result) => {
-          if (!cancel) setPrayerTrack(result.videoId, result.start);
+          if (!cancel) setPrayerTrack(result.videoId, result.start, result.audioUrl ?? null, result.church ?? "");
         })
         .catch(() => undefined);
     };
@@ -226,12 +271,12 @@ export function PrayerSetter() {
 
   if (!founder) return null;
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save(event: FormEvent | null, chosen = url) {
+    event?.preventDefault();
     setPending(true);
     setError("");
     const result = await setPrayer({
-      data: { url, displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl },
+      data: { url: chosen, displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl },
     });
     setPending(false);
     if (!result.ok) {
@@ -254,14 +299,20 @@ export function PrayerSetter() {
   return (
     <form onSubmit={save} className="mx-auto mt-3 grid max-w-md gap-2">
       <label className="grid gap-1 text-sm font-medium text-ink">
-        YouTube link
+        Link to the prayer music
         <input
           className={fieldClass}
           value={url}
           onChange={(event) => setUrl(event.target.value)}
-          placeholder="https://www.youtube.com/watch?v="
+          placeholder="https://…/prayer.mp3"
         />
       </label>
+      <p className="text-sm text-muted" style={{ margin: 0 }}>
+        A link to a sound file (ending in .mp3) keeps playing when people switch apps or lock their phone. A YouTube link also works, but it stops when they leave Porchbook.
+      </p>
+      <button type="button" className={`${quietButtonClass} px-0 text-left`} disabled={pending} onClick={() => void save(null, "")}>
+        Use Porchbook&apos;s quiet prayer music
+      </button>
       {error ? <p className="text-sm text-muted">{error}</p> : null}
       <div className="flex gap-2">
         <button type="submit" className={quietButtonClass} disabled={pending || !url.trim()}>

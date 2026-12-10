@@ -242,6 +242,19 @@ async function ensurePrayer(sql: Awaited<ReturnType<typeof getSql>>) {
     )
   `;
   await porchTables(sql, { key: [["prayer_track", "id"]] });
+  // 10 Dec 2026: a sound file link plays in the background player (a YouTube video can't).
+  await sql`alter table prayer_track add column if not exists audio_url text`;
+}
+
+/** A direct link to a sound file (https, ending in a sound type), for the background player. */
+function audioLink(value: string): string | null {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:") return null;
+    return /\.(mp3|m4a|aac|ogg|oga|opus|wav|webm)$/i.test(url.pathname) ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export const getPrayer = createServerFn({ method: "POST" })
@@ -252,14 +265,17 @@ export const getPrayer = createServerFn({ method: "POST" })
     const porch = await myPorchId(sql, context.userId);
     await touchProfile(sql, context.userId, seed);
     await ensurePrayer(sql);
-    const rows = await sql.query<{ video_id: string | null; start_at: number | null }>(
-      "select video_id, start_at from prayer_track where id = 1 and porch_id = my_porch($1)",
+    const rows = await sql.query<{ video_id: string | null; start_at: number | null; audio_url: string | null }>(
+      "select video_id, start_at, audio_url from prayer_track where id = 1 and porch_id = my_porch($1)",
       [context.userId],
     );
+    const church = await sql.query<{ name: string | null }>("select name from porches where id = my_porch($1)", [context.userId]);
     const founder = await founderFlag(sql, context.userId);
     const row = rows[0];
     return {
-      videoId: row?.video_id ?? null,
+      church: church[0]?.name ?? "",
+      audioUrl: row?.audio_url ?? null,
+      videoId: row?.audio_url ? null : row?.video_id ?? null,
       start: row?.start_at && row.start_at > 0 ? row.start_at : 0,
       founder,
     };
@@ -287,14 +303,25 @@ export const setPrayer = createServerFn({ method: "POST" })
       await sql`delete from prayer_track where id = 1 and porch_id = my_porch(${context.userId})`;
       return { ok: true as const, videoId: null };
     }
+    const sound = audioLink(data.url);
+    if (sound) {
+      await sql`
+        insert into prayer_track (porch_id, id, video_id, start_at, audio_url, updated_at)
+        values (my_porch(${context.userId}), 1, null, 0, ${sound}, now())
+        on conflict (porch_id, id) do update
+          set video_id = null, start_at = 0, audio_url = excluded.audio_url, updated_at = now()
+      `;
+      return { ok: true as const, videoId: null };
+    }
     const track = youtubeClip(data.url);
-    if (!track) return { ok: false as const, error: "Paste a YouTube link." };
+    if (!track) return { ok: false as const, error: "Paste a link to a sound file (ending in .mp3) or a YouTube link." };
     await sql`
-      insert into prayer_track (porch_id, id, video_id, start_at, updated_at)
-      values (my_porch(${context.userId}), 1, ${track.videoId}, ${track.start}, now())
+      insert into prayer_track (porch_id, id, video_id, start_at, audio_url, updated_at)
+      values (my_porch(${context.userId}), 1, ${track.videoId}, ${track.start}, null, now())
       on conflict (porch_id, id) do update
         set video_id = excluded.video_id,
             start_at = excluded.start_at,
+            audio_url = null,
             updated_at = now()
     `;
     return { ok: true as const, videoId: track.videoId };

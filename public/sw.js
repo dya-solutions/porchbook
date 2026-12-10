@@ -39,7 +39,8 @@ async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   try {
     const fresh = await fetch(request);
-    if (fresh.ok) await cache.put(request, fresh.clone());
+    // Only whole answers can be kept (a 206 piece of a file cannot).
+    if (fresh.status === 200) await cache.put(request, fresh.clone()).catch(() => undefined);
     return fresh;
   } catch {
     const saved = await cache.match(request);
@@ -74,6 +75,9 @@ async function networkFirst(request) {
 
 self.addEventListener("fetch", (event) => {
   if (!cacheable(event.request)) return;
+  // 10 Dec 2026: sound and video are fetched in pieces (Range requests). Leave those to the browser:
+  // answering them from here broke the prayer music in the background player.
+  if (event.request.headers.has("range")) return;
   const url = new URL(event.request.url);
   if (isAsset(url) || url.pathname.startsWith("/bible/")) {
     event.respondWith(cacheFirst(event.request));

@@ -170,8 +170,10 @@ function PrayButton() {
       onPointerDown={() => {
         playButtonSound();
         setDown(true);
-        pressPray();
       }}
+      // 10 Dec 2026: the sound starts on the tap itself (not the touch-down): phones only let a
+      // web page start a sound from a completed tap, and the background player is a real <audio>.
+      onClick={() => pressPray()}
       onPointerUp={() => setDown(false)}
       onPointerLeave={() => setDown(false)}
       onPointerCancel={() => setDown(false)}

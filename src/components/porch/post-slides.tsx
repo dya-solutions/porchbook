@@ -13,7 +13,7 @@ const ALL_SLIDES: Slide[] = [
   { icon: "📖", title: "Read today's devotional", line: "Start your day in the Word.", go: "Read now ›", from: "#2f5e1a", to: "#0e1a08", action: "devotion" },
   { icon: "📻", title: "Enjoy Porchbook Radio", line: "Worship, Sermons and more.", go: "Listen ›", from: "#7a4a0c", to: "#1e1203", action: "radio" },
   { icon: "💬", title: "Chat with your friends", line: "Private messages, one to one.", go: "Chat ›", from: "#1d4a5e", to: "#07141a", action: "chat" },
-  { icon: "✍️", title: "Edify the Porchbook community", line: "Share your meditation.", go: "Write a post ›", from: "#5c2f6e", to: "#150a1a", action: "write" },
+  { icon: "✍️", title: "Edify your church on the Porch", line: "Share your meditation.", go: "Write a post ›", from: "#5c2f6e", to: "#150a1a", action: "write" },
 ];
 // The radio slide hides while the radio is on hold.
 const SLIDES = ALL_SLIDES.filter((slide) => slide.action !== "radio" || shown("radio"));

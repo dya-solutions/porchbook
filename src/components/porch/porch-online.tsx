@@ -147,7 +147,7 @@ export function PresenceInvite() {
   const done = () => setGone(true);
   return (
     <div className="pi-card" role="dialog" aria-label="Show you're on the porch">
-      <p>Show your church you're on Porchbook now?</p>
+      <p>Show your church you're on the Porch now?</p>
       <div>
         <button
           type="button"

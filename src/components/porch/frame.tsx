@@ -32,6 +32,7 @@ import { MessageSoundSetter } from "@/components/porch/message-sound";
 import { HeaderPhotoSetter, useHeaderPhoto } from "@/components/porch/header-photo";
 import { LegacyImportSetter } from "@/components/porch/legacy-import";
 import { PcSide } from "@/components/porch/pc-side";
+import { MiniPlayer } from "@/components/porch/mini-player";
 import { useMyFace } from "@/components/porch/face-picker";
 import { OnlineTicker, PresenceChoice } from "@/components/porch/porch-online";
 import { LogoFlyer, useLogoAway } from "@/components/porch/logo-fly";
@@ -1229,6 +1230,7 @@ export function AppFrame({
           </button>
         </div>
       ) : null}
+      <MiniPlayer />
       {showBars ? <BottomNav pathname={pathname} unread={unread} manage={Boolean(manage?.ok)} waiting={manageWaiting} platform={platform.owner} platformWaiting={platform.waiting} /> : null}
     </div>
   );

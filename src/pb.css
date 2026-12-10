@@ -1569,7 +1569,7 @@ body.pb-read-full .bv-toast { bottom: calc(16px + env(safe-area-inset-bottom)); 
   body.pc-reading .pc-book, body.pc-reading .pdfs, body.pc-reading .book-window {
     position: fixed !important;
     top: var(--porch-head, 4.5rem) !important;
-    bottom: calc(4.25rem + env(safe-area-inset-bottom)) !important;
+    bottom: var(--pb-bottom-bars, calc(4.25rem + env(safe-area-inset-bottom))) !important;
     left: 0 !important; right: 0 !important;
     height: auto !important;
     z-index: 40 !important;
@@ -1580,7 +1580,7 @@ body.pb-read-full.pc-reading .pc-book, body.pb-read-full.pc-reading .pdfs, body.
   padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); border-radius: 0 !important;
 }
 .read-full-btn {
-  position: fixed; right: 16px; bottom: calc(4.25rem + env(safe-area-inset-bottom) + 14px); z-index: 76;
+  position: fixed; right: 16px; bottom: calc(var(--pb-bottom-bars, calc(4.25rem + env(safe-area-inset-bottom))) + 14px); z-index: 76;
   width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center;
   background: var(--pb-card); color: var(--pb-text); border: 1px solid var(--pb-line); box-shadow: 0 4px 14px rgba(0,0,0,0.16);
 }
@@ -1588,7 +1588,7 @@ body.pb-read-full .read-full-btn { bottom: calc(14px + env(safe-area-inset-botto
 .dev-tools { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--pb-line); background: var(--pb-bg); }
 .dev-tools-name { flex: 1; margin: 0; font-weight: 700; font-size: 15px; }
 .dev-tools button { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid var(--pb-line); background: var(--pb-card); color: var(--pb-text); font-weight: 700; }
-.dev-tools-said { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(4.25rem + env(safe-area-inset-bottom) + 16px); padding: 10px 18px; border-radius: 22px; background: var(--pb-text); color: var(--pb-bg); font-weight: 600; z-index: 77; }
+.dev-tools-said { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--pb-bottom-bars, calc(4.25rem + env(safe-area-inset-bottom))) + 16px); padding: 10px 18px; border-radius: 22px; background: var(--pb-text); color: var(--pb-bg); font-weight: 600; z-index: 77; }
 .devotion-sheet p { font-size: var(--dev-size, 1.12rem); }
 .read-sec { margin: 10px 4px 0 !important; }
 .read-today { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; color: inherit; padding: 14px; min-height: 84px; }
@@ -1671,7 +1671,7 @@ html.pb-on .pi-card { position: static; transform: none; width: auto; margin: 10
 /* Rule 2 (10 Dec 2026): on phones the notifications panel stops above the menu bar, and the menu bar
    stays visible and usable (tapping a tab closes the panel and goes there). */
 @media (max-width: 1023px) {
-  .note-shade { bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  .note-shade { bottom: var(--pb-bottom-bars, calc(4.25rem + env(safe-area-inset-bottom))); }
   .note-sheet.is-brand { max-height: calc(100% - 16px); }
 }
 /* 10 Dec 2026: segmented tabs made of buttons (Events Upcoming | Past) look like the link ones. */
@@ -1697,3 +1697,36 @@ html.pb-dark .ev-tabs { background: var(--pb-card); }
 }
 .ofc-head.is-extra-back { display: none !important; }
 .pb-body > .pb-waiting-card { margin-bottom: 0; }
+
+/* 10 Dec 2026 (five changes): the tab you're on is unmistakable. A soft olive pill behind the icon
+   and label, the icon filled, the label bold and darker. Other tabs stay plain and lighter. The
+   change is instant (no transition). The church accent stays only in the badges. */
+html.pb-on .pb-nav a { color: color-mix(in srgb, var(--pb-quiet) 80%, var(--pb-card)); font-weight: 500; border-radius: 16px; padding: 4px 6px; transition: none; }
+html.pb-on .pb-nav a.is-on { background: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card)); color: var(--pb-olive-deep); font-weight: 800; }
+html.pb-on .pb-nav a.is-on svg { fill: var(--pb-main); stroke: var(--pb-main); }
+/* Little details inside a filled icon (a door knob, windows) are cut out in the pill's colour. */
+html.pb-on .pb-nav a.is-on svg .pb-ico-cut { fill: none; stroke: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card)); }
+html.pb-on .pb-nav a svg .pb-ico-cut { fill: none; }
+html.pb-on.pb-dark .pb-nav a { color: color-mix(in srgb, var(--pb-quiet) 85%, var(--pb-card)); }
+html.pb-on.pb-dark .pb-nav a.is-on { background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card)); color: var(--pb-text); }
+html.pb-on.pb-dark .pb-nav a.is-on svg .pb-ico-cut { stroke: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card)); }
+
+/* 10 Dec 2026: the mini-player bar, in the column just above the menu bar (never over it). */
+.mini-player { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; background: color-mix(in srgb, var(--pb-main) 12%, var(--pb-card)); border-top: 1px solid var(--pb-line); color: var(--pb-text); }
+.mini-player-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pb-quiet); flex: none; }
+.mini-player-dot.is-on { background: var(--pb-main); animation: mini-breathe 2.4s ease-in-out infinite; }
+@keyframes mini-breathe { 50% { opacity: 0.35; } }
+.mini-player-words { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.mini-player-words b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-player-words span { font-size: 12px; color: var(--pb-quiet); }
+.mini-player-btn { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--pb-main); background: transparent; border: 0; flex: none; }
+.mini-player-btn:hover { background: color-mix(in srgb, var(--pb-main) 14%, transparent); }
+body.pb-in-convo .mini-player { display: none; }
+@media (prefers-reduced-motion: reduce) { .mini-player-dot.is-on { animation: none; } }
+
+/* 10 Dec 2026: the join QR card (always white, whatever the Light or Dark look). */
+.join-qr-card { width: min(280px, 100%); line-height: 0; }
+.join-qr-card svg { width: 100%; height: auto; display: block; }
+.join-qr-card.is-big { width: min(90vw, 68vh); }
+/* Each tab is a compact pill even on a wide screen (the badge stays beside its icon). */
+html.pb-on .pb-nav a, html.pb-on .pb-nav.has-manage.has-platform a { flex: 0 1 96px; min-width: 0; }

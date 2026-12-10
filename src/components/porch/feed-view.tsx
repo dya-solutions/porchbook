@@ -519,7 +519,7 @@ export function FeedView({
           <span className="mx-auto mb-4 flex justify-center" style={{ color: "var(--pb-main)" }}>
             <BrandLogo kind="mark" height={88} />
           </span>
-          <h2 className="font-display text-2xl text-ink">Porchbook is quiet</h2>
+          <h2 className="font-display text-2xl text-ink">The Porch is quiet</h2>
           <p className="mx-auto mt-2 max-w-sm text-muted">
             {filter === "all"
               ? "Inspire them, inform them, or inquire."

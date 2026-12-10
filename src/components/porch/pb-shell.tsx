@@ -122,13 +122,13 @@ export function PbIcon({ name, size = 24 }: { name: string; size?: number }) {
     tour: (
       <>
         <rect x="5" y="3" width="14" height="18" rx="1.5" />
-        <circle cx="15" cy="12" r="1" />
+        <circle className="pb-ico-cut" cx="15" cy="12" r="1" />
       </>
     ),
     offices: (
       <>
         <rect x="4" y="3" width="16" height="18" rx="1.5" />
-        <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" />
+        <path className="pb-ico-cut" d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4" />
       </>
     ),
     read: (
@@ -141,7 +141,7 @@ export function PbIcon({ name, size = 24 }: { name: string; size?: number }) {
     globe: (
       <>
         <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" />
+        <path className="pb-ico-cut" d="M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" />
       </>
     ),
     bell: (
