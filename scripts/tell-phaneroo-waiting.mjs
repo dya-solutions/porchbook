@@ -22,8 +22,16 @@ if (!process.env.DATABASE_URL) {
   console.error("No DATABASE_URL: pass ../NEON-URL.txt with --env-file.");
   process.exit(1);
 }
-const key = process.env.BREVO_API_KEY?.trim();
-const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim();
+// The key: from the settings, or read from the key file as it is (never printed).
+let key = process.env.BREVO_API_KEY?.trim();
+const keyFile = process.argv.find((a) => a.startsWith("--key-file="))?.slice("--key-file=".length);
+if (!key && keyFile) {
+  const { readFileSync } = await import("node:fs");
+  const raw = readFileSync(keyFile, "utf8");
+  const found = raw.match(/xkeysib-[A-Za-z0-9-]+/);
+  key = found ? found[0] : raw.trim().split(/\s+/)[0];
+}
+const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim() || "no-reply@porchbook.app";
 const senderName = process.env.BREVO_SENDER_NAME?.trim() || "Porchbook";
 
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });

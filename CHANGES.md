@@ -1466,7 +1466,7 @@ JT decided to remove the built-in Phaneroo Ministries Mbarara for good. Phaneroo
     - Phaneroo's own doors stay off;
     - no errors are logged.
   - The first version of this part found two problems a fresh database would hit, both fixed: settings rows with no church, and the first new church taking number 1.
-- **Live porch 1:** not removed yet. The count found 23 rows kept for it, including 4 people still waiting to join it, so JT is asked first.
+- **Live porch 1:** removed on 10 Dec 2026, after the 4 people waiting were emailed (see entry 39).
 - **Files changed:**
   - `porch-foundation.ts`, `offices.ts`, `nuggets.ts`
   - new: `scripts/remove-porch.mjs`
@@ -1496,6 +1496,10 @@ JT approved Manifest Al Zahya but had to search for it, so the owner now has one
   - `scripts/tell-phaneroo-waiting.mjs`: the one email to the 4 people who were waiting to join the old Phaneroo porch. It only shows the email unless given `--yes`.
   - `../SETUP-GUIDE.md`: how to set up a church porch with "Get your porch ready", written for Manifest Al Zahya and Phaneroo's leaders.
 - **Two-church test:** 434 passed, 0 failed. It includes 8 new Platform checks and the clean-new-Phaneroo check.
+- **Done on the live site (10 Dec 2026, after JT approved the wording):**
+  - The email went to all 4 people who were waiting to join the old Phaneroo porch (4 of 4 sent). The script now reads the Brevo key straight from BREVO-KEY.txt with `--key-file`, never printing it.
+  - The old built-in Phaneroo porch (#1) was then removed with `remove-porch.mjs`: 23 rows (4 join requests, 2 follows, 1 post, 9 offices, 3 switches, 2 Read shelf items, 1 transport event, its settings).
+  - Nothing is left for porch 1, it doesn't come back, and the name is free. Live porches now: That Fit Community and Manifest Al Zahya. Live lock check OK.
 - **Files changed:**
   - new: `platform.ts`, `platform-count.tsx`, `routes/platform.tsx`
   - `porch-approvals.tsx`, `porches-waiting.tsx`, `frame.tsx`, `pb-shell.tsx`, `pb.css`, `note-bell.tsx`, `notes.ts`, `porch-join.ts`, `email.server.ts`, `email-look.ts`, `account-screens.tsx`

@@ -70,7 +70,7 @@ Do these in order. Tick each one off here when done.
 6. [ ] **Let search engines in (only when you announce the launch):** remove `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` from Vercel's settings, then redeploy (Deployments → the newest → **Redeploy**).
 7. [x] **Run the live lock check** (done 10 Dec 2026: OK. With the test churches gone it now asks as one real member of each church with members) (read-only, changes nothing): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-lock-check.mjs`. It must end with "LIVE LOCK CHECK: OK". (Run it after removing the test data too; with no test churches left it can only check the set-up, not the forgetful queries.)
 8. [x] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches. (Checked 10 Dec 2026: the only platform owner is visionbearer.dya@gmail.com, JT's account named "John Travis Ssali". JT decided to keep it that way.)
-9. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone. (10 Dec 2026: Manifest Al Zahya is approved and is the first real church. Phaneroo Mbarara's leaders will start their own porch through Start a porch. Set-up steps for both: ../SETUP-GUIDE.md.)
+9. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone. (10 Dec 2026: Manifest Al Zahya is approved and is the first real church. The old built-in Phaneroo porch (#1) was removed on 10 Dec 2026, after its 4 waiting people were emailed. Phaneroo Mbarara's leaders will start their own porch through Start a porch. Set-up steps for both: ../SETUP-GUIDE.md.)
 
 ## The platform owner's tools (since 10 Dec 2026)
 
