@@ -12,7 +12,9 @@ import type { Sql } from "@/lib/db";
  *   (my_porch checks that).
  * - `porch_admins`: who runs which porch (replaces the single "founder").
  * - `platform_owners`: above all porches (JT).
- * - Phaneroo Ministries Mbarara is porch 1, and every account without a porch joins it.
+ * - Phaneroo Ministries Mbarara was porch 1. Since 10 Dec 2026 it is retired: it's only made when
+ *   PORCH_PHANEROO=1 (the two-church test's own database), never on the live site. Every step
+ *   below that used to fall back to porch 1 now leaves the row alone when porch 1 doesn't exist.
  *
  * Two database checks are used everywhere instead of the old founder mark:
  *   is_porch_admin(user)    -> an admin of the porch this person has switched to
@@ -25,6 +27,20 @@ import type { Sql } from "@/lib/db";
  * Runs at database start-up, before anything else, and is safe to run again and again.
  */
 export const PHANEROO_PORCH_ID = 1;
+
+/** 10 Dec 2026: the built-in Phaneroo porch is retired (JT). Only PORCH_PHANEROO=1 makes it (tests). */
+export function phanerooBuiltIn(): boolean {
+  return process.env.PORCH_PHANEROO === "1";
+}
+
+/** Phaneroo as porch 1: made only when phanerooBuiltIn() (see above). */
+const PHANEROO_SEED: string[] = [
+  `insert into porches (id, name, short_name, kind, town, country, status, verified, invite_code)
+   values (1, 'Phaneroo Ministries Mbarara', 'Phaneroo Mbarara', 'church', 'Mbarara', 'Uganda', 'approved', true, null)
+   on conflict (id) do nothing`,
+  `select setval(pg_get_serial_sequence('porches', 'id'), greatest((select max(id) from porches), 1))`,
+  `insert into porch_settings (porch_id) select 1 where exists (select 1 from porches where id = 1) on conflict (porch_id) do nothing`,
+];
 
 const SETUP: string[] = [
   `create table if not exists porches (
@@ -160,16 +176,14 @@ const SETUP: string[] = [
   // Stage 5c: accounts made before verified emails existed count as verified (once).
   `with done as (insert into porch_steps (step) values ('accounts-before-5c-verified') on conflict (step) do nothing returning step)
    update profiles set email_verified_at = now() where email_verified_at is null and exists (select 1 from done)`,
-  // Phaneroo is porch 1.
-  `insert into porches (id, name, short_name, kind, town, country, status, verified, invite_code)
-   values (1, 'Phaneroo Ministries Mbarara', 'Phaneroo Mbarara', 'church', 'Mbarara', 'Uganda', 'approved', true, null)
-   on conflict (id) do nothing`,
-  `select setval(pg_get_serial_sequence('porches', 'id'), greatest((select max(id) from porches), 1))`,
-  `insert into porch_settings (porch_id) values (1) on conflict (porch_id) do nothing`,
+  // Phaneroo (porch 1) is made by PHANEROO_SEED, only when phanerooBuiltIn() (10 Dec 2026).
+  // Number 1 is Phaneroo's, even when it isn't made: a new porch always gets 2 or more, so the
+  // Phaneroo-only features (tied to porch 1) can never land on someone else's church.
+  `select setval(pg_get_serial_sequence('porches', 'id'), greatest((select coalesce(max(id), 0) from porches), 1))`,
   // Before Stage 5a everyone without a church porch was put in Phaneroo. That happens once, for
   // the accounts made before invite codes; new accounts now join the church whose code they use.
   `with done as (insert into porch_steps (step) values ('legacy-everyone-phaneroo') on conflict (step) do nothing returning step)
-   update profiles set porch_id = 1 where porch_id is null and exists (select 1 from done)`,
+   update profiles set porch_id = 1 where porch_id is null and exists (select 1 from done) and exists (select 1 from porches where id = 1)`,
   // M2, once: everyone becomes a member of the porch they're in today. Whoever started a porch,
   // and the admins of ministry, psalmist and organisation porches, become members of those too.
   `with done as (insert into porch_steps (step) values ('porch-members-v1') on conflict (step) do nothing returning step)
@@ -301,7 +315,7 @@ const SETUP: string[] = [
   `alter table posts add column if not exists porch_id integer references porches (id)`,
   `alter table comments add column if not exists porch_id integer references porches (id)`,
   `alter table reactions add column if not exists porch_id integer references porches (id)`,
-  `update posts p set porch_id = coalesce((select porch_id from profiles where user_id = p.author_id), 1) where p.porch_id is null`,
+  `update posts p set porch_id = coalesce((select porch_id from profiles where user_id = p.author_id), (select id from porches where id = 1)) where p.porch_id is null`,
   `update comments c set porch_id = (select porch_id from posts where id = c.post_id) where c.porch_id is null`,
   `update reactions r set porch_id = (select porch_id from posts where id = r.post_id) where r.porch_id is null`,
   `create index if not exists posts_porch_idx on posts (porch_id, created_at desc)`,
@@ -325,7 +339,7 @@ const SETUP: string[] = [
   // ---- Stage 3a: chat. A conversation belongs to the church porch it started in; its messages follow it. ----
   `alter table conversations add column if not exists porch_id integer references porches (id)`,
   `alter table messages add column if not exists porch_id integer references porches (id)`,
-  `update conversations c set porch_id = coalesce(my_porch(c.low_user_id), my_porch(c.high_user_id), 1) where c.porch_id is null`,
+  `update conversations c set porch_id = coalesce(my_porch(c.low_user_id), my_porch(c.high_user_id), (select id from porches where id = 1)) where c.porch_id is null`,
   `update messages m set porch_id = (select porch_id from conversations where id = m.conversation_id) where m.porch_id is null`,
   `create or replace function porch_stamp_conversation() returns trigger language plpgsql as $$
    begin
@@ -345,7 +359,7 @@ const SETUP: string[] = [
   // ---- Stage 3a: groups (group chats, and the private pairs one-to-one calls use). A group belongs to its maker's porch. ----
   `alter table groups add column if not exists porch_id integer references porches (id)`,
   `alter table group_notes add column if not exists porch_id integer references porches (id)`,
-  `update groups g set porch_id = coalesce(my_porch(g.owner_id), 1) where g.porch_id is null`,
+  `update groups g set porch_id = coalesce(my_porch(g.owner_id), (select id from porches where id = 1)) where g.porch_id is null`,
   `update group_notes n set porch_id = (select porch_id from groups where id = n.group_id) where n.porch_id is null`,
   `create or replace function porch_stamp_group() returns trigger language plpgsql as $$
    begin
@@ -382,7 +396,7 @@ const SETUP: string[] = [
   `create or replace function porch_tag(tbl text, by_col text) returns void language plpgsql as $$
    begin
      execute format('alter table %I add column if not exists porch_id integer', tbl);
-     execute format('update %I set porch_id = coalesce(my_porch(%I::text), 1) where porch_id is null', tbl, by_col);
+     execute format('update %I set porch_id = coalesce(my_porch(%I::text), (select id from porches where id = 1)) where porch_id is null', tbl, by_col);
      execute format('drop trigger if exists %I on %I', tbl || '_porch_tag', tbl);
      execute format('create trigger %I before insert on %I for each row execute function porch_tag_row(%L)', tbl || '_porch_tag', tbl, by_col);
    end $$`,
@@ -399,7 +413,7 @@ const SETUP: string[] = [
   `create or replace function porch_tag_child(tbl text, fk_col text, parent text) returns void language plpgsql as $$
    begin
      execute format('alter table %I add column if not exists porch_id integer', tbl);
-     execute format('update %I t set porch_id = coalesce((select p.porch_id from %I p where p.id::text = t.%I::text), 1) where t.porch_id is null', tbl, parent, fk_col);
+     execute format('update %I t set porch_id = coalesce((select p.porch_id from %I p where p.id::text = t.%I::text), (select id from porches where id = 1)) where t.porch_id is null', tbl, parent, fk_col);
      execute format('drop trigger if exists %I on %I', tbl || '_porch_tag', tbl);
      execute format('create trigger %I before insert on %I for each row execute function porch_tag_child_row(%L, %L)', tbl || '_porch_tag', tbl, fk_col, parent);
    end $$`,
@@ -412,7 +426,10 @@ const SETUP: string[] = [
    declare pk text;
    begin
      execute format('alter table %I add column if not exists porch_id integer', tbl);
-     execute format('update %I set porch_id = 1 where porch_id is null', tbl);
+     execute format('update %I set porch_id = (select id from porches where id = 1) where porch_id is null', tbl);
+     -- 10 Dec 2026: with no Phaneroo (porch 1) to take them, rows that belong to no church were its
+     -- starting settings; they go, so every row left names its church.
+     execute format('delete from %I where porch_id is null', tbl);
      execute format('alter table %I alter column porch_id set not null', tbl);
      select c.conname into pk from pg_constraint c where c.conrelid = tbl::regclass and c.contype = 'p';
      if pk is not null and not exists (
@@ -431,7 +448,10 @@ const SETUP: string[] = [
   `create or replace function porch_own(tbl text) returns void language plpgsql as $$
    begin
      execute format('alter table %I add column if not exists porch_id integer', tbl);
-     execute format('update %I set porch_id = 1 where porch_id is null', tbl);
+     execute format('update %I set porch_id = (select id from porches where id = 1) where porch_id is null', tbl);
+     -- 10 Dec 2026: with no Phaneroo (porch 1) to take them, rows that belong to no church were its
+     -- starting settings; they go, so every row left names its church.
+     execute format('delete from %I where porch_id is null', tbl);
      execute format('alter table %I alter column porch_id set not null', tbl);
    end $$`,
 
@@ -541,11 +561,15 @@ export async function lockTable(sql: Sql, table: string): Promise<void> {
 const FOUNDER_TO_ADMIN = `
   with done as (insert into porch_steps (step) values ('founder-to-admin') on conflict (step) do nothing returning step)
   insert into porch_admins (porch_id, user_id, added_by)
-  select 1, user_id, 'founder' from profiles where is_founder and exists (select 1 from done)
+  select 1, user_id, 'founder' from profiles where is_founder and exists (select 1 from done) and exists (select 1 from porches where id = 1)
   on conflict do nothing`;
 
 export async function setupPorches(sql: Sql): Promise<void> {
-  for (const statement of SETUP) await sql.query(statement);
+  for (const statement of SETUP) {
+    await sql.query(statement);
+    // Phaneroo's seed goes right after the porches tables exist, as before (tests only now).
+    if (statement.includes("create table if not exists porch_settings") && phanerooBuiltIn()) for (const seed of PHANEROO_SEED) await sql.query(seed);
+  }
   await sql.query(FOUNDER_TO_ADMIN);
   // Stage 3b: tables that always exist from the start (made by migrations/) are tagged here.
   await porchTables(sql, {

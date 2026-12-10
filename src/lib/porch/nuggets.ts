@@ -258,7 +258,7 @@ export const saveNuggetSettings = createServerFn({ method: "POST" })
     const { keepOnAir } = await import("@/lib/porch/fm");
     await keepOnAir(sql, async () => {
       await sql.query("update nugget_settings set breaks_on = $1, every_items = $2 where id = 1", [data.breaksOn, data.every]);
-      await sql.query(/* On hold: Phaneroo's switch only. Must become per church before switching on (decision 8). */ "insert into app_flags (porch_id, key, enabled) values (1, 'nuggets', $1) on conflict (porch_id, key) do update set enabled = excluded.enabled", [data.live]);
+      await sql.query(/* On hold: Phaneroo's switch only. Must become per church before switching on (decision 8). */ "insert into app_flags (porch_id, key, enabled) select 1, 'nuggets', $1 where exists (select 1 from porches where id = 1) on conflict (porch_id, key) do update set enabled = excluded.enabled", [data.live]);
     });
     return { ok: true as const };
   });

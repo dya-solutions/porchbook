@@ -193,10 +193,11 @@ async function setUpOffices(sql: Sql, userId: string) {
   // Phaneroo (porch 1) has its 8 offices (seeded first, so the one-time step below finds them).
   // Other churches create their own (Stage 4b).
   // Existing offices are never overwritten, so renames and removals stay.
+  // 10 Dec 2026: Phaneroo is retired on the live site, so this only runs where porch 1 exists (tests).
   for (const [index, office] of OFFICES.entries()) {
     await sql`
       insert into offices (porch_id, key, name, sort)
-      values (1, ${office.key}, ${office.name}, ${index + 1})
+      select 1, ${office.key}, ${office.name}, ${index + 1} where exists (select 1 from porches where id = 1)
       on conflict (porch_id, key) do nothing
     `;
   }

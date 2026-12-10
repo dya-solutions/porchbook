@@ -43,16 +43,23 @@ function record(kind, area, name, pass, detail = "") {
 
 // ---- Start a separate copy of the app with a throw-away database ----
 console.log(`Starting a separate test copy of Porchbook on ${BASE} (throw-away database ${DB})…`);
-const server = spawn(
+// 10 Dec 2026: Phaneroo (porch 1) is retired on the live site. This test's own database still makes
+// it (PORCH_PHANEROO=1) as a third church for the privacy checks; the last part of the test starts a
+// second copy WITHOUT it, set up exactly like the live site.
+const DB2 = `${DB}-no-phaneroo`;
+function startApp(db, extra) {
+  return spawn(
   process.execPath,
   [join(ROOT, "scripts", "with-app-env.mjs"), process.execPath, join(ROOT, "node_modules", "vite", "bin", "vite.js"), "dev", "--host", "127.0.0.1", "--port", String(PORT)],
   {
     cwd: ROOT,
-    env: { ...process.env, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: DB, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "", VITE_CALLS_ON: "1", CLOUDFLARE_TURN_KEY_ID: "", CLOUDFLARE_TURN_KEY_API_TOKEN: "" },
+    env: { ...process.env, ...extra, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: db, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "", VITE_CALLS_ON: "1", CLOUDFLARE_TURN_KEY_ID: "", CLOUDFLARE_TURN_KEY_API_TOKEN: "" },
     stdio: ["ignore", "pipe", "pipe"],
   },
-);
+  );
+}
 let serverLog = "";
+let server = startApp(DB, { PORCH_PHANEROO: "1" });
 server.stdout.on("data", (d) => (serverLog += d));
 server.stderr.on("data", (d) => (serverLog += d));
 
@@ -63,8 +70,10 @@ async function finish(code) {
   else server.kill("SIGTERM");
   await wait(1500);
   try {
-    rmSync(join(ROOT, DB), { recursive: true, force: true });
-    rmSync(join(ROOT, `${DB}-files`), { recursive: true, force: true });
+    for (const db of [DB, DB2]) {
+      rmSync(join(ROOT, db), { recursive: true, force: true });
+      rmSync(join(ROOT, `${db}-files`), { recursive: true, force: true });
+    }
   } catch {
     /* the folder is ignored by git; it can be deleted by hand */
   }
@@ -1697,6 +1706,44 @@ try {
   const nSetup2 = await nia.call(MG, "manageSetup");
   const nInfo = (await helper("porch", { porchId: porchN.id }))?.porch;
   record("sanity", "settings", "…the step ticks itself, and the hidden checklist goes away again", nSetup2?.done?.country === true && nSetup2?.show === false && niaSets?.country === "Uganda", JSON.stringify(nInfo ?? {}));
+
+  // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------
+  console.log("\nWithout Phaneroo (a fresh copy set up like the live site)");
+  await browser.close().catch(() => {});
+  if (process.platform === "win32") spawn("taskkill", ["/pid", String(server.pid), "/t", "/f"], { stdio: "ignore" });
+  else server.kill("SIGTERM");
+  for (let i = 0; i < 30 && (await fetch(`${BASE}/api/build`).then(() => true).catch(() => false)); i += 1) await wait(1000);
+  await wait(1500);
+  const firstLog = serverLog;
+  serverLog = "";
+  server = startApp(DB2, { PORCH_PHANEROO: "" });
+  server.stdout.on("data", (d) => (serverLog += d));
+  server.stderr.on("data", (d) => (serverLog += d));
+  const cameUp = await up();
+  record("sanity", "porches", "Without Phaneroo the app starts on a fresh database (as the live site does)", cameUp, cameUp ? "" : serverLog.slice(-800));
+  if (cameUp) {
+    browser = await chromium.launch({ channel: "msedge" }).catch(() => chromium.launch({ channel: "chrome" }));
+    const noOne = (await helper("porch", { porchId: 1 }))?.porch;
+    record("sanity", "porches", "Porch 1 (Phaneroo) is not made, and nothing brings it back", !noOne, JSON.stringify(noOne ?? null));
+    const home = await fetch(`${BASE}/`).then((r) => r.status).catch(() => 0);
+    const privacy = await fetch(`${BASE}/privacy`).then((r) => r.status).catch(() => 0);
+    record("sanity", "porches", "The home page and the privacy page open", home === 200 && privacy === 200, `${home} / ${privacy}`);
+    const zed = await person("Zed Newchurch", "zed@two-church.test");
+    await verify(zed);
+    const zedStarts = await zed.call("lib/porch/porch-join.ts", "startPorch", { kind: "church", name: "zed's church", country: "Kenya" });
+    const zedPorch = (await helper("porchInfo", { name: "Zed's Church" }))?.porch;
+    record("sanity", "starting", "Someone can start a church (it waits for approval), and it isn't porch 1", zedStarts?.ok === true && Number(zedPorch?.id) > 1, `${zedStarts?.error ?? ""} #${zedPorch?.id}`);
+    const zedOffices = await zed.call("lib/porch/offices.ts", "listOffices").catch((e) => ({ error: String(e) }));
+    const zedSetup = await zed.call(MG, "manageSetup").catch((e) => ({ error: String(e) }));
+    const zedFeed = await zed.call("lib/porch/api.ts", "getFeed", { filter: "all" }).catch((e) => ({ error: String(e) }));
+    record("sanity", "offices", "Offices, Manage and the feed work for the new church (nothing reaches for porch 1)", !zedOffices?.error && zedSetup?.ok === true && !zedFeed?.error, JSON.stringify([zedOffices?.error, zedSetup?.ok, zedFeed?.error]));
+    const zedLook = await zed.call("lib/porch/porch-look.ts", "myPorchLook").catch((e) => ({ error: String(e) }));
+    const zedOff = zedLook?.tourOff ?? [];
+    record("isolation", "transport", "Phaneroo's own doors (My 20, Transport) stay switched off for a new church", !zedLook?.error && zedLook?.phaneroo !== true && zedOff.includes("my20") && zedOff.includes("transport"), zedLook?.error ?? JSON.stringify(zedOff));
+    const setupErrors = serverLog.split("\n").filter((l) => /violates foreign key|error:|Error:/.test(l) && !/SSL modes|ECONNRESET|favicon/.test(l));
+    record("sanity", "porches", "No errors in this copy's log", setupErrors.length === 0, setupErrors.slice(0, 3).join(" | ").slice(0, 400));
+  }
+  serverLog = firstLog + serverLog;
 
   // ---------------- Summary ----------------
   const failed = results.filter((r) => !r.pass && (r.kind !== "isolation" || AREAS_DONE.includes(r.area)));

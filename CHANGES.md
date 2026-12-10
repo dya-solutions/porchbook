@@ -1441,6 +1441,37 @@ JT approved entry 34 and asked for two follow-ups.
   - Removing Phaneroo Ministries Mbarara: it's built in as porch 1 and comes back at every start unless the code changes.
 - **Files changed:** `scripts/online-lock-check.mjs`, `DEPLOY.md`.
 
+### 38. Phaneroo (porch 1) retired (10 Dec 2026)
+
+JT decided to remove the built-in Phaneroo Ministries Mbarara for good. Phaneroo will be started again as an ordinary church through Start a porch.
+
+- **The app no longer makes porch 1.** Phaneroo was built into the code as porch number 1 and recreated at every start. Now it's only made when `PORCH_PHANEROO=1` is set, which only the two-church test's own throwaway database does. It isn't set on the live site.
+- **Phaneroo-only features are off:** My 20, Transport, the H.O.O board, "Message the My 20s" and the phaneroo.org devotional only ever appeared for members of porch 1, so with no porch 1 nobody gets them. Their code stays.
+- **Nothing reaches for porch 1 any more:**
+  - Rows saved without a church used to be given to porch 1. Now they're left alone.
+  - Phaneroo's 8 offices and its first-admin step only happen where porch 1 exists.
+  - On a fresh database, starting settings that belong to no church are dropped rather than left without a church.
+  - A new porch always gets number 2 or more, so Phaneroo's features can never land on someone else's church.
+- **New script `scripts/remove-porch.mjs`:** removes one porch and everything kept for it.
+  - It counts first, and `--yes` really removes.
+  - It refuses a porch that still has members or admins.
+  - It shows counts only, and it's all or nothing.
+- **Two-church test:** 424 passed, 0 failed.
+  - The main run still makes Phaneroo, as a third church for the privacy checks.
+  - A new last part starts a second copy without Phaneroo, set up like the live site. It checks:
+    - the app starts and no porch 1 is made;
+    - the pages open;
+    - a new church is never number 1;
+    - offices, Manage and the feed work;
+    - Phaneroo's own doors stay off;
+    - no errors are logged.
+  - The first version of this part found two problems a fresh database would hit, both fixed: settings rows with no church, and the first new church taking number 1.
+- **Live porch 1:** not removed yet. The count found 23 rows kept for it, including 4 people still waiting to join it, so JT is asked first.
+- **Files changed:**
+  - `porch-foundation.ts`, `offices.ts`, `nuggets.ts`
+  - new: `scripts/remove-porch.mjs`
+  - `scripts/two-church-test.mjs`
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
