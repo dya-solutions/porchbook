@@ -154,6 +154,9 @@ html.pb-on body.tour-ground::after {
   position: relative;
 }
 .pb-nav a.is-on { color: var(--pb-main); }
+/* 10 Dec 2026: the platform owner can have seven tabs (Manage and Platform): they share the width. */
+.pb-nav.has-manage.has-platform a { min-width: 0; flex: 1 1 0; font-size: 11px; }
+.pb-nav.has-manage.has-platform .pb-badge { right: 4px; }
 .pb-badge {
   position: absolute;
   top: -2px;

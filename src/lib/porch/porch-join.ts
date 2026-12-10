@@ -267,6 +267,10 @@ export const startPorch = createServerFn({ method: "POST" })
       await addMember(sql, porchId, context.userId);
       await sql.query("update profiles set porch_id = $2 where user_id = $1", [context.userId, porchId]);
     }
+    // 10 Dec 2026: tell the platform owner (phone alert + short email). Never blocks or fails this.
+    const starter = await sql.query<{ name: string | null }>("select display_name as name from profiles where user_id = $1", [context.userId]).catch(() => []);
+    const { tellOwnersNewPorch } = await import("@/lib/porch/platform");
+    await tellOwnersNewPorch(sql, { name: data.name, kind: data.kind, starter: starter[0]?.name ?? "" });
     return { ok: true as const, id: porchId, name: data.name, kind: data.kind, code, current: church };
   });
 

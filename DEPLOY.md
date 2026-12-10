@@ -58,7 +58,7 @@ The script needs the address of the database **the live site uses** (its Product
 Do these in order. Tick each one off here when done.
 
 1. [x] **Make a named backup** in Neon called `before-real-members` (made by JT on 9 Dec 2026) (see "Backups of the database" below). Do this first, before anything else on this list.
-2. [ ] **Move older files to Blob:** sign in as the platform owner → Your account → **Porches waiting for approval** → **Photos and uploads** → press **Move … to Blob storage**. It moves a few at a time and keeps going until it says "Done". (Only the test data's files are there today.)
+2. [ ] **Move older files to Blob:** sign in as the platform owner → the **Platform** tab in the bottom bar → **Photos and uploads** → press **Move … to Blob storage**. It moves a few at a time and keeps going until it says "Done". (Only the test data's files are there today.)
 3. [ ] **Read the privacy page** (https://porchbook.app/privacy). Every yellow "[JT, please check: …]" mark is something to confirm. Tell Claude the answers; Claude updates the page and removes the marks.
 4. [ ] **Check Brevo:** log in to Brevo, check the sender `no-reply@porchbook.app` is still verified, and send yourself a "Forgot password?" code on porchbook.app to see one arrive.
 5. [x] **Remove the test data** (done 10 Dec 2026: 8 test accounts, 3 test porches and 68 other rows; no real people affected; test passwords section deleted from TEST-ACCOUNT.md) (the made-up churches and people), **only when real members are about to join**:
@@ -69,8 +69,20 @@ Do these in order. Tick each one off here when done.
    - Then delete the test passwords section from `TEST-ACCOUNT.md`.
 6. [ ] **Let search engines in (only when you announce the launch):** remove `PORCH_NOINDEX` and `VITE_PORCH_NOINDEX` from Vercel's settings, then redeploy (Deployments → the newest → **Redeploy**).
 7. [x] **Run the live lock check** (done 10 Dec 2026: OK. With the test churches gone it now asks as one real member of each church with members) (read-only, changes nothing): `node --no-warnings --env-file=../NEON-URL.txt scripts/online-lock-check.mjs`. It must end with "LIVE LOCK CHECK: OK". (Run it after removing the test data too; with no test churches left it can only check the set-up, not the forgetful queries.)
-8. [ ] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches.
-9. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone.
+8. [x] **Check the platform owner setting** `PORCH_PLATFORM_OWNERS` holds only the emails that should approve porches. (Checked 10 Dec 2026: the only platform owner is visionbearer.dya@gmail.com, JT's account named "John Travis Ssali". JT decided to keep it that way.)
+9. [ ] **Sign in once on your phone as yourself**, start your real church, and approve it, before inviting anyone. (10 Dec 2026: Manifest Al Zahya is approved and is the first real church. Phaneroo Mbarara's leaders will start their own porch through Start a porch. Set-up steps for both: ../SETUP-GUIDE.md.)
+
+## The platform owner's tools (since 10 Dec 2026)
+
+The platform owner has a **Platform** tab in the bottom bar (only they see it). Its number badge shows porches waiting for approval. When someone starts a porch, the owner also gets a bell alert, a phone alert and a short email.
+
+What's in Platform:
+- **Waiting for approval:** Approve or Decline each porch right there.
+- **All porches:** every porch, with its status and its Lead admin. Porches with no admin are shown in red.
+- **Assign a Lead admin:** pick a porch, then type an email or username. It refuses, and says why, if the person has no account, hasn't confirmed their email, or is in another church.
+- **Blocked attempts**, and **Photos and uploads.**
+
+The old address /porches-waiting now opens Platform.
 
 ## How to update the site after a future stage
 

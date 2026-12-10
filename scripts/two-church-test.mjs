@@ -300,6 +300,31 @@ try {
   const porchENow = (await helper("porchInfo", { name: "Porch E" })).porch;
   record("sanity", "approval", "Declining a church frees its people to join another church", oliveDeclines?.ok === true && porchENow?.status === "declined" && (eveNow.porch_id === null || eveNow.porch_id === undefined));
 
+  // ---- 10 Dec 2026: the owner's Platform section ----
+  const PF = "lib/porch/platform.ts";
+  const oliveCount = await olive.call(PF, "platformCount");
+  const annPlat = await ann.call(PF, "platformCount");
+  record("sanity", "approval", "Platform tab: the owner gets it with the number of porches waiting; an admin doesn't", oliveCount?.owner === true && oliveCount.waiting >= 1 && annPlat?.owner === false && annPlat.waiting === 0, `${oliveCount?.waiting} / ${annPlat?.owner}`);
+  const oliveBell = await olive.call("lib/porch/notes.ts", "bellCount");
+  record("sanity", "approval", "The owner's bell counts porches waiting for approval", Number(oliveBell?.porchesWaiting ?? 0) === oliveCount?.waiting, JSON.stringify(oliveBell));
+  const allForOlive = await olive.call(PF, "platformPorches");
+  const allForAnn = await ann.call(PF, "platformPorches");
+  const dRow = (allForOlive?.porches ?? []).find((x) => x.name === "Porch D");
+  record("sanity", "approval", "Platform lists every porch with its Lead admin; nobody else sees the list", allForOlive?.ok === true && dRow?.admins >= 1 && /Dee/.test(dRow?.lead ?? "") && allForAnn?.ok === false, JSON.stringify(dRow ?? null));
+  const annAssigns = await ann.call(PF, "assignLeadAdmin", { porchId: porchD?.id, who: eve.email });
+  record("isolation", "approval", "Only the platform owner can assign a Lead admin", annAssigns?.ok === false);
+  const nobody = await olive.call(PF, "assignLeadAdmin", { porchId: porchD?.id, who: "nobody@two-church.test" });
+  record("sanity", "approval", "Assigning someone with no account says so clearly", nobody?.ok === false && /Nobody on Porchbook/.test(nobody.error ?? ""), nobody?.error ?? "");
+  const busyOne = await olive.call(PF, "assignLeadAdmin", { porchId: porchD?.id, who: ben.email });
+  record("isolation", "approval", "Someone in another church can't be made Lead admin of a church, and the reason is clear", busyOne?.ok === false && /belongs to one church/.test(busyOne.error ?? ""), busyOne?.error ?? "");
+  const eveLeads = await olive.call(PF, "assignLeadAdmin", { porchId: porchD?.id, who: eve.email });
+  const eveAfter = await helper("person", { email: eve.email });
+  const dAfter = ((await olive.call(PF, "platformPorches"))?.porches ?? []).find((x) => x.name === "Porch D");
+  record("sanity", "approval", "The owner makes a free person Lead admin: they join the church and lead it", eveLeads?.ok === true && Number(eveAfter?.porch_id) === Number(porchD?.id) && /Eve/.test(dAfter?.lead ?? ""), `${eveLeads?.error ?? ""} ${dAfter?.lead}`);
+  const platformPage = await olive.get("/platform");
+  const oldPage = await olive.get("/porches-waiting");
+  record("sanity", "approval", "The Platform page opens, and the old waiting-list address leads to it", platformPage.status === 200 && oldPage.status === 200, `${platformPage.status} / ${oldPage.status}`);
+
   // ---------------- Accounts and join requests (Stage 5c) ----------------
   console.log("\nAccounts and join requests");
   const faye = await person("Faye Joiner", "faye@two-church.test");
@@ -1737,6 +1762,18 @@ try {
     const zedSetup = await zed.call(MG, "manageSetup").catch((e) => ({ error: String(e) }));
     const zedFeed = await zed.call("lib/porch/api.ts", "getFeed", { filter: "all" }).catch((e) => ({ error: String(e) }));
     record("sanity", "offices", "Offices, Manage and the feed work for the new church (nothing reaches for porch 1)", !zedOffices?.error && zedSetup?.ok === true && !zedFeed?.error, JSON.stringify([zedOffices?.error, zedSetup?.ok, zedFeed?.error]));
+    // JT: Phaneroo Mbarara's leaders start their own porch. Nothing of the old Phaneroo may come with it.
+    const pam = await person("Pam Leader", "pam@two-church.test");
+    await verify(pam);
+    const pamStarts = await pam.call("lib/porch/porch-join.ts", "startPorch", { kind: "church", name: "Phaneroo Ministries Mbarara", country: "Uganda" });
+    const pamPorch = (await helper("porchInfo", { name: "Phaneroo Ministries Mbarara" }))?.porch;
+    const pamOffices = await pam.call("lib/porch/offices.ts", "listOffices").catch((e) => ({ error: String(e) }));
+    const pamFeed = await pam.call("lib/porch/api.ts", "getFeed", { filter: "all" }).catch((e) => ({ error: String(e) }));
+    const pamLook = await pam.call("lib/porch/porch-look.ts", "myPorchLook").catch(() => null);
+    const pamDev = await pam.call("lib/porch/read.ts", "loadDevotionSetting").catch(() => null);
+    const officeCount = Array.isArray(pamOffices) ? pamOffices.length : (pamOffices?.offices ?? []).length;
+    record("sanity", "starting", "A new church called \"Phaneroo Ministries Mbarara\" starts normally, as an ordinary church (not number 1)", pamStarts?.ok === true && Number(pamPorch?.id) > 1, `${pamStarts?.error ?? ""} #${pamPorch?.id}`);
+    record("isolation", "starting", "It gets no old Phaneroo leftovers: no offices, no posts, Phaneroo-only doors off, no automatic phaneroo.org devotional", !pamOffices?.error && officeCount === 0 && (pamFeed?.posts ?? []).length === 0 && pamLook?.phaneroo !== true && (pamLook?.tourOff ?? []).includes("my20") && pamDev?.canFollowPhaneroo !== true, JSON.stringify({ officeCount, posts: (pamFeed?.posts ?? []).length, phaneroo: pamLook?.phaneroo, dev: pamDev?.canFollowPhaneroo }));
     const zedLook = await zed.call("lib/porch/porch-look.ts", "myPorchLook").catch((e) => ({ error: String(e) }));
     const zedOff = zedLook?.tourOff ?? [];
     record("isolation", "transport", "Phaneroo's own doors (My 20, Transport) stay switched off for a new church", !zedLook?.error && zedLook?.phaneroo !== true && zedOff.includes("my20") && zedOff.includes("transport"), zedLook?.error ?? JSON.stringify(zedOff));

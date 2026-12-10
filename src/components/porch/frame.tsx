@@ -19,6 +19,7 @@ import { myAdminLevel } from "@/lib/porch/admin-levels";
 import { branchRequestCount } from "@/lib/porch/porch-branches";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
 import { useManageAccess, useManageWaiting } from "@/components/porch/manage";
+import { usePlatformCount } from "@/components/porch/platform-count";
 import { BrandLoading, BrandLogo } from "@/components/porch/brand-logo";
 import { BottomNav, LookModeChoice, PbIcon, TopBar, usePorchLook } from "@/components/porch/pb-shell";
 import { NuggetLink } from "@/components/porch/nugget-bits";
@@ -788,6 +789,8 @@ export function AppFrame({
   // 9 Dec 2026: the Manage tab, for admins and office heads (the server says who).
   const manage = useManageAccess(user?.id);
   const manageWaiting = useManageWaiting(manage);
+  // 10 Dec 2026: the platform owner's Platform tab, with porches waiting for approval.
+  const platform = usePlatformCount(user?.id);
   const guy = pathname === "/city" || pathname === "/porchguy";
   const rhema = useRhemaPlay();
   // These run on every draw, before any early return (React needs the same order every time).
@@ -1087,13 +1090,14 @@ export function AppFrame({
   const openWithoutChurch =
     pathname === "/start" ||
     pathname === "/porches-waiting" ||
+    pathname === "/platform" ||
     pathname === "/find" ||
     pathname.startsWith("/porch/") ||
     pathname.startsWith("/public/") ||
     (pathname === "/" && (search as { view?: string }).view === "public");
-  if (account && !account.verified && pathname !== "/porches-waiting") return <VerifyEmail email={account.email} />;
+  if (account && !account.verified && pathname !== "/porches-waiting" && pathname !== "/platform") return <VerifyEmail email={account.email} />;
   // N3: acting as a ministry, the whole app is the ministry's own screen (Help stays reachable).
-  if (account?.acting && pathname !== "/faq") {
+  if (account?.acting && pathname !== "/faq" && pathname !== "/platform") {
     return <MinistryShell account={account} me={{ id: user.id, name: user.displayName ?? "", imageUrl: face ?? user.profileImageUrl ?? null }} />;
   }
   if ((look?.member === false || (account && !account.member)) && !openWithoutChurch) {
@@ -1206,7 +1210,7 @@ export function AppFrame({
           </button>
         </div>
       ) : null}
-      {showBars ? <BottomNav pathname={pathname} unread={unread} manage={Boolean(manage?.ok)} waiting={manageWaiting} /> : null}
+      {showBars ? <BottomNav pathname={pathname} unread={unread} manage={Boolean(manage?.ok)} waiting={manageWaiting} platform={platform.owner} platformWaiting={platform.waiting} /> : null}
     </div>
   );
 }
@@ -1227,7 +1231,7 @@ function screenName(pathname: string, me = "") {
   if (pathname.startsWith("/groups")) return "Groups";
   if (pathname === "/invite") return "Invite";
   if (pathname === "/porch-settings") return "Porch settings";
-  if (pathname === "/porches-waiting") return "Waiting for approval";
+  if (pathname === "/porches-waiting" || pathname === "/platform") return "Platform";
   if (pathname === "/waiting-to-join") return "Waiting to join";
   if (pathname === "/my-details") return "My details";
   if (pathname === "/presence") return "On the porch now";
@@ -1376,10 +1380,10 @@ export function AccountCard({ user }: { user: AppUser }) {
             <small>A church or a ministry porch</small>
           </Link>
           {accountLook?.owner ? (
-            <Link to="/porches-waiting">
+            <Link to={"/platform" as never}>
               <Landmark className="size-5" aria-hidden="true" />
-              Porches waiting for approval
-              <small>Approve or decline new porches</small>
+              Platform
+              <small>Approve porches, Lead admins, owner tools</small>
             </Link>
           ) : null}
           <button type="button" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))}>
@@ -1463,10 +1467,10 @@ export function AccountCard({ user }: { user: AppUser }) {
           </button>
         ) : null}
         {accountLook?.owner ? (
-          <Link to="/porches-waiting">
+          <Link to={"/platform" as never}>
             <Landmark className="size-5" aria-hidden="true" />
-            Porches waiting for approval
-            <small>Approve or decline new porches</small>
+            Platform
+            <small>Approve porches, Lead admins, owner tools</small>
           </Link>
         ) : null}
         <Link to="/my-details">

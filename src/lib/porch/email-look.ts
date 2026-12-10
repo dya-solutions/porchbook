@@ -55,3 +55,34 @@ export function codeEmailHtml({ name, code, purpose = "verify", base = "https://
 <tr><td align="center" style="padding:16px 8px 0;font-family:${BODY};font-size:13px;color:${QUIET}">Porchbook · a community of communion with other believers</td></tr>
 </table></td></tr></table></body></html>`;
 }
+
+/**
+ * 10 Dec 2026: a short notice email in the same look (title, a few paragraphs, an optional button).
+ * Used for "a new porch is waiting" to the platform owner, and one-off notes to people.
+ */
+export function noticeEmailHtml({ title, name, paragraphs, button, base = "https://porchbook.app" }: { title: string; name: string; paragraphs: string[]; button?: { label: string; url: string }; base?: string }) {
+  const who = escapeHtml(name || "there");
+  const body = paragraphs.map((p) => `<p style="margin:0 0 14px">${escapeHtml(p)}</p>`).join("");
+  const link = button
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${OLIVE};border-radius:12px;padding:12px 22px"><a href="${escapeHtml(button.url)}" style="font-family:${BODY};font-weight:600;font-size:16px;color:#FFFFFF;text-decoration:none">${escapeHtml(button.label)}</a></td></tr></table>`
+    : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${escapeHtml(title)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500&family=Source+Sans+3:wght@400;600&display=swap"></head>
+<body style="margin:0;padding:0;background:${CREAM}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${CREAM}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px">
+<tr><td align="center" style="background:${OLIVE};border-radius:18px 18px 0 0;padding:22px 16px">
+<img src="${base}/email-logo.png" width="200" height="51" alt="Porchbook" style="display:block;width:200px;height:auto;border:0">
+</td></tr>
+<tr><td style="background:#FFFFFF;border:1px solid ${BORDER};border-top:0;border-radius:0 0 18px 18px;padding:28px 26px 26px;font-family:${BODY};color:${INK};font-size:16px;line-height:1.5">
+<h1 style="margin:0 0 14px;font-family:${TITLE};font-weight:500;font-size:24px;line-height:1.25;color:${INK}">${escapeHtml(title)}</h1>
+<p style="margin:0 0 14px">Hello ${who},</p>
+${body}${link}
+</td></tr>
+<tr><td align="center" style="padding:16px 8px 0;font-family:${BODY};font-size:13px;color:${QUIET}">Porchbook · a community of communion with other believers</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+export function noticeEmailText(name: string, paragraphs: string[], button?: { label: string; url: string }) {
+  return [`Hello ${name || "there"},`, ...paragraphs, button ? `${button.label}: ${button.url}` : "", "Porchbook"].filter(Boolean).join("\n\n");
+}

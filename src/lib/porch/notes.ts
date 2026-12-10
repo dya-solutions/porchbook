@@ -43,9 +43,17 @@ export const bellCount = createServerFn({ method: "POST" })
     } catch {
       waiting = 0;
     }
-    if (!who.show && !waiting) return { show: false as const, unread: 0 };
+    // 10 Dec 2026: the platform owner also sees porches waiting for approval on the bell.
+    let porchesWaiting = 0;
+    try {
+      const { platformWaitingFor } = await import("@/lib/porch/platform");
+      porchesWaiting = await platformWaitingFor(sql, context.userId);
+    } catch {
+      porchesWaiting = 0;
+    }
+    if (!who.show && !waiting && !porchesWaiting) return { show: false as const, unread: 0 };
     const rows = await sql.query<{ n: number }>("select count(*)::int as n from notifications where user_id = $1 and not seen and porch_id = my_porch($1)", [context.userId]);
-    return { show: true as const, unread: Number(rows[0]?.n ?? 0), waiting, founder: who.founder, live: who.live };
+    return { show: true as const, unread: Number(rows[0]?.n ?? 0), waiting, porchesWaiting, founder: who.founder, live: who.live };
   });
 
 export const bellNotes = createServerFn({ method: "POST" })

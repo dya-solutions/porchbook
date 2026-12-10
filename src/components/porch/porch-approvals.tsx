@@ -1,11 +1,17 @@
 // Stage 5a: the platform owner's "Porches waiting for approval" list, and "Your porches" for
 // anyone who started or runs a porch.
+// 10 Dec 2026 (JT): this is now the owner's Platform section (a tab in the bottom bar): waiting
+// porches first, then every porch with its admins, Assign a Lead admin, Blocked attempts and Photos.
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { blockedAttempts, decidePorch, myPorches, waitingPorches, actAs } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
 import { shown as featureShown } from "@/lib/porch/on-hold";
+import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
+
+// Tells the Platform tab's badge to count again (after Approve or Decline).
+import { PLATFORM_CHANGED } from "@/components/porch/platform-count";
 const statusName = (status: string) =>
   status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused";
 
@@ -18,6 +24,7 @@ export function PorchApprovals() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(0);
+  const [round, setRound] = useState(0);
 
   const load = () =>
     waitingPorches()
@@ -43,16 +50,21 @@ export function PorchApprovals() {
     }
     setNote(`${porch.name} ${approve ? "is approved" : "was declined"}.`);
     void load();
+    setRound((n) => n + 1);
+    window.dispatchEvent(new Event(PLATFORM_CHANGED));
   }
 
   return (
     <div className="pb ps">
       <div>
-        <h1 className="pb-ttl" style={{ fontSize: 28 }}>Porches waiting for approval</h1>
+        <h1 className="pb-ttl" style={{ fontSize: 28 }}>Platform</h1>
         <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 15 }}>
-          New porches work privately until you approve them. Only approved porches can post publicly.
+          Only you see this. New porches work privately until you approve them; only approved porches can post publicly.
         </p>
       </div>
+      <h2 className="pb-ttl" style={{ fontSize: 20, margin: "4px 0 0" }}>
+        Waiting for approval{porches && porches.length ? ` (${porches.length})` : ""}
+      </h2>
       {error ? <p className="text-danger">{error}</p> : null}
       {note ? <p className="pb-quiet" role="status" style={{ margin: 0 }}>{note}</p> : null}
       {porches && porches.length === 0 ? (
@@ -104,11 +116,110 @@ export function PorchApprovals() {
           ))}
         </div>
       ) : null}
+      {porches ? <AllPorches round={round} onChange={() => setRound((n) => n + 1)} /> : null}
       {porches ? <BlockedAttempts /> : null}
       {porches ? <FileStorage /> : null}
       <Link to="/" search={{ room: "all" } as never} className="pb-link" style={{ alignSelf: "flex-start" }}>
         ← Back
       </Link>
+    </div>
+  );
+}
+
+type PorchRow = Extract<Awaited<ReturnType<typeof platformPorches>>, { ok: true }>["porches"][number];
+
+/** 10 Dec 2026: every porch, its status and its admins. Porches with no admin stand out. */
+function AllPorches({ round, onChange }: { round: number; onChange: () => void }) {
+  const [list, setList] = useState<PorchRow[] | null>(null);
+  useEffect(() => {
+    platformPorches()
+      .then((result) => setList(result.ok ? result.porches : []))
+      .catch(() => setList([]));
+  }, [round]);
+  if (!list) return null;
+  const live = list.filter((p) => p.status !== "declined");
+  const noAdmin = live.filter((p) => p.admins === 0).length;
+  return (
+    <>
+      <div className="pb-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div>
+          <p style={{ margin: 0, fontWeight: 700 }}>All porches ({live.length})</p>
+          <p className="pb-quiet" style={{ margin: "2px 0 0", fontSize: 14 }}>
+            {noAdmin ? `${noAdmin} with no admin: give ${noAdmin === 1 ? "it" : "each"} a Lead admin below.` : "Every porch has an admin."}
+          </p>
+        </div>
+        {live.map((porch) => (
+          <div key={porch.id} style={{ padding: "8px 0", borderTop: "1px solid var(--pb-line, #e6e2d6)", display: "flex", gap: 8, alignItems: "flex-start", justifyContent: "space-between" }}>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{porch.name}</p>
+              <p className="pb-quiet" style={{ margin: "2px 0 0", fontSize: 13 }}>
+                {kindName(porch.kind)}
+                {porch.country ? ` · ${porch.country}` : ""}
+                {porch.kind === "church" ? ` · ${porch.members} ${porch.members === 1 ? "member" : "members"}` : ""}
+              </p>
+              <p style={{ margin: "2px 0 0", fontSize: 14, color: porch.admins ? undefined : "var(--pb-danger, #b3261e)", fontWeight: porch.admins ? 400 : 700 }}>
+                {porch.admins === 0 ? "No admin" : porch.lead ? `Lead admin: ${porch.lead}` : `${porch.admins} admin${porch.admins === 1 ? "" : "s"}, no Lead admin`}
+              </p>
+            </div>
+            <span className={`pb-tag ${porch.status === "approved" ? "is-green" : "is-quiet"}`}>{statusName(porch.status)}</span>
+          </div>
+        ))}
+      </div>
+      <AssignLead porches={live} onDone={onChange} />
+    </>
+  );
+}
+
+/** 10 Dec 2026: the owner makes someone a porch's Lead admin, by email or username. */
+function AssignLead({ porches, onDone }: { porches: PorchRow[]; onDone: () => void }) {
+  const [porchId, setPorchId] = useState(0);
+  const [who, setWho] = useState("");
+  const [note, setNote] = useState("");
+  const [bad, setBad] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function assign() {
+    setBusy(true);
+    setNote("");
+    const result = await assignLeadAdmin({ data: { porchId, who } }).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) {
+      setBad(true);
+      setNote(result?.error ?? "That didn't go through. Check the connection and try again.");
+      return;
+    }
+    setBad(false);
+    setNote(`${result.name} is now the Lead admin of ${result.porch}.`);
+    setWho("");
+    onDone();
+  }
+  return (
+    <div className="pb-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div>
+        <p style={{ margin: 0, fontWeight: 700 }}>Assign a Lead admin</p>
+        <p className="pb-quiet" style={{ margin: "2px 0 0", fontSize: 14 }}>
+          For a porch with no admin, or whose leader has changed. They need a Porchbook account with a confirmed email. Someone in another church can't lead a church until they leave it.
+        </p>
+      </div>
+      <label className="ofc-lbl" htmlFor="assign-porch">Porch</label>
+      <select id="assign-porch" className="ofc-input" value={porchId || ""} onChange={(e) => setPorchId(Number(e.target.value) || 0)} style={{ minHeight: 44 }}>
+        <option value="">Choose a porch…</option>
+        {porches.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+            {p.admins === 0 ? " (no admin)" : ""}
+          </option>
+        ))}
+      </select>
+      <label className="ofc-lbl" htmlFor="assign-who">Their email or username</label>
+      <input id="assign-who" className="ofc-input" value={who} onChange={(e) => setWho(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="name@example.com or @username" style={{ minHeight: 44 }} />
+      {note ? (
+        <p role="status" style={{ margin: 0, fontSize: 15, color: bad ? "var(--pb-danger, #b3261e)" : undefined }}>
+          {note}
+        </p>
+      ) : null}
+      <button type="button" className="pb-btn" style={{ alignSelf: "flex-start" }} disabled={busy || !porchId || who.trim().length < 2} onClick={() => void assign()}>
+        {busy ? "Assigning…" : "Make Lead admin"}
+      </button>
     </div>
   );
 }

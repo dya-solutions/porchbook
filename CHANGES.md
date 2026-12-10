@@ -1472,6 +1472,35 @@ JT decided to remove the built-in Phaneroo Ministries Mbarara for good. Phaneroo
   - new: `scripts/remove-porch.mjs`
   - `scripts/two-church-test.mjs`
 
+### 39. The owner's Platform section; Phaneroo's way cleared (10 Dec 2026)
+
+JT approved Manifest Al Zahya but had to search for it, so the owner now has one clear place for this.
+
+- **New Platform tab in the bottom bar (owner only),** with a globe icon and a badge counting porches waiting for approval.
+  - With both Manage and Platform the bar has seven tabs, so they share the width.
+- **Inside Platform:**
+  - **Waiting for approval:** Approve or Decline right there.
+  - **All porches:** each one's status, members and Lead admin. Porches with no admin show "No admin" in red, and a line says how many there are.
+  - **Assign a Lead admin:** choose a porch and type an email or username. It refuses with a clear reason if:
+    - nobody has that email or username;
+    - it matches more than one account;
+    - the person is a member of another church ("A person belongs to one church…");
+    - they haven't confirmed their email.
+    For a church, the person also becomes a member. For a ministry, they become its Lead admin.
+  - **Blocked attempts** and **Photos and uploads** moved here.
+  - /porches-waiting now leads to /platform. The Your account links say "Platform".
+- **A new porch is waiting →** the owner's bell shows "N porches waiting for approval" (Review opens Platform). The owner also gets a phone alert, and a short Brevo email in the same look as the others ("New porch waiting: …", with an Open Platform button). A failed alert never stops someone starting their porch.
+- **Platform owner:** unchanged, as JT asked. Only visionbearer.dya@gmail.com ("John Travis Ssali"). DEPLOY.md step 8 is ticked.
+- **Phaneroo:** a new church called "Phaneroo Ministries Mbarara" can be started normally. The test checks it isn't number 1 and has none of the old Phaneroo's offices, posts, doors or automatic devotional. It can still link phaneroo.org's devotional page as "A website".
+- **New scripts and guide:**
+  - `scripts/tell-phaneroo-waiting.mjs`: the one email to the 4 people who were waiting to join the old Phaneroo porch. It only shows the email unless given `--yes`.
+  - `../SETUP-GUIDE.md`: how to set up a church porch with "Get your porch ready", written for Manifest Al Zahya and Phaneroo's leaders.
+- **Two-church test:** 434 passed, 0 failed. It includes 8 new Platform checks and the clean-new-Phaneroo check.
+- **Files changed:**
+  - new: `platform.ts`, `platform-count.tsx`, `routes/platform.tsx`
+  - `porch-approvals.tsx`, `porches-waiting.tsx`, `frame.tsx`, `pb-shell.tsx`, `pb.css`, `note-bell.tsx`, `notes.ts`, `porch-join.ts`, `email.server.ts`, `email-look.ts`, `account-screens.tsx`
+  - `scripts/two-church-test.mjs`
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

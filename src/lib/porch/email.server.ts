@@ -5,7 +5,7 @@
 // With no key on this computer, Porchbook is in "test mode": nothing is sent and the code is shown
 // on screen instead. Online, test mode can never happen: no key means no code is sent at all.
 // Brand sweep (8 Dec 2026): the email itself (logo, olive, brand fonts) is drawn in email-look.ts.
-import { codeEmailHtml, codeEmailSubject, codeEmailText, type EmailPurpose } from "@/lib/porch/email-look";
+import { codeEmailHtml, codeEmailSubject, codeEmailText, noticeEmailHtml, noticeEmailText, type EmailPurpose } from "@/lib/porch/email-look";
 
 type BrevoSetup = { apiKey: string; senderEmail: string; senderName: string };
 
@@ -66,5 +66,38 @@ export async function sendCodeEmail(to: string, name: string, code: string, purp
     return { ok: true, how: "sent" };
   } catch {
     return { ok: false, error: "The email didn't go. Check the connection and try again." };
+  }
+}
+
+/**
+ * 10 Dec 2026: send a short notice (no code). In test mode (this computer, no key) nothing is sent
+ * and "test" comes back. Never throws.
+ */
+export async function sendNoticeEmail(
+  to: string,
+  name: string,
+  subject: string,
+  title: string,
+  paragraphs: string[],
+  button?: { label: string; url: string },
+): Promise<{ ok: true; how: "sent" | "test" } | { ok: false; error: string }> {
+  if (!isOnline() && process.env.PORCH_TEST_MODE === "1") return { ok: true, how: "test" };
+  const brevo = await readBrevo();
+  if (!brevo) return isOnline() ? { ok: false, error: "Email isn't set up." } : { ok: true, how: "test" };
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": brevo.apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { email: brevo.senderEmail, name: brevo.senderName },
+        to: [{ email: to, name: name || to }],
+        subject,
+        textContent: noticeEmailText(name, paragraphs, button),
+        htmlContent: noticeEmailHtml({ title, name, paragraphs, button, base: "https://porchbook.app" }),
+      }),
+    });
+    return response.ok ? { ok: true, how: "sent" } : { ok: false, error: "The email didn't go." };
+  } catch {
+    return { ok: false, error: "The email didn't go." };
   }
 }

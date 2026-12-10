@@ -319,10 +319,27 @@ export const MAIN_TABS = [
   { to: "/messages", label: "Chat", icon: "chat", match: (path: string) => path.startsWith("/messages") },
 ] as const;
 
-/** `manage` (9 Dec 2026): admins and office heads get a sixth tab, Manage, with a count of what's waiting. */
-export function BottomNav({ pathname, unread, manage = false, waiting = 0 }: { pathname: string; unread: number; manage?: boolean; waiting?: number }) {
+/**
+ * `manage` (9 Dec 2026): admins and office heads get a sixth tab, Manage, with a count of what's waiting.
+ * `platform` (10 Dec 2026): the platform owner gets Platform, with porches waiting for approval.
+ */
+export function BottomNav({
+  pathname,
+  unread,
+  manage = false,
+  waiting = 0,
+  platform = false,
+  platformWaiting = 0,
+}: {
+  pathname: string;
+  unread: number;
+  manage?: boolean;
+  waiting?: number;
+  platform?: boolean;
+  platformWaiting?: number;
+}) {
   return (
-    <nav className={`pb pb-nav${manage ? " has-manage" : ""}`} aria-label="Main">
+    <nav className={`pb pb-nav${manage ? " has-manage" : ""}${platform ? " has-platform" : ""}`} aria-label="Main">
       {MAIN_TABS.map((tab) => {
         const on = tab.match(pathname);
         return (
@@ -344,6 +361,13 @@ export function BottomNav({ pathname, unread, manage = false, waiting = 0 }: { p
           <PbIcon name="manage" />
           <span>Manage</span>
           {waiting > 0 ? <span className="pb-badge">{waiting > 9 ? "9+" : waiting}</span> : null}
+        </Link>
+      ) : null}
+      {platform ? (
+        <Link to={"/platform" as never} aria-current={pathname === "/platform" ? "page" : undefined} className={pathname === "/platform" ? "is-on" : ""}>
+          <PbIcon name="globe" />
+          <span>Platform</span>
+          {platformWaiting > 0 ? <span className="pb-badge">{platformWaiting > 9 ? "9+" : platformWaiting}</span> : null}
         </Link>
       ) : null}
     </nav>

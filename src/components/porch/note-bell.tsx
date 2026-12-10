@@ -77,6 +77,7 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
   const [shown, setShown] = useState(false);
   const [unread, setUnread] = useState(0);
   const [waiting, setWaiting] = useState(0);
+  const [porchesWaiting, setPorchesWaiting] = useState(0);
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<BellNote[] | null>(null);
   const [more, setMore] = useState(false);
@@ -93,6 +94,7 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
         setBellOn(r.show);
         setUnread(r.unread);
         setWaiting(r.show && "waiting" in r ? Number(r.waiting ?? 0) : 0);
+        setPorchesWaiting(r.show && "porchesWaiting" in r ? Number(r.porchesWaiting ?? 0) : 0);
       })
       .catch(() => undefined);
   }, []);
@@ -178,7 +180,7 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
           <path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z" />
           <path d="M10 21h4" />
         </svg>
-        {unread + waiting ? <b>{unread + waiting > 99 ? "99+" : unread + waiting}</b> : null}
+        {unread + waiting + porchesWaiting ? <b>{unread + waiting + porchesWaiting > 99 ? "99+" : unread + waiting + porchesWaiting}</b> : null}
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(
@@ -205,6 +207,17 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
                   ))}
                 </div>
                 <div className="note-list">
+                  {porchesWaiting ? (
+                    <Link to={"/platform" as never} className="note-waiting" onClick={() => setOpen(false)}>
+                      <span>
+                        <strong>
+                          {porchesWaiting} {porchesWaiting === 1 ? "porch" : "porches"} waiting for approval
+                        </strong>
+                        <small>Approve or decline in Platform</small>
+                      </span>
+                      <span className="note-waiting-go">Review</span>
+                    </Link>
+                  ) : null}
                   {waiting ? (
                     <Link to="/manage" search={{ s: "members", f: "waiting" } as never} className="note-waiting" onClick={() => setOpen(false)}>
                       <span>
@@ -217,7 +230,7 @@ export function NoteBell({ userId, seed }: { userId: string; seed: Seed }) {
                     </Link>
                   ) : null}
                   {notes === null ? <p className="note-empty">Loading…</p> : null}
-                  {notes && !days.length && !waiting ? (
+                  {notes && !days.length && !waiting && !porchesWaiting ? (
                     <p className="note-empty">Nothing yet. When someone reacts to your posts, replies or asks you something, it shows here.</p>
                   ) : null}
                   {days.map((group) => (

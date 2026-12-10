@@ -419,7 +419,7 @@ export function JoinChurch({ account: me }: { account: Account }) {
           <Link to="/start" className="pb-btn2" style={{ textDecoration: "none" }}>Start a porch</Link>
         </div>
         {look?.owner ? (
-          <Link to="/porches-waiting" className="pb-btn2" style={{ textDecoration: "none" }}>Porches waiting for approval</Link>
+          <Link to={"/platform" as never} className="pb-btn2" style={{ textDecoration: "none" }}>Platform</Link>
         ) : null}
         <div className="pb-card welcome-card">
           <p className="ofc-lbl" style={{ margin: 0, fontSize: 17 }}>Questions?</p>
