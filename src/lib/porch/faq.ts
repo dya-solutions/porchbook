@@ -57,7 +57,7 @@ const START: { section: string; items: [question: string, answer: string, check?
       ["Who can see my details?", "Only you and your church's admins. Other members can't, other churches can't, and your details never appear on the public porch. They are deleted if you leave your church.", true],
       ["How do I change my details?", "Your account → My details. You can correct your full name, phone number and city, and change your username for the public porch.", true],
       ["How do I leave my church or move to another one?", "Your account → Leave this church. Porchbook tells you first what happens: your posts, comments and messages stay in that church's porch under your name; the details you gave it and your Serve form are deleted; any admin or office role there ends. Then you can join another church with its invite code.", true],
-      ["How do I switch between light and dark?", "Open your profile, then Your account → Look, and choose Light or Dark. Dawn, Dusk and Night on the Tour page dim the screen gently."],
+      ["How do I switch between light and dark?", "Open your profile, then Your account → Look, and choose Light or Dark. Brightness (Full, Softer, Dimmest), just below it, dims the screen gently."],
     ],
   },
   {

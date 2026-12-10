@@ -1,3 +1,4 @@
+import { usePorchLook } from "@/components/porch/pb-shell";
 import { useBackLayer } from "@/lib/porch/back-stack";
 import { shareText } from "@/lib/porch/reading-prefs";
 import { shown } from "@/lib/porch/on-hold";
@@ -111,6 +112,7 @@ function cachedEvents(): EventsPage | null {
 }
 
 export function EventsHome() {
+  const look = usePorchLook();
   // Opens with the list from last time (instantly), then quietly brings it up to date.
   const [events, setEvents] = useState<PorchEvent[] | null>(() => (typeof window === "undefined" ? null : (cachedEvents()?.events ?? null)));
   const [founder, setFounder] = useState(() => (typeof window === "undefined" ? false : (cachedEvents()?.founder ?? false)));
@@ -147,7 +149,7 @@ export function EventsHome() {
   return (
     <section className="tour-sheet glass-edge w-full rounded-2xl bg-black p-4">
       <h2 className="font-display text-3xl text-ink"><W k="events.title">Events</W></h2>
-      <p className="mt-1 text-sm text-muted">{shown("porchGuy") ? <W k="events.intro">What's coming in our ministry. Event videos also play on the porch guy's screen.</W> : <W k="events.intro-plain">What's coming in our ministry.</W>}</p>
+      <p className="mt-1 text-sm text-muted">{look?.kind === "ministry" ? "What's coming in our ministry." : "What's coming in our church."}</p>
       {founder ? (
         adding ? (
           <EventForm event={null} onDone={(changed) => (setAdding(false), changed ? reload() : undefined)} />

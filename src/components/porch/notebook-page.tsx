@@ -322,7 +322,7 @@ export function NotebookList({
       {onSwitch ? <StudyTrio current="notes" onPick={onSwitch} /> : null}
       <div className="flex items-center justify-between gap-3 px-5 pt-2">
         <h2 className="font-display text-3xl">Notebook</h2>
-        <span className="flex items-center gap-4">
+        <span className="flex items-center gap-3 whitespace-nowrap">
           {shown.length ? (
             <button type="button" className="text-base font-semibold text-[#8a5a12]" onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
               {selecting ? "Cancel" : "Select"}
@@ -335,8 +335,8 @@ export function NotebookList({
                 Import
               </button>
             ) : null}
-            <button type="button" className="text-base font-semibold text-[#8a5a12]" onClick={onNew}>
-              + New note
+            <button type="button" className="min-h-11 rounded-full bg-[#8a5a12] px-3 text-base font-semibold text-white" onClick={onNew}>
+              + New
             </button>
             </>
           )}

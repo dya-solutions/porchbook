@@ -1674,3 +1674,25 @@ html.pb-on .pi-card { position: static; transform: none; width: auto; margin: 10
   .note-shade { bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   .note-sheet.is-brand { max-height: calc(100% - 16px); }
 }
+/* 10 Dec 2026: segmented tabs made of buttons (Events Upcoming | Past) look like the link ones. */
+.pb-seg button { flex: 1; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 15px; color: var(--pb-quiet); background: transparent; border: 0; }
+.pb-seg button.is-on { background: var(--pb-card); color: var(--pb-olive-deep); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+html.pb-dark .pb-seg button.is-on { color: var(--pb-main); background: var(--pb-raised); }
+.ev-tabs { margin: 12px 0 10px !important; background: var(--pb-olive-tint); }
+html.pb-dark .ev-tabs { background: var(--pb-card); }
+/* 10 Dec 2026: the "on the porch" status is a small line, not a big card. */
+.pb-strip.is-small { padding: 8px 14px !important; min-height: 44px; font-size: 14px; box-shadow: none; }
+.pb-strip.is-small > span { font-size: 14px !important; }
+.pb-strip-change { font-size: 14px; font-weight: 600; color: var(--pb-main); white-space: nowrap; }
+.pb-body .pi-card { margin: 0 !important; }
+.pb-convo-more { width: 40px !important; }
+/* 10 Dec 2026: the name in a chat header wraps onto a second line instead of being cut off. */
+.pb-convo-name { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .pb-convo-head { gap: 4px; }
+  .pb-convo-head .pb-face .pb-av, .pb-convo-head .pb-face > *:first-child { width: 34px !important; height: 34px !important; font-size: 13px; }
+  .pb-convo-head > a:nth-child(2) { gap: 8px !important; }
+  .pb-convo-name { font-size: 15px !important; }
+  .pb-convo-more { width: 32px !important; }
+}
+.ofc-head.is-extra-back { display: none !important; }

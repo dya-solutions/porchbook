@@ -176,9 +176,21 @@ export function ReadHome({
           ))}
         </div>
       ) : (
-        <p className="pb-card read-empty">
-          {admin ? "No church books yet. Add one with the shelf tools below (a PDF or typed pages)." : "Your church hasn't added any books yet."}
-        </p>
+        admin ? (
+          <div className="pb-card read-empty">
+            <p style={{ margin: 0 }}>No church books yet. Add a PDF or typed pages for everyone to read.</p>
+            <button
+              type="button"
+              className="pb-btn2"
+              style={{ marginTop: 10, minHeight: 44 }}
+              onClick={() => document.querySelector(".tools-panel")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            >
+              Add a book
+            </button>
+          </div>
+        ) : (
+          <p className="pb-card read-empty">Your church hasn&apos;t added books yet.</p>
+        )
       )}
 
       <p className="ofc-sec read-sec">My notebook</p>

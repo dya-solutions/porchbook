@@ -13,7 +13,7 @@ import { downloadMyTwenty, downloadOwnTwenty, loadMyTwenty, resetMyTwenty, saveM
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { ServeButton } from "@/components/porch/serve-form";
 import { FmButton } from "@/components/porch/fm";
-import { LightRow, usePorchLook } from "@/components/porch/pb-shell";
+import { usePorchLook } from "@/components/porch/pb-shell";
 import { DoorFace, TourTitle } from "@/components/porch/tour-door";
 import { shown } from "@/lib/porch/on-hold";
 import { EventsHome } from "@/components/porch/events-home";
@@ -977,9 +977,6 @@ function MyTwenty() {
         ))}
         {shown("radio") ? <FmButton /> : null}
         {shown("groupCalls") ? <CallButton /> : null}
-      </div>
-      <div className="pb">
-        <LightRow />
       </div>
       <div id="tour-fill" className="tour-fill" />
       {mode === "events" ? (

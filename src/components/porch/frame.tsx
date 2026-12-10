@@ -33,7 +33,7 @@ import { HeaderPhotoSetter, useHeaderPhoto } from "@/components/porch/header-pho
 import { LegacyImportSetter } from "@/components/porch/legacy-import";
 import { PcSide } from "@/components/porch/pc-side";
 import { useMyFace } from "@/components/porch/face-picker";
-import { OnlineTicker, PresenceChoice, PresenceInvite } from "@/components/porch/porch-online";
+import { OnlineTicker, PresenceChoice } from "@/components/porch/porch-online";
 import { LogoFlyer, useLogoAway } from "@/components/porch/logo-fly";
 import { isDoNotDisturb, startPresence } from "@/lib/porch/presence-store";
 import { CallCard, useGlassCalls } from "@/components/porch/call-card";
@@ -1174,7 +1174,6 @@ export function AppFrame({
         <IncomingCall />
         <LiteOffer />
         {/* 9 Dec 2026 (UX walkthrough): asked on the Porch page only, not on top of every page. */}
-        {pathname === "/" ? <PresenceInvite /> : null}
       </HeadMeasure>
       <div
         className={
@@ -1240,7 +1239,8 @@ function screenName(pathname: string, me = "") {
   if (pathname === "/") return "Your porch";
   // 9 Dec 2026 (UX walkthrough): your own page is "You", not "People"; Manage says so.
   if (me && pathname === `/people/${me}`) return "You";
-  if (pathname === "/manage") return ""; // the page's own heading says Manage (as on Calls)
+  if (pathname === "/manage") return "Manage";
+  if (pathname === "/calls") return "Calls"; // 10 Dec 2026: same top bar as every other screen
   if (pathname === "/porch-admins") return "Admins";
   if (pathname === "/porch-branches") return "Branches";
   if (pathname === "/next") return "Tour";

@@ -23,6 +23,8 @@ export type PorchLook = {
   mode: LookMode;
   /** 7 Dec 2026: Phaneroo Ministries Mbarara only (My 20, Transport, H.O.O board, Missions texts). */
   phaneroo: boolean;
+  /** 10 Dec 2026: church or ministry, for wording ("our church" / "our ministry"). */
+  kind?: "church" | "ministry";
 };
 
 /** The Tour doors a porch can switch on or off in Porch settings (Stage 4c). */
@@ -53,8 +55,8 @@ export const myPorchLook = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<PorchLook> => {
     const sql = await getSql();
-    const rows = await sql.query<{ id: number; name: string; short_name: string; theme: string | null; admin: unknown; tour_off: unknown; tour_order: unknown; status: string; accent: string | null }>(
-      `select p.id, p.name, p.short_name, p.status, s.theme, s.tour_off, to_jsonb(s) -> 'tour_order' as tour_order, s.accent, is_porch_admin($1) as admin
+    const rows = await sql.query<{ id: number; name: string; short_name: string; theme: string | null; admin: unknown; tour_off: unknown; tour_order: unknown; status: string; accent: string | null; kind: string | null }>(
+      `select p.id, p.name, p.short_name, p.status, p.kind, s.theme, s.tour_off, to_jsonb(s) -> 'tour_order' as tour_order, s.accent, is_porch_admin($1) as admin
          from porches p left join porch_settings s on s.porch_id = p.id
         where p.id = my_porch($1)`,
       [context.userId],
@@ -78,6 +80,7 @@ export const myPorchLook = createServerFn({ method: "POST" })
       // My 20 and Transport are Phaneroo's alone: always off for every other church.
       tourOff: phaneroo ? doorList(row?.tour_off) : [...new Set([...doorList(row?.tour_off), ...PHANEROO_ONLY_DOORS])],
       phaneroo,
+      kind: row?.kind === "ministry" ? "ministry" : "church",
       tourOrder: doorList(row?.tour_order),
       // Stage 5a: not in a church yet (joins with an invite code), and the platform owner.
       member: Boolean(row),

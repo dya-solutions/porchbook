@@ -206,12 +206,7 @@ export function OfficesList({ inManage = false }: { inManage?: boolean } = {}) {
         />
       ) : null}
 
-      {inManage ? null : (
-        <p className="pb-quiet" style={{ margin: "2px 4px 0", fontSize: 13 }}>
-          Each church sets up its own offices.
-        </p>
-      )}
-
+      {/* 10 Dec 2026: the "Each church sets up its own offices" note was for admins, not members. */}
       {isAdmin && !inManage ? (
         // 9 Dec 2026: offices are created and changed in Manage → Offices.
         <Link to="/manage" search={{ s: "offices" } as never} className="pb-btn2" style={{ textDecoration: "none" }}>

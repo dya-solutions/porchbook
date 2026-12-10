@@ -202,7 +202,7 @@ export function PorchSettings({ only }: { only?: "accent" } = {}) {
       <section>
         <p className="ofc-sec">Theme</p>
         <p className="pb-quiet" style={{ margin: "0 4px 10px", fontSize: 14 }}>
-          Only the colours change. Each member can still dim the screen with Dawn, Dusk and Night.
+          Only the colours change. Each member can still dim the screen in Your account → Look → Brightness.
         </p>
         <div className="ps-themes" role="radiogroup" aria-label="Theme">
           {THEMES.map((item) => (

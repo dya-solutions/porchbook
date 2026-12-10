@@ -343,7 +343,7 @@ export function YourPorches() {
           <div key={porch.id} className="ofc-row">
             <span className="ofc-words">
               <span className="ofc-name" style={{ fontSize: 15 }}>{porch.name}</span>
-              <span className="ofc-hint">{kindName(porch.kind)} · you're an admin</span>
+              <span className="ofc-hint" style={{ whiteSpace: "normal" }}>{kindName(porch.kind)} · you're an admin</span>
             </span>
             <span className={`pb-tag ${porch.status === "approved" ? "is-green" : "is-quiet"}`}>{statusName(porch.status)}</span>
             {/* 9 Dec 2026 (UX walkthrough): open each porch you run from here. */}

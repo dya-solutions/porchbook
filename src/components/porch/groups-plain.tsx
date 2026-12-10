@@ -123,8 +123,9 @@ export function GroupsHome({ onOpen }: { onOpen?: (id: string) => void } = {}) {
       </ul>
       {founder ? (
         <div className="mt-6">
-          <button type="button" className={quietButtonClass} onClick={() => setShowLeaders((value) => !value)}>
-            {showLeaders ? "Hide leaders" : "Leaders"}
+          {/* 10 Dec 2026: a clear button for admins, not a heading with nothing under it. */}
+          <button type="button" className="pb-btn2" style={{ minHeight: 44 }} onClick={() => setShowLeaders((value) => !value)}>
+            {showLeaders ? "Done choosing leaders" : "Choose who can start groups"}
           </button>
           {showLeaders ? <LeadersPanel onChanged={() => undefined} /> : null}
         </div>

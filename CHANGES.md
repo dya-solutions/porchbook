@@ -1560,6 +1560,26 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Two-church test:** 3 new checks on a 360 px phone: every non-tab screen has a Back at the top left; nothing fixed covers the menu bar (5 tabs and 6 other screens); in a chat the typing box stays visible, also with the keyboard up.
 - **Database:** two new columns on `messages` (`photo`, `photo_mime`), added at start-up like the others.
 
+### 41. Fixes from JT's review of the after pictures (10 Dec 2026)
+
+- **Events:** Upcoming / Past are real tabs now (they showed as squashed text "UpcomingPast"). The intro says "What's coming in our church." for churches and "our ministry" only for ministries.
+- **Tour:** the Pray picture showed Groups because the picture script reloaded the page with the Groups door still open (a reload keeps your place). The Pray door itself was fine; the script now starts from a clean Tour.
+- **Tour:** the "Light · Dawn · Dusk · Night" row is gone from above the doors. It now sits in Your account → Look, under Light / Dark, as **Brightness: Full · Softer · Dimmest**. Help and Porch settings say where it is.
+- **Porch:** only one message about being seen: the "Show your church you're on Porchbook now?" question until you answer it, then a small line ("You're hidden from the porch · Show me ›" or "N on the porch now · Who's here ›").
+- **Read → Church books:** members see "Your church hasn't added books yet." Only admins see how to add one, with an **Add a book** button that jumps to the shelf tools.
+- **Groups:** the lonely "Leaders" heading is now a clear button for admins: **Choose who can start groups**.
+- **Chat:** search moved into a **⋮** menu in the conversation header (Search this chat, Starred messages, View their page). The name can wrap onto two lines instead of being cut off ("Daniel Sam…").
+- **"Hydration failed" errors:** the picture script now records which screen each one comes from. The last one was the Log in page (the server drew the welcome page while the phone drew nothing yet); it now waits until the page runs on the phone, as /start does. A full picture run shows 0.
+- **Found in my own pass over the pictures:**
+  - Offices said "Each church sets up its own offices." to everyone; removed (meant for admins).
+  - The office page had two Back buttons (top bar and an in-page "‹ Offices"); the extra one is hidden.
+  - Manage and Calls had an empty label under the church name in the top bar; they now say "Manage" and "Calls" like every other screen.
+  - Your account → Your porches cut off "Church · you're an admin"; it wraps now.
+  - Notebook's "+ New note" broke over two lines; it's a single "+ New" button now.
+  - The gap under the "waiting to join" card on the porch is gone.
+  - The Forgot password picture couldn't open (the script didn't tap Log in first); fixed in the script.
+- **Two-church test:** 437 passed, 0 failed.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

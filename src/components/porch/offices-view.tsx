@@ -866,7 +866,7 @@ export function OfficeRoom({ officeKey, member, room }: { officeKey: string; mem
     const problem = page && !page.ok ? page.error : error;
     return (
       <div className="pb">
-        <header className="ofc-head">
+        <header className="ofc-head is-extra-back">
           <Link to="/offices" aria-label="Back to Offices" className="pb-iconbtn">
             <ChevronLeft className="size-5" aria-hidden="true" />
           </Link>
@@ -985,7 +985,8 @@ export function OfficeRoom({ officeKey, member, room }: { officeKey: string; mem
 
   return (
     <div className="pb flex h-full min-h-0 flex-col">
-      <header className="ofc-head">
+      {/* 10 Dec 2026: on the office page the top bar already has Back, so this row was a second one. */}
+      <header className={`ofc-head${page.kind === "rooms" ? " is-extra-back" : ""}`}>
         {page.kind === "rooms" ? (
           <Link to="/offices" aria-label="Back" className="pb-iconbtn">
             <ChevronLeft className="size-5" aria-hidden="true" />

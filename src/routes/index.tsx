@@ -7,6 +7,8 @@ import { waitingJoinCount } from "@/lib/porch/membership";
 import { AppFrame } from "@/components/porch/frame";
 import { FeedView } from "@/components/porch/feed-view";
 import { PbIcon, PorchSwitch, PresenceStrip } from "@/components/porch/pb-shell";
+import { PresenceInvite } from "@/components/porch/porch-online";
+import { usePorch } from "@/lib/porch/presence-store";
 import { OfficeAnnouncements } from "@/components/porch/office-screens";
 import { FILTERS, type FeedFilter } from "@/lib/porch/model";
 
@@ -35,7 +37,7 @@ function Home() {
         ) : (
           <div className="pb-body">
             <WaitingToJoinCard />
-            <PresenceStrip />
+            <PresenceLine />
             <OfficeAnnouncements />
             <FeedView filter={room} onMeta={onMeta} />
           </div>
@@ -94,4 +96,11 @@ function WaitingToJoinCard() {
       <span className="pb-waiting-go">Review</span>
     </Link>
   );
+}
+
+/** 10 Dec 2026: one message about being seen on the porch: the question until it's answered, then a small status line. */
+function PresenceLine() {
+  const porch = usePorch();
+  if (!porch.loaded) return null;
+  return porch.chose ? <PresenceStrip /> : <PresenceInvite />;
 }

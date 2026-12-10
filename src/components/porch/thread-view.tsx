@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type UIEvent } from "react";
-import { Camera, Check, CheckCheck, ChevronLeft, Clock, Copy, Pencil, Pin, Reply, Search, Send, Star, Trash2, X } from "lucide-react";
+import { Camera, Check, CheckCheck, ChevronLeft, Clock, Copy, MoreVertical, Pencil, Pin, Reply, Search, Send, Star, Trash2, User, X } from "lucide-react";
 import { Sheet } from "@/components/porch/sheet";
 import { shrinkPicture, useVisibleScreen } from "@/lib/porch/shrink-picture";
 import { useBackLayer } from "@/lib/porch/back-stack";
@@ -67,6 +67,8 @@ export function ThreadView({ userId }: { userId: string }) {
   const [find, setFind] = useState("");
   const [starsOnly, setStarsOnly] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // 10 Dec 2026: search lives in a ⋮ menu so the name has room in the header.
+  const [more, setMore] = useState(false);
   // 10 Dec 2026 (chat rebuild): a photo waiting to be sent, a photo opened large, a small "Copied".
   const [photo, setPhoto] = useState("");
   const [bigPhoto, setBigPhoto] = useState("");
@@ -301,31 +303,30 @@ export function ThreadView({ userId }: { userId: string }) {
               {here ? <span className="pb-face-dot" aria-hidden="true" /> : null}
             </span>
             <span className="min-w-0">
-              <span className="block truncate" style={{ fontWeight: 700, fontSize: 16 }}>{profile.displayName}</span>
+              <span className="block pb-convo-name" style={{ fontWeight: 700, fontSize: 16 }}>{profile.displayName}</span>
               <span className="block truncate" style={{ fontSize: 13, color: here && !page.responding ? "var(--pb-second)" : "var(--pb-quiet)" }}>
                 {page.responding ? `${profile.displayName} is responding…` : here ? "On the porch now" : meta || "Private"}
               </span>
             </span>
           </Link>
         )}
-        <button
-          type="button"
-          aria-label="Search this chat"
-          className="pb-iconbtn pb-iconbtn-plain"
-          onClick={() => setSearchOpen((value) => !value)}
-        >
-          <Search className="size-5" />
-        </button>
         {mineSpace ? null : (
           <>
             <CallLink userId={profile.userId} name={profile.displayName} className="pb-iconbtn is-green" />
             <CallLink video userId={profile.userId} name={profile.displayName} className="pb-iconbtn is-green" />
           </>
         )}
+        <button type="button" aria-label="More" className="pb-iconbtn pb-iconbtn-plain pb-convo-more" onClick={() => setMore(true)}>
+          <MoreVertical className="size-5" />
+        </button>
       </header>
       {searchOpen ? (
         <div className="pb-convo-bar">
+          <button type="button" aria-label="Close search" className="pb-iconbtn pb-iconbtn-plain" onClick={() => { setSearchOpen(false); setFind(""); setStarsOnly(false); }}>
+            <X className="size-5" />
+          </button>
           <input
+            autoFocus
             value={find}
             onChange={(event) => setFind(event.target.value)}
             placeholder="Search this chat"
@@ -439,6 +440,21 @@ export function ThreadView({ userId }: { userId: string }) {
           </div>
         ) : null}
       </div>
+      <Sheet open={more} onClose={() => setMore(false)} title={mineSpace ? "My Space" : profile.displayName} tag="chat:more">
+        <div className="pb-sheet-actions">
+          <button type="button" onClick={() => { setMore(false); setStarsOnly(false); setSearchOpen(true); }}>
+            <Search className="size-5" aria-hidden="true" /> Search this chat
+          </button>
+          <button type="button" onClick={() => { setMore(false); setSearchOpen(true); setStarsOnly(true); }}>
+            <Star className="size-5" aria-hidden="true" /> Starred messages
+          </button>
+          {mineSpace ? null : (
+            <Link to="/people/$userId" params={{ userId: profile.userId }} onClick={() => setMore(false)}>
+              <User className="size-5" aria-hidden="true" /> View {profile.displayName.split(/s+/)[0]}&apos;s page
+            </Link>
+          )}
+        </div>
+      </Sheet>
       <Sheet open={Boolean(menu)} onClose={() => setMenu(null)} title="Message" tag="chat:menu">
         {menu ? (
           <>

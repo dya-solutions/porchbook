@@ -449,7 +449,7 @@ export function PresenceStrip() {
   const hidden = porch.status === "hidden";
   const faces = porch.people.slice(0, 3);
   return (
-    <Link to="/presence" className="pb-card pb-strip" aria-label="Who is on the porch">
+    <Link to="/presence" className="pb-card pb-strip is-small" aria-label="Who is on the porch">
       {faces.length ? (
         <span className="pb-faces">
           {faces.map((person) => (
@@ -470,17 +470,7 @@ export function PresenceStrip() {
           </>
         )}
       </span>
-      {hidden ? (
-        <span className="pb-tag is-quiet">
-          <PbIcon name="eyeOff" size={14} />
-          Hidden
-        </span>
-      ) : (
-        <span className="pb-tag is-green">
-          <PbIcon name="eye" size={14} />
-          Visible
-        </span>
-      )}
+      <span className="pb-strip-change">{hidden ? "Show me" : "Who's here"} ›</span>
     </Link>
   );
 }
@@ -498,24 +488,25 @@ export function LightRow() {
   }, []);
   const nearest = level >= 75 ? "dawn" : level >= 25 ? "dusk" : "night";
   return (
-    <div className="pb-row" style={{ justifyContent: "center", gap: 8, margin: "12px 0" }} role="group" aria-label="Light">
-      <span className="pb-quiet" style={{ fontSize: 13 }}>
-        Light
-      </span>
+    <div className="pb-look-row" role="radiogroup" aria-label="Screen brightness">
+      <span className="pb-look-label">Brightness</span>
+      <span className="pb-chips">
       {(Object.keys(LIGHT_LEVELS) as (keyof typeof LIGHT_LEVELS)[]).map((key) => (
         <button
           key={key}
           type="button"
-          aria-pressed={nearest === key}
+          role="radio"
+          aria-checked={nearest === key}
           className={`pb-chip${nearest === key ? " is-on" : ""}`}
           onClick={() => {
             setBrightness(LIGHT_LEVELS[key]);
             setLevel(LIGHT_LEVELS[key]);
           }}
         >
-          {key[0].toUpperCase() + key.slice(1)}
+          {key === "dawn" ? "Full" : key === "dusk" ? "Softer" : "Dimmest"}
         </button>
       ))}
+      </span>
     </div>
   );
 }
@@ -555,6 +546,7 @@ export function LookModeChoice() {
     reloadPorchLook();
   }
   return (
+    <>
     <div className="pb-look-row">
       <span className="pb-look-label">Look</span>
       <span className="pb-chips" role="radiogroup" aria-label="Light or Dark">
@@ -566,5 +558,8 @@ export function LookModeChoice() {
       </span>
       {note ? <span className="text-danger" style={{ fontSize: 13 }}>{note}</span> : null}
     </div>
+    {/* 10 Dec 2026: the dimmer that used to sit above the Tour doors (Dawn / Dusk / Night). */}
+    <LightRow />
+    </>
   );
 }
