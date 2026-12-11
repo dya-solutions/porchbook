@@ -112,6 +112,9 @@ async function prepare(sql: Awaited<ReturnType<typeof getSql>>) {
   await sql`alter table read_docs add column if not exists pdf text not null default ''`;
   await sql`alter table read_docs add column if not exists link_set_at timestamptz`;
   await sql`alter table read_docs add column if not exists auto_checked_at timestamptz`;
+  // 11 Dec 2026 (Manage books): an optional cover picture per book, and when it last changed.
+  await sql`alter table read_docs add column if not exists cover text not null default ''`;
+  await sql`alter table read_docs add column if not exists cover_at timestamptz`;
   // Stage 4d: each porch chooses its devotional. New churches start with none; Phaneroo keeps
   // following phaneroo.org ("phaneroo"). The others: "own" (typed in the app) or "link" (a website).
   await sql`alter table porch_settings add column if not exists devotion_source text not null default 'none'`;
@@ -343,7 +346,10 @@ export const restoreNote = createServerFn({ method: "POST" })
     return rows.length ? { ok: true as const } : { ok: false as const, error: "Too late to undo: that note is gone." };
   });
 
-export type ReadBook = { key: string; title: string; link: string; hasPdf: boolean };
+/** cover: the address of the book's cover picture ("" = the plain coloured cover). */
+export type ReadBook = { key: string; title: string; link: string; hasPdf: boolean; cover?: string; hasPages?: boolean };
+
+const coverUrl = (key: string, at: string | null) => (at ? `/api/read-cover?key=${encodeURIComponent(key)}&v=${encodeURIComponent(at)}` : "");
 
 export const loadReadShelf = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -354,8 +360,8 @@ export const loadReadShelf = createServerFn({ method: "POST" })
     const porch = await shelfPorch(sql, context.userId);
     const [isFounder, rows] = await Promise.all([
       founder(sql, context.userId),
-      sql.query<{ key: string; title: string; link: string; has_pdf: boolean }>(
-        "select key, title, link, (pdf <> '') as has_pdf from read_docs where porch_id = $1 order by sort, title",
+      sql.query<{ key: string; title: string; link: string; has_pdf: boolean; has_pages: boolean; cover_at: string | null }>(
+        "select key, title, link, (pdf <> '') as has_pdf, (body <> '') as has_pages, case when cover <> '' then extract(epoch from cover_at)::bigint::text end as cover_at from read_docs where porch_id = $1 order by sort, title",
         [porch],
       ),
     ]);
@@ -364,7 +370,7 @@ export const loadReadShelf = createServerFn({ method: "POST" })
     return {
       ok: true as const,
       isFounder,
-      books: rows.map((row) => ({ key: row.key, title: row.title, link: row.link, hasPdf: boolish(row.has_pdf) })) satisfies ReadBook[],
+      books: rows.map((row) => ({ key: row.key, title: row.title, link: row.link, hasPdf: boolish(row.has_pdf), hasPages: boolish(row.has_pages), cover: coverUrl(row.key, row.cover_at) })) satisfies ReadBook[],
       devotion: { source, title: own?.title ?? "" },
     };
   });
@@ -507,7 +513,7 @@ export const addReadBook = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => {
     const raw = asRecord(input);
-    return { seed: parseSeed(raw), title: typeof raw.title === "string" ? clip(raw.title, 60) : "" };
+    return { seed: parseSeed(raw), title: typeof raw.title === "string" ? clip(raw.title.trim(), 60) : "" };
   })
   .handler(async ({ context, data }) => {
     if (!data.title) return { ok: false as const, error: "Write the title." };
@@ -519,11 +525,13 @@ export const addReadBook = createServerFn({ method: "POST" })
     const count = await sql.query<{ n: string }>("select count(*)::text as n from read_docs where porch_id = $1", [porch]);
     if (Number(count[0]?.n ?? 0) >= 12) return { ok: false as const, error: "The shelf is full." };
     const key = `book${Date.now().toString(36)}`;
+    // A new book goes at the end of the shelf.
+    const last = await sql.query<{ n: string }>("select coalesce(max(sort), 10)::text as n from read_docs where porch_id = $1", [porch]);
     await sql`
       insert into read_docs (porch_id, key, title, body, link, sort)
-      values (${porch}, ${key}, ${data.title}, '', '', 10)
+      values (${porch}, ${key}, ${data.title}, '', '', ${Number(last[0]?.n ?? 10) + 1})
     `;
-    return { ok: true as const };
+    return { ok: true as const, key };
   });
 
 export const renameReadBook = createServerFn({ method: "POST" })
@@ -596,11 +604,72 @@ export const dropReadBooks = createServerFn({ method: "POST" })
     await touchProfile(sql, context.userId, data.seed);
     await ready(sql);
     if (!(await founder(sql, context.userId))) return { ok: false as const, error: "Only the pastor can delete a book." };
+    const { deleteStored } = await import("@/lib/porch/stored-file.server");
     for (const key of keys) {
-      await sql`delete from read_docs where key = ${key} and porch_id = my_porch(${context.userId})`;
+      // 11 Dec 2026: the book's PDF and cover picture go from storage too.
+      const gone = await sql.query<{ pdf: string; cover: string }>("delete from read_docs where key = $1 and porch_id = my_porch($2) returning pdf, cover", [key, context.userId]);
+      for (const row of gone) {
+        await deleteStored(row.pdf).catch(() => undefined);
+        await deleteStored(row.cover).catch(() => undefined);
+      }
     }
     return { ok: true as const };
   });
+
+/** 11 Dec 2026 (Manage books): put the church's books in this order. */
+export const setReadOrder = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => {
+    const raw = asRecord(input);
+    const keys = Array.isArray(raw.keys) ? raw.keys.filter((key): key is string => typeof key === "string").map((key) => clip(key, 40)).filter(Boolean) : [];
+    return { keys: keys.slice(0, 20) };
+  })
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    await ready(sql);
+    if (!(await founder(sql, context.userId))) return { ok: false as const, error: "Only an admin can change the order." };
+    const keys = data.keys.filter((key) => !KEPT_BOOKS.has(key));
+    for (const [index, key] of keys.entries()) {
+      await sql`update read_docs set sort = ${20 + index} where key = ${key} and porch_id = my_porch(${context.userId})`;
+    }
+    return { ok: true as const };
+  });
+
+/** 11 Dec 2026 (Manage books): a book's cover picture (a small JPEG made on the phone), or "" to take it off. */
+export const setReadCover = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => {
+    const raw = asRecord(input);
+    const picture = typeof raw.picture === "string" ? raw.picture : "";
+    return {
+      key: typeof raw.key === "string" ? clip(raw.key, 40) : "",
+      picture: picture.length > 700_000 ? "too-big" : picture,
+    };
+  })
+  .handler(async ({ context, data }) => {
+    if (!data.key || KEPT_BOOKS.has(data.key)) return { ok: false as const, error: "Pick a book." };
+    if (data.picture === "too-big") return { ok: false as const, error: "That picture is too large. Try a smaller one." };
+    if (data.picture && !/^data:image\/(jpeg|png|webp);base64,/.test(data.picture)) return { ok: false as const, error: "Use a photo (JPEG or PNG)." };
+    const sql = await getSql();
+    await ready(sql);
+    if (!(await founder(sql, context.userId))) return { ok: false as const, error: "Only an admin can change a cover." };
+    const porch = await myPorchId(sql, context.userId);
+    const old = await sql.query<{ cover: string }>("select cover from read_docs where key = $1 and porch_id = $2", [data.key, porch]);
+    if (!old.length) return { ok: false as const, error: "That book is not here." };
+    const { storeDataUrl, deleteStored } = await import("@/lib/porch/stored-file.server");
+    const stored = data.picture ? await storeDataUrl(`read-covers/p${porch}`, data.picture) : "";
+    await sql`update read_docs set cover = ${stored}, cover_at = now() where key = ${data.key} and porch_id = ${porch}`;
+    if (old[0].cover && old[0].cover !== stored) await deleteStored(old[0].cover).catch(() => undefined);
+    return { ok: true as const };
+  });
+
+/** A book's cover picture, for members of the church that owns the book (served by /api/read-cover). */
+export async function readCoverFor(userId: string, key: string): Promise<string | null> {
+  const sql = await getSql();
+  await ready(sql);
+  const rows = await sql.query<{ cover: string }>("select cover from read_docs where key = $1 and porch_id = my_porch($2)", [key, userId]);
+  return rows[0]?.cover || null;
+}
 
 /** Porch settings (Stage 4d): what the porch's devotional is, for its admins. */
 export const loadDevotionSetting = createServerFn({ method: "POST" })

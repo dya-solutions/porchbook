@@ -29,9 +29,11 @@ import { Route as PorchBranchesRouteImport } from './routes/porch-branches'
 import { Route as PorchSettingsRouteImport } from './routes/porch-settings'
 import { Route as PorchesWaitingRouteImport } from './routes/porches-waiting'
 import { Route as PorchguyRouteImport } from './routes/porchguy'
+import { Route as PrayerMusicRouteImport } from './routes/prayer-music'
 import { Route as PresenceRouteImport } from './routes/presence'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadRouteImport } from './routes/read'
+import { Route as ReadBooksRouteImport } from './routes/read-books'
 import { Route as RollRouteImport } from './routes/roll'
 import { Route as StartRouteImport } from './routes/start'
 import { Route as TourOfficesRouteImport } from './routes/tour-offices'
@@ -57,7 +59,9 @@ import { Route as ApiOfficePdfRouteImport } from './routes/api/office-pdf'
 import { Route as ApiPorchPostsRouteImport } from './routes/api/porch-posts'
 import { Route as ApiPorchTestRouteImport } from './routes/api/porch-test'
 import { Route as ApiPostPhotoRouteImport } from './routes/api/post-photo'
+import { Route as ApiPrayerMusicRouteImport } from './routes/api/prayer-music'
 import { Route as ApiPreviouslyRouteImport } from './routes/api/previously'
+import { Route as ApiReadCoverRouteImport } from './routes/api/read-cover'
 import { Route as ApiReadPdfRouteImport } from './routes/api/read-pdf'
 import { Route as ApiRingRouteImport } from './routes/api/ring'
 import { Route as ApiYtLiveRouteImport } from './routes/api/yt-live'
@@ -178,6 +182,11 @@ const PorchguyRoute = PorchguyRouteImport.update({
   path: '/porchguy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrayerMusicRoute = PrayerMusicRouteImport.update({
+  id: '/prayer-music',
+  path: '/prayer-music',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PresenceRoute = PresenceRouteImport.update({
   id: '/presence',
   path: '/presence',
@@ -191,6 +200,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const ReadRoute = ReadRouteImport.update({
   id: '/read',
   path: '/read',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadBooksRoute = ReadBooksRouteImport.update({
+  id: '/read-books',
+  path: '/read-books',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RollRoute = RollRouteImport.update({
@@ -318,9 +332,19 @@ const ApiPostPhotoRoute = ApiPostPhotoRouteImport.update({
   path: '/api/post-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPrayerMusicRoute = ApiPrayerMusicRouteImport.update({
+  id: '/api/prayer-music',
+  path: '/api/prayer-music',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPreviouslyRoute = ApiPreviouslyRouteImport.update({
   id: '/api/previously',
   path: '/api/previously',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReadCoverRoute = ApiReadCoverRouteImport.update({
+  id: '/api/read-cover',
+  path: '/api/read-cover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiReadPdfRoute = ApiReadPdfRouteImport.update({
@@ -440,9 +464,11 @@ export interface FileRoutesByFullPath {
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
   '/porchguy': typeof PorchguyRoute
+  '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
   '/read': typeof ReadRoute
+  '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
   '/tour-offices': typeof TourOfficesRoute
@@ -468,7 +494,9 @@ export interface FileRoutesByFullPath {
   '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
   '/api/post-photo': typeof ApiPostPhotoRoute
+  '/api/prayer-music': typeof ApiPrayerMusicRoute
   '/api/previously': typeof ApiPreviouslyRoute
+  '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
   '/api/yt-live': typeof ApiYtLiveRoute
@@ -510,9 +538,11 @@ export interface FileRoutesByTo {
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
   '/porchguy': typeof PorchguyRoute
+  '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
   '/read': typeof ReadRoute
+  '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
   '/tour-offices': typeof TourOfficesRoute
@@ -538,7 +568,9 @@ export interface FileRoutesByTo {
   '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
   '/api/post-photo': typeof ApiPostPhotoRoute
+  '/api/prayer-music': typeof ApiPrayerMusicRoute
   '/api/previously': typeof ApiPreviouslyRoute
+  '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
   '/api/yt-live': typeof ApiYtLiveRoute
@@ -581,9 +613,11 @@ export interface FileRoutesById {
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
   '/porchguy': typeof PorchguyRoute
+  '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
   '/read': typeof ReadRoute
+  '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
   '/tour-offices': typeof TourOfficesRoute
@@ -609,7 +643,9 @@ export interface FileRoutesById {
   '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
   '/api/post-photo': typeof ApiPostPhotoRoute
+  '/api/prayer-music': typeof ApiPrayerMusicRoute
   '/api/previously': typeof ApiPreviouslyRoute
+  '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
   '/api/yt-live': typeof ApiYtLiveRoute
@@ -653,9 +689,11 @@ export interface FileRouteTypes {
     | '/porch-settings'
     | '/porches-waiting'
     | '/porchguy'
+    | '/prayer-music'
     | '/presence'
     | '/privacy'
     | '/read'
+    | '/read-books'
     | '/roll'
     | '/start'
     | '/tour-offices'
@@ -681,7 +719,9 @@ export interface FileRouteTypes {
     | '/api/porch-posts'
     | '/api/porch-test'
     | '/api/post-photo'
+    | '/api/prayer-music'
     | '/api/previously'
+    | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
     | '/api/yt-live'
@@ -723,9 +763,11 @@ export interface FileRouteTypes {
     | '/porch-settings'
     | '/porches-waiting'
     | '/porchguy'
+    | '/prayer-music'
     | '/presence'
     | '/privacy'
     | '/read'
+    | '/read-books'
     | '/roll'
     | '/start'
     | '/tour-offices'
@@ -751,7 +793,9 @@ export interface FileRouteTypes {
     | '/api/porch-posts'
     | '/api/porch-test'
     | '/api/post-photo'
+    | '/api/prayer-music'
     | '/api/previously'
+    | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
     | '/api/yt-live'
@@ -793,9 +837,11 @@ export interface FileRouteTypes {
     | '/porch-settings'
     | '/porches-waiting'
     | '/porchguy'
+    | '/prayer-music'
     | '/presence'
     | '/privacy'
     | '/read'
+    | '/read-books'
     | '/roll'
     | '/start'
     | '/tour-offices'
@@ -821,7 +867,9 @@ export interface FileRouteTypes {
     | '/api/porch-posts'
     | '/api/porch-test'
     | '/api/post-photo'
+    | '/api/prayer-music'
     | '/api/previously'
+    | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
     | '/api/yt-live'
@@ -864,9 +912,11 @@ export interface RootRouteChildren {
   PorchSettingsRoute: typeof PorchSettingsRoute
   PorchesWaitingRoute: typeof PorchesWaitingRoute
   PorchguyRoute: typeof PorchguyRoute
+  PrayerMusicRoute: typeof PrayerMusicRoute
   PresenceRoute: typeof PresenceRoute
   PrivacyRoute: typeof PrivacyRoute
   ReadRoute: typeof ReadRoute
+  ReadBooksRoute: typeof ReadBooksRoute
   RollRoute: typeof RollRoute
   StartRoute: typeof StartRoute
   TourOfficesRoute: typeof TourOfficesRoute
@@ -892,7 +942,9 @@ export interface RootRouteChildren {
   ApiPorchPostsRoute: typeof ApiPorchPostsRoute
   ApiPorchTestRoute: typeof ApiPorchTestRoute
   ApiPostPhotoRoute: typeof ApiPostPhotoRoute
+  ApiPrayerMusicRoute: typeof ApiPrayerMusicRoute
   ApiPreviouslyRoute: typeof ApiPreviouslyRoute
+  ApiReadCoverRoute: typeof ApiReadCoverRoute
   ApiReadPdfRoute: typeof ApiReadPdfRoute
   ApiRingRoute: typeof ApiRingRoute
   ApiYtLiveRoute: typeof ApiYtLiveRoute
@@ -1056,6 +1108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PorchguyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prayer-music': {
+      id: '/prayer-music'
+      path: '/prayer-music'
+      fullPath: '/prayer-music'
+      preLoaderRoute: typeof PrayerMusicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/presence': {
       id: '/presence'
       path: '/presence'
@@ -1075,6 +1134,13 @@ declare module '@tanstack/react-router' {
       path: '/read'
       fullPath: '/read'
       preLoaderRoute: typeof ReadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read-books': {
+      id: '/read-books'
+      path: '/read-books'
+      fullPath: '/read-books'
+      preLoaderRoute: typeof ReadBooksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roll': {
@@ -1252,11 +1318,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPostPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/prayer-music': {
+      id: '/api/prayer-music'
+      path: '/api/prayer-music'
+      fullPath: '/api/prayer-music'
+      preLoaderRoute: typeof ApiPrayerMusicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/previously': {
       id: '/api/previously'
       path: '/api/previously'
       fullPath: '/api/previously'
       preLoaderRoute: typeof ApiPreviouslyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/read-cover': {
+      id: '/api/read-cover'
+      path: '/api/read-cover'
+      fullPath: '/api/read-cover'
+      preLoaderRoute: typeof ApiReadCoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/read-pdf': {
@@ -1416,9 +1496,11 @@ const rootRouteChildren: RootRouteChildren = {
   PorchSettingsRoute: PorchSettingsRoute,
   PorchesWaitingRoute: PorchesWaitingRoute,
   PorchguyRoute: PorchguyRoute,
+  PrayerMusicRoute: PrayerMusicRoute,
   PresenceRoute: PresenceRoute,
   PrivacyRoute: PrivacyRoute,
   ReadRoute: ReadRoute,
+  ReadBooksRoute: ReadBooksRoute,
   RollRoute: RollRoute,
   StartRoute: StartRoute,
   TourOfficesRoute: TourOfficesRoute,
@@ -1444,7 +1526,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPorchPostsRoute: ApiPorchPostsRoute,
   ApiPorchTestRoute: ApiPorchTestRoute,
   ApiPostPhotoRoute: ApiPostPhotoRoute,
+  ApiPrayerMusicRoute: ApiPrayerMusicRoute,
   ApiPreviouslyRoute: ApiPreviouslyRoute,
+  ApiReadCoverRoute: ApiReadCoverRoute,
   ApiReadPdfRoute: ApiReadPdfRoute,
   ApiRingRoute: ApiRingRoute,
   ApiYtLiveRoute: ApiYtLiveRoute,

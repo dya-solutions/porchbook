@@ -610,7 +610,8 @@ function Followers() {
 /* ---------------- Tour ---------------- */
 /** Where each door's content is changed. */
 const DOOR_EDIT: Record<string, { to: string; search?: Record<string, string>; hint: string }> = {
-  pray: { to: "/next", search: { door: "pray" }, hint: "Prayer music" },
+  // 11 Dec 2026: the Pray door's Edit opens the Prayer music page (the same page as the door's own button).
+  pray: { to: "/prayer-music", hint: "Prayer music" },
   my20: { to: "/next", search: { door: "twenty" }, hint: "The 20 list" },
   events: { to: "/next", search: { door: "events" }, hint: "Add and change events" },
   groups: { to: "/groups", hint: "Groups and their leaders" },
@@ -716,6 +717,15 @@ function TourDoors() {
         })}
       </ul>
       {note ? <p className="mg-note" role="status">{note}</p> : null}
+      {/* 11 Dec 2026: the church's books (Read → Church books) are managed on their own page. */}
+      <p className="ofc-sec">Read</p>
+      <div className="pb-card mg-door">
+        <Link to="/read-books" className="mg-door-edit">
+          <span>Manage books</span>
+          <small>Add, change and order your church books</small>
+          <span aria-hidden="true">›</span>
+        </Link>
+      </div>
     </>
   );
 }

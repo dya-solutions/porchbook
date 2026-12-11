@@ -17,6 +17,10 @@ export type BgSound = {
   title: string;
   artist: string;
   loop?: boolean;
+  /** 11 Dec 2026: played instead if src won't play (e.g. a church's link stopped working). */
+  fallback?: string;
+  /** Told when src couldn't be played (and the fallback, if any, took over). */
+  onError?: () => void;
   /** Called when the sound stops for good (Stop in the app, on the lock screen, or the end). */
   onStop?: () => void;
 };
@@ -45,7 +49,20 @@ function element() {
   document.body.appendChild(audio);
   // Keep our picture of it true, whoever paused or played it (headphones out, a call, the lock screen).
   audio.addEventListener("play", () => current && set({ ...view, playing: true }));
+  audio.addEventListener("playing", () => current && !view.playing && set({ ...view, playing: true }));
   audio.addEventListener("pause", () => current && set({ ...view, playing: false }));
+  // 11 Dec 2026: a sound that can't be played: the fallback takes over, or the bar shows Paused.
+  audio.addEventListener("error", () => {
+    if (!current || !audio || !audio.getAttribute("src")) return;
+    const sound = current;
+    sound.onError?.();
+    if (sound.fallback && !audio.src.endsWith(sound.fallback)) {
+      audio.src = sound.fallback;
+      void audio.play().catch(() => set({ ...view, playing: false }));
+      return;
+    }
+    set({ ...view, playing: false });
+  });
   audio.addEventListener("ended", () => {
     if (!audio?.loop) stopSound();
   });

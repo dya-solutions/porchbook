@@ -13,6 +13,33 @@ export function InviteView({ inManage = false }: { inManage?: boolean }) {
   const [invite, setInvite] = useState<{ name: string; code: string; admin: boolean } | null>(null);
   const [note, setNote] = useState("");
   const [confirm, setConfirm] = useState(false);
+  // 11 Dec 2026: "Copy invite link" shows "Copied" for a moment.
+  const [copied, setCopied] = useState(false);
+  async function copyLink() {
+    if (!link) return;
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      done = true;
+    } catch {
+      // Older phones: copy through a hidden text box.
+      const box = document.createElement("textarea");
+      box.value = link;
+      box.setAttribute("readonly", "");
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      done = document.execCommand("copy");
+      box.remove();
+    }
+    if (!done) {
+      setNote("Couldn't copy. Press and hold the link to copy it.");
+      return;
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
 
   useEffect(() => {
     myInvite()
@@ -57,6 +84,9 @@ export function InviteView({ inManage = false }: { inManage?: boolean }) {
           <p className="start-code">{invite.code}</p>
           <p className="ofc-lbl" style={{ margin: "8px 0 4px" }}>Invite link</p>
           <p className="break-all" style={{ margin: 0, fontSize: 14 }}>{link}</p>
+          <button type="button" className="pb-btn2 invite-copy" onClick={() => void copyLink()} aria-live="polite">
+            {copied ? "Copied" : "Copy invite link"}
+          </button>
           {invite.admin ? (
             confirm ? (
               <p style={{ margin: "12px 0 0", fontSize: 14 }}>

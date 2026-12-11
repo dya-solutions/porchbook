@@ -6,7 +6,7 @@ import { tuneIn } from "@/lib/porch/fm-player";
 import { placePart, takePart } from "@/lib/porch/place";
 import { Building2, Bus, Calendar, MessageCircle, Phone, Users } from "lucide-react";
 import { AppFrame } from "@/components/porch/frame";
-import { PrayerSetter, pressPray, usePrayerOn } from "@/components/porch/prayer";
+import { pressPray, usePrayerInfo, usePrayerOn } from "@/components/porch/prayer";
 import { fieldClass, primaryButtonClass, quietButtonClass, ThemePlate } from "@/components/porch/bits";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { downloadMyTwenty, downloadOwnTwenty, loadMyTwenty, resetMyTwenty, saveMyTwenty, type TwentyRow } from "@/lib/porch/my20";
@@ -160,10 +160,13 @@ function pressClass(down: boolean) {
 
 function PrayButton() {
   const on = usePrayerOn();
+  const admin = usePrayerInfo().admin;
   const [down, setDown] = useState(false);
   const sunk = on || down;
 
+  // 11 Dec 2026: admins get "Change prayer music" in the Pray door itself (it opens the Prayer music page).
   return (
+    <div className={`pray-cell${admin ? " has-admin" : ""}`}>
     <button
       type="button"
       className={pressClass(sunk)}
@@ -184,6 +187,12 @@ function PrayButton() {
         hint={on ? "The porch sees you're praying" : "Let the porch know you're praying"}
       />
     </button>
+    {admin ? (
+      <Link to="/prayer-music" className="pray-music-key">
+        Change prayer music
+      </Link>
+    ) : null}
+    </div>
   );
 }
 
@@ -1196,7 +1205,6 @@ function NextPage() {
     <AppFrame>
       <TourTitle />
       <MyTwenty />
-      <PrayerSetter />
     </AppFrame>
   );
 }

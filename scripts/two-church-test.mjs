@@ -764,20 +764,55 @@ try {
   record("isolation", "my20", "\"Message the My 20s\" is refused to Porch B's Missions head (Phaneroo only)", smsRefused);
 
   // ---- Pray (prayer music) ----
-  const annPrayer = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://www.youtube.com/watch?v=AAAAAAAAAAA" });
-  record("sanity", "pray", "Ann can set Porch A's prayer music", annPrayer?.ok === true);
-  await ben.call("lib/porch/rhema.ts", "setPrayer", { url: "https://www.youtube.com/watch?v=BBBBBBBBBBB" });
-  const abePrayer = await abe.call("lib/porch/rhema.ts", "getPrayer");
-  record("isolation", "pray", "Ben's prayer music doesn't change Porch A's", abePrayer?.videoId === "AAAAAAAAAAA");
-  // 10 Dec 2026: a link to a sound file plays in the background player; it stays in its own church.
-  const annPrayerLink = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://example.test/music/prayer.mp3" });
-  const benPrayerSees = await ben.call("lib/porch/rhema.ts", "getPrayer");
-  const abePrayerSees = await abe.call("lib/porch/rhema.ts", "getPrayer");
-  record("isolation", "pray", "A sound-file link for prayer music is kept for Porch A only (Ben's church keeps its own)", annPrayerLink?.ok === true && abePrayerSees?.audioUrl === "https://example.test/music/prayer.mp3" && !abePrayerSees?.videoId && benPrayerSees?.videoId === "BBBBBBBBBBB" && !benPrayerSees?.audioUrl, JSON.stringify({ abePrayerSees, benPrayerSees }));
+  // 11 Dec 2026: one player only. A church uploads its music (or links a real sound file, tested when
+  // saved); YouTube, Spotify and Google Drive pages are refused with how to upload instead.
+  /** Upload a sound file as this person, in pieces, the way the Prayer music page does. */
+  const uploadPrayer = (p, from = "/prayer-quiet.mp3", name = "our-prayer.mp3") =>
+    p.page.evaluate(
+      async ({ from, name }) => {
+        const file = await (await fetch(from)).blob();
+        const PART = 3 * 1024 * 1024;
+        const of = Math.max(1, Math.ceil(file.size / PART));
+        const id = `t${Date.now()}`;
+        let last = null;
+        for (let part = 0; part < of; part += 1) {
+          const r = await fetch(`/api/prayer-music?id=${id}&part=${part}&of=${of}`, {
+            method: "POST",
+            body: file.slice(part * PART, (part + 1) * PART),
+            headers: { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(name), "x-file-type": "audio/mpeg" },
+          });
+          last = { status: r.status, ...(await r.json().catch(() => ({}))) };
+          if (!last.ok) return last;
+        }
+        return last;
+      },
+      { from, name },
+    );
+  const annYoutube = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://www.youtube.com/watch?v=AAAAAAAAAAA" });
+  const annSpotify = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://open.spotify.com/track/abc" });
+  const annDrive = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://drive.google.com/file/d/abc/view" });
+  record("sanity", "pray", "A YouTube, Spotify or Google Drive link is refused, saying it isn't a sound file and to upload instead", [annYoutube, annSpotify, annDrive].every((r) => r?.ok === false && /not a sound file/.test(r.error) && /Upload/.test(r.error)), annYoutube?.error);
   const notSound = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "http://example.test/prayer.mp3" });
-  record("sanity", "pray", "Only https sound links or YouTube links are accepted for prayer music", notSound?.ok === false);
-  // Back to Porchbook's own quiet prayer music (the background-player checks below use it).
-  await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "" });
+  const inside = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://127.0.0.1/prayer.mp3" });
+  record("sanity", "pray", "Only safe (https) public links are tested and accepted", notSound?.ok === false && inside?.ok === false, `${notSound?.error} / ${inside?.error}`);
+  const annUpload = await uploadPrayer(ann);
+  const annSees = await ann.call("lib/porch/rhema.ts", "getPrayer");
+  record("sanity", "pray", "Ann (Porch A's admin) uploads Porch A's prayer music (an MP3, sent in pieces)", annUpload?.ok === true && annUpload?.done === true && annSees?.kind === "upload" && annSees?.name === "our-prayer.mp3" && /^\/api\/prayer-music\?v=/.test(annSees?.audioUrl ?? ""), JSON.stringify({ annUpload, annSees }));
+  const abeHears = await abe.page.evaluate(async () => {
+    const r = await fetch("/api/prayer-music", { headers: { Range: "bytes=0-" } });
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    return { status: r.status, type: r.headers.get("content-type"), range: r.headers.get("content-range"), mp3: String.fromCharCode(...bytes.slice(0, 3)) === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) };
+  });
+  record("sanity", "pray", "Abe (a Porch A member) plays it: a real sound file, served in pieces (as iPhones need)", abeHears.status === 206 && abeHears.type === "audio/mpeg" && /^bytes 0-/.test(abeHears.range ?? "") && abeHears.mp3, JSON.stringify(abeHears));
+  const benSeesMusic = await ben.call("lib/porch/rhema.ts", "getPrayer");
+  const benHears = await ben.get("/api/prayer-music");
+  record("isolation", "pray", "Porch A's uploaded prayer music stays in Porch A (Ben's church has none, and can't fetch it)", !benSeesMusic?.audioUrl && benSeesMusic?.kind === "" && benHears.status === 404, JSON.stringify({ benSeesMusic, status: benHears.status }));
+  const abeUpload = await uploadPrayer(abe);
+  record("isolation", "pray", "A member who isn't an admin can't upload prayer music", abeUpload?.ok !== true && abeUpload?.status === 403, JSON.stringify(abeUpload));
+  const notMusic = await uploadPrayer(ann, "/favicon.ico", "not-music.mp3");
+  record("sanity", "pray", "A file that isn't really a sound file is refused", notMusic?.ok === false && /MP3|M4A/.test(notMusic?.error ?? ""), JSON.stringify(notMusic));
+  const annBack = await ann.call("lib/porch/rhema.ts", "getPrayer");
+  record("sanity", "pray", "…and the church's uploaded music is kept", annBack?.kind === "upload", JSON.stringify(annBack));
 
   // ---- Feedback ----
   const abeTrouble = await abe.call("lib/porch/trouble.ts", "sendTrouble", { words: "A complaint in Porch A", kind: "local" });
@@ -1792,6 +1827,24 @@ try {
     // 10 Dec 2026 (five changes): the same check on a tablet and a desktop, including every Read view
     // (on desktop a book opens in a panel beside the shelf, which once ran over the menu bar).
     const wide = [];
+    // 11 Dec 2026 (rule 7): every button has a visible label at every width (never an empty box).
+    const unlabelled = [];
+    const emptyButtons = () =>
+      ux.evaluate(() =>
+        [...document.querySelectorAll("button, a.pb-btn, a.pb-btn2, label.pb-btn, label.pb-btn2")]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 1 || getComputedStyle(el).visibility === "hidden") return false;
+            const words = (el.innerText ?? "").trim();
+            const named = el.getAttribute("aria-label") || el.getAttribute("title");
+            const icon = el.querySelector("svg, img");
+            return !words && !named && !icon;
+          })
+          .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0] || "?"}`),
+      );
+    // 11 Dec 2026: Read is one centred reading column (about 720px) on tablet and desktop; Chat is two panels.
+    const readColumn = {};
+    const chatPanels = {};
     const readViews = [
       ["Read", null],
       ["Bible", /^Continue reading$|^Holy Bible/],
@@ -1800,11 +1853,33 @@ try {
     ];
     for (const [label, size] of [["tablet", { width: 768, height: 1024 }], ["desktop", { width: 1440, height: 900 }]]) {
       await ux.setViewportSize(size);
-      for (const path of ["/?room=all", "/next", "/offices", "/messages", "/manage"]) {
+      for (const path of ["/?room=all", "/next", "/offices", "/messages", "/manage", "/read-books", "/prayer-music", "/invite"]) {
         await open(path);
         const c = await navCovered();
         if (c) wide.push(`${label} ${path}: ${c}`);
+        const e = await emptyButtons();
+        if (e.length) unlabelled.push(`${label} ${path}: ${e.join(", ")}`);
       }
+      await open("/messages");
+      chatPanels[`${label} list`] = await ux.evaluate(() => {
+        const list = document.querySelector(".pc-chat-list")?.getBoundingClientRect();
+        const pick = document.querySelector(".pc-chat-pick");
+        const bg = getComputedStyle(document.querySelector(".pc-chat-list") ?? document.body).backgroundColor;
+        const rgb = (bg.match(/\d+/g) ?? []).map(Number);
+        return { list: Boolean(list && list.width > 200 && list.height > 200), pick: pick ? getComputedStyle(pick).display !== "none" && /Choose a chat/.test(pick.textContent ?? "") : false, light: rgb.length >= 3 && rgb[0] + rgb[1] + rgb[2] > 600 };
+      });
+      await open(`/messages/${abe.userId}`);
+      chatPanels[`${label} open`] = await ux.evaluate(() => {
+        const list = document.querySelector(".pc-chat-list")?.getBoundingClientRect();
+        const convo = document.querySelector(".pc-chat-open .pc-thread")?.getBoundingClientRect();
+        const box = document.querySelector(".pc-chat-open textarea, .pc-chat-open [contenteditable='true']")?.getBoundingClientRect();
+        const nav = document.querySelector(".pb-nav")?.getBoundingClientRect();
+        return {
+          side: Boolean(list && convo && list.width > 200 && convo.left >= list.right - 1 && convo.width > 300),
+          box: Boolean(box && box.height > 0 && nav && box.bottom <= nav.top + 1),
+          nav: Boolean(nav && nav.height > 20),
+        };
+      });
       for (const [view, button] of readViews) {
         await open("/read");
         if (button) {
@@ -1813,8 +1888,23 @@ try {
         }
         const c = await navCovered();
         if (c) wide.push(`${label} Read → ${view}: ${c}`);
+        // The open view (or the Read page) sits in a centred column of about 720px, not in the left half.
+        readColumn[`${label} ${view}`] = await ux.evaluate(() => {
+          const el = document.querySelector("body.pc-reading .pc-book, body.pc-reading .book-window, .bv, .read-home");
+          const r = el?.getBoundingClientRect();
+          if (!r) return "missing";
+          const middle = (r.left + r.right) / 2;
+          const off = Math.abs(middle - window.innerWidth / 2);
+          return r.width <= 735 && off <= 12 ? "ok" : `width ${Math.round(r.width)}, ${Math.round(off)}px off centre`;
+        });
+        const e = await emptyButtons();
+        if (e.length) unlabelled.push(`${label} Read → ${view}: ${e.join(", ")}`);
       }
     }
+    record("sanity", "ux", "Read, the Bible, the devotional and the notebook sit in one centred reading column (about 720px) on tablet and desktop", Object.values(readColumn).every((v) => v === "ok"), JSON.stringify(readColumn));
+    record("sanity", "ux", "Chat on tablet and desktop: the chat list on the left (light, readable) and \"Choose a chat\" on the right", ["tablet", "desktop"].every((l) => chatPanels[`${l} list`]?.list && chatPanels[`${l} list`]?.pick && chatPanels[`${l} list`]?.light), JSON.stringify(chatPanels));
+    record("sanity", "ux", "…an open chat sits beside the list, with its typing box above the menu bar", ["tablet", "desktop"].every((l) => chatPanels[`${l} open`]?.side && chatPanels[`${l} open`]?.box && chatPanels[`${l} open`]?.nav), JSON.stringify(chatPanels));
+    record("sanity", "ux", "Every button on these screens has a visible label at tablet and desktop widths (no empty boxes)", unlabelled.length === 0, unlabelled.join(" | "));
     await ux.setViewportSize({ width: 360, height: 740 });
     record("sanity", "ux", "Every screen that isn't a main tab has a Back at the top left", noBack.length === 0, noBack.join(" "));
     record("sanity", "ux", "Nothing fixed covers the menu bar (5 tabs and 6 other screens)", covered.length === 0, covered.join(" | "));
@@ -1899,7 +1989,25 @@ try {
         };
       });
     const started = await state();
-    record("sanity", "prayer", "Pray plays through a real <audio> player, looping, with the quiet prayer music", started.playing && started.tag === "AUDIO" && started.loop && /prayer-quiet\.mp3/.test(started.src), JSON.stringify(started));
+    record("sanity", "prayer", "Pray plays the church's own uploaded music through the ONE real <audio> player, looping (no YouTube player anywhere)", started.playing && started.tag === "AUDIO" && started.loop && /^\/api\/prayer-music\?v=/.test(started.src) && (await pr.locator("iframe[src*='youtube']").count()) === 0, JSON.stringify(started));
+    // The bar and the Pray door show the same truth, and the bar's buttons control the same sound.
+    await pr.locator(".mini-player [aria-label='Pause']").click({ timeout: 5000 }).catch(() => {});
+    await wait(700);
+    const barPaused = await state();
+    const doorSays = await pr.locator(".pray-cell").first().innerText().catch(() => "");
+    await pr.locator(".mini-player [aria-label='Play']").click({ timeout: 5000 }).catch(() => {});
+    await wait(1200);
+    const barPlays = await state();
+    record("sanity", "prayer", "…the mini-player bar's Pause and Play control that same sound, and the bar and the Pray door always say the true state", !barPaused.playing && /Paused/.test(barPaused.mini) && /^Pray\b/.test(doorSays) && barPlays.playing && /Playing/.test(barPlays.mini), `${JSON.stringify(barPaused)} door=${JSON.stringify(doorSays)} ${JSON.stringify(barPlays)}`);
+    const barAt = {};
+    for (const [label, width, height] of [["tablet", 768, 1024], ["desktop", 1440, 900]]) {
+      await pr.setViewportSize({ width, height });
+      await wait(800);
+      barAt[label] = await state();
+    }
+    await pr.setViewportSize({ width: 360, height: 740 });
+    await wait(600);
+    record("sanity", "prayer", "…the mini-player bar shows on tablet and desktop too, just above the menu bar (never over it)", ["tablet", "desktop"].every((k) => barAt[k].playing && /Praying/.test(barAt[k].mini) && barAt[k].miniAbove), JSON.stringify(barAt));
     record("sanity", "prayer", "…the lock screen shows \"Praying · church name\" with the Porchbook icon, and Play/Pause/Stop", /^Praying · \S/.test(started.title) && /icon-512\.png/.test(started.art) && ["play", "pause", "stop"].every((k) => started.handlers.includes(k)), JSON.stringify(started));
     // As if the member switched apps: the page is hidden; the sound must not stop.
     await pr.evaluate(() => {
@@ -1941,7 +2049,53 @@ try {
     await wait(900);
     const stoppedInApp = await state();
     record("sanity", "prayer", "…and the mini-player's Stop in the app stops it cleanly too", second.playing && !stoppedInApp.playing && !stoppedInApp.mini && !stoppedInApp.title, `${JSON.stringify(second)} ${JSON.stringify(stoppedInApp)}`);
+
+    // 11 Dec 2026: "Change prayer music" in the Pray door (admins only) and in Manage → Tour → Pray → Edit.
+    const changeKey = pr.locator(".pray-cell .pray-music-key");
+    const changeText = (await changeKey.first().innerText().catch(() => "")).trim();
+    await changeKey.first().click({ timeout: 5000 }).catch(() => {});
+    await pr.waitForURL(/\/prayer-music/, { timeout: 10000 }).catch(() => {});
+    await pr.waitForSelector(".pm-page", { timeout: 20000 }).catch(() => {});
+    await wait(1200);
+    const musicPage = await pr.evaluate(() => ({
+      url: location.pathname,
+      text: document.querySelector(".pm-page")?.textContent ?? "",
+      back: Boolean(document.querySelector(".pb-top-back")),
+    }));
+    record("sanity", "prayer", "Admins have \"Change prayer music\" in the Pray door; it opens the Prayer music page (with Back)", changeText === "Change prayer music" && musicPage.url === "/prayer-music" && musicPage.back, JSON.stringify({ changeText, url: musicPage.url, back: musicPage.back }));
+    record("sanity", "prayer", "…the page shows the current music (with Play), Upload, Paste link (with Preview) and Remove", ["our-prayer.mp3", "Play", "Upload a sound file", "Paste a link", "Preview", "Save link", "Remove (use the built-in music)"].every((w) => musicPage.text.includes(w)), musicPage.text.slice(0, 400));
+    await pr.locator(".pm-page input.ofc-input").fill("https://www.youtube.com/watch?v=CCCCCCCCCCC");
+    await pr.getByRole("button", { name: "Save link" }).click({ timeout: 5000 }).catch(() => {});
+    await pr.waitForSelector(".pm-page .mbk-error", { timeout: 15000 }).catch(() => {});
+    const linkSaid = await pr.locator(".pm-page .mbk-error").innerText().catch(() => "");
+    record("sanity", "prayer", "…a YouTube link pasted there is refused when saving, with a clear message to upload instead", /not a sound file/.test(linkSaid) && /Upload/.test(linkSaid), linkSaid);
+    await pr.getByRole("button", { name: "Remove (use the built-in music)" }).click({ timeout: 5000 }).catch(() => {});
+    await pr.waitForSelector(".pm-page .mbk-note", { timeout: 15000 }).catch(() => {});
+    await wait(1500);
+    await pr.locator(".pm-play").click({ timeout: 5000 }).catch(() => {});
+    await wait(1500);
+    const builtIn = await state();
+    const builtInText = await pr.locator(".pm-now").innerText().catch(() => "");
+    record("sanity", "prayer", "…Remove goes back to Porchbook's built-in music, and Play there plays it in the same player", /Porchbook's quiet prayer music/.test(builtInText) && builtIn.playing && /prayer-quiet\.mp3/.test(builtIn.src) && /Praying/.test(builtIn.mini), JSON.stringify(builtIn));
+    await pr.locator(".mini-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
     await pr.close().catch(() => {});
+    // A member who isn't an admin has no such button; Manage → Tour → Pray → Edit opens the same page.
+    const memberDoor = await abe.page.evaluate(async () => {
+      location.assign("/next");
+      return true;
+    });
+    await abe.page.waitForSelector(".pray-cell", { timeout: 60000 }).catch(() => {});
+    await wait(1500);
+    const abeKey = memberDoor && (await abe.page.locator(".pray-music-key").count());
+    const mg = await ann.context.newPage();
+    await mg.goto(`${BASE}/manage?s=tour`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await mg.waitForSelector(".mg-doors", { timeout: 60000 }).catch(() => {});
+    await wait(1000);
+    const editHref = await mg.locator(".mg-door-edit", { hasText: "Prayer music" }).first().getAttribute("href").catch(() => "");
+    const booksHref = await mg.locator(".mg-door-edit", { hasText: "Manage books" }).first().getAttribute("href").catch(() => "");
+    await mg.close().catch(() => {});
+    record("sanity", "prayer", "Members don't see \"Change prayer music\"; Manage → Tour → Pray → Edit opens the Prayer music page", abeKey === 0 && editHref === "/prayer-music", JSON.stringify({ abeKey, editHref }));
+    record("sanity", "read", "Manage → Tour also has Manage books", booksHref === "/read-books", booksHref);
   }
 
   // ---------------- 10 Dec 2026: the new join QR card scans ----------------
@@ -1951,6 +2105,99 @@ try {
     const bad = scans.filter((r) => !r.ok);
     const churches = new Set(scans.map((r) => r.name)).size;
     record("sanity", "invite", `The join QR card scans: ${scans.length} readings of ${churches} churches give back the exact join link`, scans.length >= 18 && churches >= 3 && bad.length === 0, bad.map((r) => `${r.name} ${r.size}px ${r.reader}: ${r.got}`).join(" | "));
+  }
+
+  // ---------------- 11 Dec 2026: Copy invite link ----------------
+  console.log("\nInvite: Copy invite link");
+  {
+    await ann.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE }).catch(() => {});
+    const iv = await ann.context.newPage();
+    await iv.goto(`${BASE}/invite`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await iv.waitForSelector(".invite-copy", { timeout: 60000 }).catch(() => {});
+    await iv.locator(".invite-copy").click({ timeout: 5000 }).catch(() => {});
+    await wait(300);
+    const said = await iv.locator(".invite-copy").innerText().catch(() => "");
+    const copied = await iv.evaluate(() => navigator.clipboard.readText().catch(() => "")).catch(() => "");
+    await wait(2300);
+    const after = await iv.locator(".invite-copy").innerText().catch(() => "");
+    await iv.close().catch(() => {});
+    record("sanity", "invite", "\"Copy invite link\" copies the join link and shows \"Copied\" briefly", said === "Copied" && /\/join\/[A-Z0-9-]+$/i.test(copied) && after === "Copy invite link", JSON.stringify({ said, copied, after }));
+  }
+
+  // ---------------- 11 Dec 2026: Manage books, and the members' shelf of covers ----------------
+  console.log("\nRead: Manage books (admins), a shelf of covers (members)");
+  {
+    const mb = await ann.context.newPage();
+    await mb.setViewportSize({ width: 1440, height: 900 });
+    const openBooks = async () => {
+      await mb.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      await mb.waitForSelector(".mbk-add", { timeout: 60000 }).catch(() => {});
+      await wait(800);
+    };
+    await openBooks();
+    const addBook = async (title, cover) => {
+      await mb.locator(".mbk-add input.ofc-input").fill(title);
+      if (cover) await mb.locator(".mbk-add input[type=file]").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: readFileSync(join(ROOT, "public", "icon-192.png")) });
+      await mb.getByRole("button", { name: "Add book" }).click({ timeout: 5000 }).catch(() => {});
+      await mb.waitForSelector(`.mbk-book:has-text("${title}")`, { timeout: 20000 }).catch(() => {});
+      await wait(800);
+    };
+    await addBook("Test Book Alpha", true);
+    await addBook("Test Book Beta", false);
+    const rows = async () => mb.locator(".mbk-book b").allInnerTexts().catch(() => []);
+    const added = await rows();
+    const alphaRow = mb.locator(".mbk-book", { hasText: "Test Book Alpha" });
+    const alphaText = await alphaRow.innerText().catch(() => "");
+    const writeHref = await alphaRow.locator("a", { hasText: /Write pages/ }).getAttribute("href").catch(() => "");
+    record("sanity", "read", "An admin adds books on Manage books (title, cover picture), each ready for a PDF or written pages", added.includes("Test Book Alpha") && added.includes("Test Book Beta") && /Upload a PDF/.test(alphaText) && /Change cover/.test(alphaText) && /^\/read\?open=book/.test(writeHref ?? ""), JSON.stringify({ added, writeHref }));
+    await mb.locator(".mbk-book", { hasText: "Test Book Beta" }).getByRole("button", { name: "Move Test Book Beta up" }).click({ timeout: 5000 }).catch(() => {});
+    await wait(1500);
+    await openBooks();
+    const reordered = await rows();
+    record("sanity", "read", "…books can be put in order (kept after opening the page again)", reordered.indexOf("Test Book Beta") >= 0 && reordered.indexOf("Test Book Beta") < reordered.indexOf("Test Book Alpha"), JSON.stringify(reordered));
+    // Members: a tidy shelf of covers, in that order; no tools; the cover picture is theirs to see.
+    await abe.page.goto(`${BASE}/read`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await abe.page.waitForSelector(".read-shelf", { timeout: 60000 }).catch(() => {});
+    await wait(1200);
+    const shelf = await abe.page.evaluate(() => ({
+      names: [...document.querySelectorAll(".read-shelf .read-book-name")].map((n) => n.textContent),
+      pictures: [...document.querySelectorAll(".read-shelf .read-cover.has-picture")].map((n) => (n.getAttribute("style") ?? "").match(/url\("?([^")]+)/)?.[1] ?? ""),
+      manage: Boolean([...document.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Manage books")),
+      tools: document.body.innerText.includes("Shelf tools"),
+    }));
+    const cover = shelf.pictures[0] ? await abe.get(shelf.pictures[0]) : { status: 0 };
+    const benCover = shelf.pictures[0] ? await ben.get(shelf.pictures[0]) : { status: 0 };
+    record("sanity", "read", "Members see a tidy shelf of covers in that order (with the cover picture), and no admin tools", shelf.names.indexOf("Test Book Beta") >= 0 && shelf.names.indexOf("Test Book Beta") < shelf.names.indexOf("Test Book Alpha") && shelf.pictures.length === 1 && cover.status === 200 && !shelf.manage && !shelf.tools, JSON.stringify({ ...shelf, cover: cover.status }));
+    record("isolation", "read", "Another church can't open Porch A's book cover", benCover.status === 404, String(benCover.status));
+    await abe.page.locator(".read-book", { hasText: "Test Book Alpha" }).click({ timeout: 5000 }).catch(() => {});
+    await wait(2500);
+    const opened = await abe.page.evaluate(() => ({ reading: document.body.classList.contains("pc-reading"), back: Boolean(document.querySelector(".pb-top-back")), full: Boolean(document.querySelector(".read-full-btn")) }));
+    record("sanity", "read", "…tapping a cover opens the book in the reader, with Back and full screen", opened.reading && opened.back && opened.full, JSON.stringify(opened));
+    await abe.page.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await abe.page.waitForSelector(".mbk-page", { timeout: 60000 }).catch(() => {});
+    await wait(800);
+    const abeBooks = await abe.page.locator(".mbk-page").innerText().catch(() => "");
+    record("isolation", "read", "A member who isn't an admin can't manage books", /Only your church's admins/.test(abeBooks) && !/Add book/.test(abeBooks), abeBooks.slice(0, 120));
+    // Admin: Read has a clear "Manage books" button and no "Shelf tools" (also not under the Bible).
+    await mb.goto(`${BASE}/read`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await mb.waitForSelector(".read-home", { timeout: 60000 }).catch(() => {});
+    await wait(1200);
+    const adminRead = await mb.evaluate(() => ({ manage: [...document.querySelectorAll("a.read-manage")].map((a) => a.getAttribute("href")), tools: document.body.innerText.includes("Shelf tools") }));
+    await mb.getByText(/^Continue reading$/).first().click({ timeout: 5000 }).catch(() => {});
+    await wait(2000);
+    const underBible = await mb.evaluate(() => document.body.innerText.includes("Shelf tools") || document.body.innerText.includes("Add another book"));
+    record("sanity", "read", "Admins get a clear \"Manage books\" button on Read; \"Shelf tools\" are gone from Read and from under the Bible", adminRead.manage.includes("/read-books") && !adminRead.tools && !underBible, JSON.stringify({ ...adminRead, underBible }));
+    await openBooks();
+    await mb.locator(".mbk-book", { hasText: "Test Book Beta" }).getByRole("button", { name: "Remove book" }).click({ timeout: 5000 }).catch(() => {});
+    await mb.getByRole("button", { name: "Yes, remove" }).click({ timeout: 5000 }).catch(() => {});
+    await wait(1500);
+    const left = await rows();
+    record("sanity", "read", "…and an admin can remove a book (after a clear question)", !left.includes("Test Book Beta") && left.includes("Test Book Alpha"), JSON.stringify(left));
+    await mb.goto(`${BASE}/faq`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await wait(2500);
+    const faq = await mb.evaluate(() => document.body.innerText);
+    record("sanity", "read", "Help and FAQ answers \"How do I add books for my members?\"", faq.includes("How do I add books for my members?"), "");
+    await mb.close().catch(() => {});
   }
 
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------

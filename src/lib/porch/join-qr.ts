@@ -15,6 +15,9 @@ const FONT = `"Fredoka", "Source Sans 3", "Segoe UI", sans-serif`;
 const markInner = (markSvg.match(/<path\b[^>]*\/>/g) ?? []).join("").replace(/currentColor/g, "#FFFFFF");
 const MARK_W = 466.9;
 const MARK_H = 444.2;
+/** The point of the mark that should sit on the circle's centre (halfway between its outline centre and its ink centre). */
+const MARK_OPTICAL_X = 226.4;
+const MARK_OPTICAL_Y = 237.5;
 
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -75,12 +78,16 @@ export function joinQrSvg(link: string, churchName: string, withName = true): Jo
     parts.push(dot(x + 3.5, y + 3.5, 1.55));
   }
   const cx = mid + pad;
-  const markW = logoR * 1.42;
+  // 11 Dec 2026: the mark 17% smaller (the circle stays the same size), and centred by eye. The people
+  // mark is heavier at the bottom (the heads): its ink centre is at (226.4, 246.4) in its own drawing
+  // and its outline's centre at (226.5, 228.6), so the point halfway between them sits on the circle's centre.
+  const markW = logoR * 1.18;
   const markH = (markW * MARK_H) / MARK_W;
+  const scale = markW / MARK_W;
   const logo =
     `<circle cx="${cx}" cy="${cx}" r="${logoR + 0.55}" fill="#FFFFFF"/>` +
     `<circle cx="${cx}" cy="${cx}" r="${logoR}" fill="${QR_OLIVE}"/>` +
-    `<svg x="${cx - markW / 2}" y="${cx - markH / 2 + markH * 0.03}" width="${markW}" height="${markH}" viewBox="0 0 ${MARK_W} ${MARK_H}">${markInner}</svg>`;
+    `<svg x="${cx - MARK_OPTICAL_X * scale}" y="${cx - MARK_OPTICAL_Y * scale}" width="${markW}" height="${markH}" viewBox="0 0 ${MARK_W} ${MARK_H}">${markInner}</svg>`;
   // The name: Fredoka, olive, shrunk to fit on one line.
   let nameSize = nameMax;
   const room = width - pad * 2;

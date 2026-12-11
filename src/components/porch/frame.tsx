@@ -1184,7 +1184,7 @@ export function AppFrame({
             ? "relative mx-auto flex min-h-0 w-full max-w-none flex-1 flex-col overflow-hidden"
             : newScreen
               ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-              : `mx-auto grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)] gap-4 overflow-hidden ${pathname === "/next" ? "tour-page-shell max-w-6xl px-4 py-3 lg:px-6" : `max-w-6xl px-4 py-3 lg:px-6 lg:grid-cols-[minmax(0,1fr)_16rem]${pathname === "/read" ? " pc-read" : ""}${pathname.startsWith("/messages") ? " pc-wide" : ""}`}`
+              : `mx-auto grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)] gap-4 overflow-hidden ${pathname === "/next" ? "tour-page-shell max-w-6xl px-4 py-3 lg:px-6" : `max-w-6xl px-4 py-3 lg:px-6 lg:grid-cols-[minmax(0,1fr)_16rem]${pathname === "/read" ? " pc-read" : ""}${pathname.startsWith("/messages") || pathname.startsWith("/groups/") ? " pc-wide" : ""}`}`
         }
       >
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -1248,6 +1248,8 @@ function screenName(pathname: string, me = "") {
   if (pathname === "/next") return "Tour";
   if (pathname.startsWith("/offices")) return "Offices";
   if (pathname === "/read") return "Read";
+  if (pathname === "/read-books") return "Manage books";
+  if (pathname === "/prayer-music") return "Prayer music";
   if (pathname.startsWith("/messages")) return "Chat";
   if (pathname.startsWith("/people")) return "People";
   if (pathname.startsWith("/groups")) return "Groups";
@@ -1606,5 +1608,8 @@ export function parentOf(pathname: string) {
   if (pathname.startsWith("/porch/")) return "/find";
   if (pathname === "/porch-settings" || pathname === "/porch-admins" || pathname === "/porch-branches" || pathname === "/roll" || pathname === "/waiting-to-join") return "/manage";
   if (pathname === "/groups" || pathname === "/calls") return "/messages";
+  // 11 Dec 2026: Manage books belongs to Read; Prayer music to the Tour (its Pray door).
+  if (pathname === "/read-books") return "/read";
+  if (pathname === "/prayer-music") return "/next";
   return "/";
 }

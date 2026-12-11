@@ -72,6 +72,7 @@ const START: { section: string; items: [question: string, answer: string, check?
     section: "For churches",
     items: [
       ["How do I start a porch for my church?", "Inside the app: Your account → Start a porch (or, if you're not in a church yet, Start a porch on the public porch). Choose Church, give its name, choose the country from the list, and say if it is a branch. You become its first member and admin, and you get an invite code to share. A person belongs to one church, so you can't start a church while you're a member of another."],
+      ["How do I add books for my members?", "If you are one of your church's admins: open Read and, under Church books, tap Manage books (it is also in Manage → Tour). Tap Add a book, write the title and, if you like, choose a cover picture. Then upload the book as a PDF (or a Word, EPUB or text file), or tap Write pages to type it in Porchbook. On the same page you can rename a book, change its cover, move it up or down the shelf, or remove it. Members see the covers under Read → Church books and tap one to read it, full screen if they like."],
       ["How long does approval take?", "Porchbook checks every new porch by hand, usually within a few days. Until then your porch works privately for your members, but it can't post on the public porch.", true],
     ],
   },
@@ -197,6 +198,13 @@ function ensure(sql: Sql) {
       const there = await sql.query("select 1 from faq_items where question = $1", [question]);
       const last = await sql.query<{ sort: number | null }>("select max(sort) as sort from faq_items where section = 'For ministries'");
       if (!there.length) await sql.query("insert into faq_items (section, question, answer, sort, needs_check) values ('For ministries', $1, $2, $3, false)", [question, answer, Number(last[0]?.sort ?? 1000) + 1]);
+    }
+    // 11 Dec 2026: how admins add books for their members (Manage books).
+    const books = await sql.query<{ step: string }>("insert into porch_steps (step) values ('faq-books-v1') on conflict do nothing returning step");
+    if (books.length) {
+      const there = await sql.query("select 1 from faq_items where question = $1", ["How do I add books for my members?"]);
+      const last = await sql.query<{ sort: number | null }>("select max(sort) as sort from faq_items where section = 'For churches'");
+      if (!there.length) await sql.query("insert into faq_items (section, question, answer, sort, needs_check) values ('For churches', $1, $2, $3, false)", ["How do I add books for my members?", "If you are one of your church's admins: open Read and, under Church books, tap Manage books (it is also in Manage → Tour). Tap Add a book, write the title and, if you like, choose a cover picture. Then upload the book as a PDF (or a Word, EPUB or text file), or tap Write pages to type it in Porchbook. On the same page you can rename a book, change its cover, move it up or down the shelf, or remove it. Members see the covers under Read → Church books and tap one to read it, full screen if they like.", Number(last[0]?.sort ?? 1000) + 1]);
     }
   })().catch((error) => {
     ready = null;

@@ -15,7 +15,8 @@ function MessagesPage() {
           <ChatList />
         </div>
         <div className="pc-chat-open pc-chat-pick">
-          <p>Choose a conversation on the left.</p>
+          <b>Choose a chat</b>
+          <p>Pick a person, group or office on the left to read and reply.</p>
         </div>
       </div>
     </AppFrame>

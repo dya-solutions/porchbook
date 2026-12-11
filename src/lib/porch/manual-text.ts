@@ -63,6 +63,8 @@ Call Press Call on the Tour page to see that you're online and who else is on wi
 
 Read: the shelf
 
+Church books Your church's own books sit under Read → Church books as a shelf of covers: tap one to read it (full screen if you like). Admins add them with Manage books (in Read under Church books, and in Manage → Tour): a title, a cover picture if they like, then a PDF or pages written in Porchbook. They can rename, reorder or remove books there too.
+
 The Bible You can read the KJV for now. We'll add other translations once we've purchased them. Meanwhile, tap KJV and choose BIBLES to see the verse you're on in other versions, on websites an admin has chosen. One book button at the top shows the book and chapter: tap it to pick a book, then a chapter, then a verse.
 
 Study Study helps you go deeper. It's for your personal study, so you're established in God's Truth.

@@ -2,7 +2,7 @@
 
 Agreed with JT on 10 December 2026. These rules apply to **every screen, pop-up, sheet and form**, now and in every future stage. They sit next to BUILD-BRIEF.md (what we build) and brand/BRAND.md (how it looks). A change that breaks one of these rules isn't finished.
 
-## The six rules
+## The seven rules
 
 ### 1. Back and Cancel
 - Every screen that isn't one of the main tabs (Porch, Tour, Offices, Read, Chat) has a clear **Back arrow at the top left**. It goes to the **previous screen**, not all the way home.
@@ -38,8 +38,15 @@ Agreed with JT on 10 December 2026. These rules apply to **every screen, pop-up,
 - The same words for the same things (for example "Back", "Cancel", "Save", "Send"; "Lead admin", "Offices").
 - No leftovers of the old Porchbook look (wooden book covers, old themes, old fonts) in the everyday screens.
 
+### 7. Phone, tablet AND desktop, every time
+*Added 11 December 2026, a permanent rule from JT.*
+- **Every screen** is checked and must look right at **phone, tablet and desktop** widths, **every time** a change is made: a small phone (360 px), a large phone (430 px), a tablet (768 px) and a desktop (1440 px), in Light and Dark.
+- On a tablet or desktop nothing is stretched across the whole width or squeezed into one half with the rest empty: reading screens sit in a comfortable column in the middle (about 680–720 px); lists with a detail (Chat) show both side by side.
+- Every button has a **visible label at every width** (never an empty box), and nothing covers the menu bar at any width.
+- *How it's checked:* the pictures (`ux-fix-pictures.mjs`) are taken at all four widths, and the two-church test checks the menu bar at tablet and desktop widths too, plus that every button on the main screens has a visible label.
+
 ## How it's checked
-- `ux-fix-pictures.mjs` (in porchbook-code) takes a picture of every screen in Light and Dark, at 360 px and 430 px, and measures it. It checks for a Back, for anything covering the bars, whether the page reaches its end above the menu bar, scroll traps, sideways overflow and small buttons.
+- `ux-fix-pictures.mjs` (in porchbook-code) takes a picture of every screen in Light and Dark, at 360 px, 430 px, 768 px (tablet) and 1440 px (desktop), and measures it. It checks for a Back, for anything covering the bars, whether the page reaches its end above the menu bar, scroll traps, sideways overflow and small buttons.
 - The two-church test checks three of these on every run: every non-tab screen has a Back, nothing fixed covers the menu bar, and the chat typing box stays visible with the keyboard open.
 
 ## Screen audit

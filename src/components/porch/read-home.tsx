@@ -14,7 +14,7 @@ function keptDevotionFace(): { title: string; picture: string } {
   try {
     const doc = new DOMParser().parseFromString(kept.html, "text/html");
     const heading = doc.querySelector("h1, h2, .entry-title, title");
-    const title = (heading?.textContent ?? "").replace(/s+/g, " ").trim();
+    const title = (heading?.textContent ?? "").replace(/\s+/g, " ").trim();
     const img = doc.querySelector("img[src]");
     const src = img?.getAttribute("src") ?? "";
     const picture = src.startsWith("/api/") || src.startsWith("https://") || src.startsWith("data:image/") ? src : "";
@@ -162,13 +162,29 @@ export function ReadHome({
         <p className="pb-card read-empty">Your church hasn&apos;t added a devotional yet.</p>
       )}
 
-      <p className="ofc-sec read-sec">Church books</p>
+      {/* 11 Dec 2026: admins get a clear "Manage books" button (its own page); members a tidy shelf of covers. */}
+      <div className="read-sec-row">
+        <p className="ofc-sec read-sec">Church books</p>
+        {admin ? (
+          <Link to="/read-books" className="pb-btn2 read-manage">
+            Manage books
+          </Link>
+        ) : null}
+      </div>
       {books.length ? (
         <div className="read-shelf">
           {books.map((book) => (
             <button key={book.key} type="button" className="read-book" onClick={() => onOpen(book.key)}>
-              <span className="read-cover" style={{ background: coverOf(book.key) }}>
-                <Icon name={book.hasPdf ? "pdf" : "book"} />
+              <span
+                className={`read-cover${book.cover ? " has-picture" : ""}`}
+                style={book.cover ? { backgroundImage: `url("${book.cover}")` } : { background: coverOf(book.key) }}
+              >
+                {book.cover ? null : (
+                  <>
+                    <span className="read-cover-title">{book.title}</span>
+                    <Icon name={book.hasPdf ? "pdf" : "book"} />
+                  </>
+                )}
               </span>
               <span className="read-book-name">{book.title}</span>
               <span className="read-book-hint">{book.hasPdf ? "PDF" : book.link ? "Link" : "Book"}</span>
@@ -179,14 +195,9 @@ export function ReadHome({
         admin ? (
           <div className="pb-card read-empty">
             <p style={{ margin: 0 }}>No church books yet. Add a PDF or typed pages for everyone to read.</p>
-            <button
-              type="button"
-              className="pb-btn2"
-              style={{ marginTop: 10, minHeight: 44 }}
-              onClick={() => document.querySelector(".tools-panel")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            >
+            <Link to="/read-books" className="pb-btn2" style={{ marginTop: 10, minHeight: 44 }}>
               Add a book
-            </button>
+            </Link>
           </div>
         ) : (
           <p className="pb-card read-empty">Your church hasn&apos;t added books yet.</p>

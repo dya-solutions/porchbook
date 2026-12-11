@@ -1613,6 +1613,31 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
   - Admins can set the prayer music to a link to a sound file (.mp3 and similar, https only), or go back to the quiet music. A YouTube link still works, but YouTube can't play in the background, so the setting says it stops when people leave Porchbook. The sound link is stored per church (new column `prayer_track.audio_url`, added at runtime).
 - **Two-church test: 448 passed, 0 failed.** New checks for the wider menu-bar check, the QR proof, the prayer player (plays, lock-screen title and buttons, keeps playing while hidden and on other screens, mini-player above the menu bar, lock-screen Pause/Play/Stop, mini-player Stop) and prayer links staying in their own church.
 
+### 43. Prayer music, Manage books, Chat and Read on big screens, QR icon, Copy invite link (11 Dec 2026)
+
+- **New permanent rule (UX-RULES.md rule 7):** every screen is checked at phone, tablet AND desktop widths, every time. The pictures are taken at 360, 430, 768 and 1440 px, and the two-church test now checks the menu bar, the Read column, Chat and button labels at tablet and desktop widths.
+- **Prayer: one player only.**
+  - The old Pray sound (a hidden YouTube player) is gone completely. Pray plays only through the one background player: the church's chosen music, or Porchbook's built-in quiet music when the church has chosen none.
+  - The mini-player bar and the Pray door always show the true state (Playing / Paused), and the bar's buttons control that same sound.
+  - The bar shows on tablet and desktop too, just above the menu bar (never over it), including in Chat.
+  - **Upload** (the main way): admins upload an MP3 or M4A, up to 10 MB. It is sent in pieces of up to 3 MB (Vercel refuses bigger requests), checked to really be a sound file, and stored in Blob (a church's own folder). Members play it in pieces too, which iPhones need.
+  - **Paste a link** is still allowed, but it is tested when saving: it must be https and must really answer with a sound file. YouTube, Spotify, Google Drive, SoundCloud, Apple Music and similar pages are refused with a clear message that explains uploading instead. A **Preview** button plays a link before saving.
+  - **Where admins change it:** a "Change prayer music" button in the Pray door itself (admins only), and Manage → Tour → Pray → Edit. Both open the same simple page: the current music (with Play), Upload, Paste link, and "Remove (use the built-in music)".
+- **QR code icon:** the people mark is now centred by eye in its circle (it used to sit low, with more space above it than below) and is about 17% smaller; the circle is the same size. The scan proof was run again: all 56 readings (4 churches, 7 sizes, 2 readers) gave back the exact join link.
+- **Copy invite link:** a button in Manage → Invite and on the Invite page copies the join link and shows "Copied" for 2 seconds (if a phone refuses, it says to press and hold the link).
+- **Read and church books:**
+  - On tablet and desktop the Bible, devotional, notebook and church books sit in a centred reading column (720 px), not in the left half. Full screen on desktop is centred too.
+  - "Shelf tools" (Rename / Select / Add another book) are gone from Read and from under the Bible chapter.
+  - **Manage books** (its own page, with Back), for admins only: in Read → Church books and in Manage → Tour. Add a book (title, optional cover picture), then upload a PDF or write the pages; rename, change or remove the cover, move up or down, remove (after a question).
+  - Members see a tidy shelf of book covers (the same size on every screen, three across on a phone; a book without a picture shows its title on the cover); tapping one opens it in the reader with Back and full screen.
+  - The pictures caught two faults on the new Manage books page, both fixed before pushing: its style names clashed with the old book reader's (a cover picture was drawn over the top bar, and the heading was embossed), and the cover picture chooser was the browser's plain "Choose File" (now a "Choose a picture" button).
+  - The empty grey "Add" box is gone, and the test now checks that every button has a visible label at tablet and desktop widths.
+  - Help and FAQ: new question "How do I add books for my members?" (For churches); the manual has a Church books paragraph.
+- **Chat on tablet and desktop:** two panels like WhatsApp on a computer: the chat list on the left, the open conversation on the right, and "Choose a chat" when none is open. Groups open the same way. The old dark patches are gone: Light mode uses the light theme colours, and Dark mode uses the dark theme's own card and background colours. Phones are unchanged.
+- **Not tested on real phones** (only in a desktop browser here). What to expect: on Android, prayer music keeps playing with the screen locked, with lock-screen controls. On iPhone Safari it keeps playing when locked, with lock-screen controls; a Home Screen web app may stop when you switch to another app. Uploading to Blob and playing from Blob on the live site could only be tested here with the stand-in storage.
+- **Two-church test: 474 passed, 0 failed.** New checks: prayer upload (pieces, real-sound check, admins only, stays in its church, served in pieces), link refusals (YouTube/Spotify/Drive, http, private addresses), the one player (bar and door agree, bar buttons control it, bar on tablet and desktop), Change prayer music (admins only) and the Prayer music page, Manage books (add with cover, order, remove, members refused, cover private to the church), the members' shelf, no Shelf tools, the FAQ question, Copy invite link, the centred Read column and two-panel Chat at tablet and desktop, and visible labels on every button at those widths.
+- **Pictures:** before-11dec/ and after-11dec/ (in porchbook-code), 20 screens at phone, tablet and desktop in Light and Dark; side by side in after-11dec/compare.html.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
