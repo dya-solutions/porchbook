@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { getBearerToken } from "@/lib/auth/client";
+import { uploadDirect } from "@/lib/porch/direct-upload";
 import { addReadBook, dropReadBooks, loadReadShelf, renameReadBook, setReadCover, setReadOrder, type ReadBook } from "@/lib/porch/read";
 
 const STANDING = new Set(["bible", "devotion", "notebook"]);
@@ -41,14 +41,9 @@ async function uploadBookFile(key: string, file: File): Promise<string | null> {
   const kind = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!["pdf", "txt", "text", "docx", "epub"].includes(kind)) return "Use a PDF, Word, EPUB, or text file.";
   if (file.size > 8_000_000) return "That file is too large (8 MB at most).";
-  const body = new FormData();
-  body.set("key", key);
-  body.set("file", file);
-  const token = getBearerToken();
-  const response = await fetch("/api/read-pdf", { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : undefined }).catch(() => null);
-  const result = (await response?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-  if (!response?.ok || !result?.ok) return result?.error ?? "Couldn't put that file in the book.";
-  return null;
+  // 12 Dec 2026: straight to storage, so files over 4.5 MB work online too.
+  const result = await uploadDirect("/api/read-pdf", file, { key });
+  return result.ok ? null : (result.error ?? "Couldn't put that file in the book.");
 }
 
 function kindOf(book: ReadBook) {

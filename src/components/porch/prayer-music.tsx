@@ -5,13 +5,12 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { getBearerToken } from "@/lib/auth/client";
+import { uploadDirect } from "@/lib/porch/direct-upload";
 import { setPrayer } from "@/lib/porch/rhema";
 import { playSound, stopSound, useBgPlayer, pauseSound, resumeSound } from "@/lib/porch/bg-player";
 import { prayerSound, reloadPrayer, usePrayerInfo } from "@/components/porch/prayer";
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const PART = 3 * 1024 * 1024;
 
 function nameOf(kind: string, name: string) {
   if (kind === "upload") return name || "Your uploaded music";
@@ -23,25 +22,9 @@ async function uploadMusic(file: File, onProgress: (percent: number) => void): P
   const lower = file.name.toLowerCase();
   if (!lower.endsWith(".mp3") && !lower.endsWith(".m4a") && !lower.endsWith(".aac")) return "Use an MP3 or M4A sound file.";
   if (file.size > MAX_BYTES) return "That file is too large: 10 MB at most. A few minutes of music is plenty: it plays round and round.";
-  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  const of = Math.max(1, Math.ceil(file.size / PART));
-  const token = getBearerToken();
-  for (let part = 0; part < of; part += 1) {
-    const response = await fetch(`/api/prayer-music?id=${id}&part=${part}&of=${of}`, {
-      method: "POST",
-      body: file.slice(part * PART, (part + 1) * PART),
-      headers: {
-        "content-type": "application/octet-stream",
-        "x-file-name": encodeURIComponent(file.name),
-        "x-file-type": file.type,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }).catch(() => null);
-    const result = (await response?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-    if (!response?.ok || !result?.ok) return result?.error ?? "The upload stopped. Check the connection and try again.";
-    onProgress(Math.round(((part + 1) / of) * 100));
-  }
-  return null;
+  // 12 Dec 2026: straight to storage (never through Porchbook's server), then checked there.
+  const result = await uploadDirect("/api/prayer-music", file, {}, onProgress);
+  return result.ok ? null : (result.error ?? "The upload stopped. Check the connection and try again.");
 }
 
 export function PrayerMusic() {

@@ -53,6 +53,7 @@ import { Route as ApiHearRouteImport } from './routes/api/hear'
 import { Route as ApiJingleWorkerRouteImport } from './routes/api/jingle-worker'
 import { Route as ApiLineDeclineRouteImport } from './routes/api/line-decline'
 import { Route as ApiLineRelayRouteImport } from './routes/api/line-relay'
+import { Route as ApiLocalBlobRouteImport } from './routes/api/local-blob'
 import { Route as ApiNotePictureRouteImport } from './routes/api/note-picture'
 import { Route as ApiNuggetWorkerRouteImport } from './routes/api/nugget-worker'
 import { Route as ApiOfficePdfRouteImport } from './routes/api/office-pdf'
@@ -302,6 +303,11 @@ const ApiLineRelayRoute = ApiLineRelayRouteImport.update({
   path: '/api/line-relay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLocalBlobRoute = ApiLocalBlobRouteImport.update({
+  id: '/api/local-blob',
+  path: '/api/local-blob',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNotePictureRoute = ApiNotePictureRouteImport.update({
   id: '/api/note-picture',
   path: '/api/note-picture',
@@ -488,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/api/jingle-worker': typeof ApiJingleWorkerRoute
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
+  '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/nugget-worker': typeof ApiNuggetWorkerRoute
   '/api/office-pdf': typeof ApiOfficePdfRoute
@@ -562,6 +569,7 @@ export interface FileRoutesByTo {
   '/api/jingle-worker': typeof ApiJingleWorkerRoute
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
+  '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/nugget-worker': typeof ApiNuggetWorkerRoute
   '/api/office-pdf': typeof ApiOfficePdfRoute
@@ -637,6 +645,7 @@ export interface FileRoutesById {
   '/api/jingle-worker': typeof ApiJingleWorkerRoute
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
+  '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/nugget-worker': typeof ApiNuggetWorkerRoute
   '/api/office-pdf': typeof ApiOfficePdfRoute
@@ -713,6 +722,7 @@ export interface FileRouteTypes {
     | '/api/jingle-worker'
     | '/api/line-decline'
     | '/api/line-relay'
+    | '/api/local-blob'
     | '/api/note-picture'
     | '/api/nugget-worker'
     | '/api/office-pdf'
@@ -787,6 +797,7 @@ export interface FileRouteTypes {
     | '/api/jingle-worker'
     | '/api/line-decline'
     | '/api/line-relay'
+    | '/api/local-blob'
     | '/api/note-picture'
     | '/api/nugget-worker'
     | '/api/office-pdf'
@@ -861,6 +872,7 @@ export interface FileRouteTypes {
     | '/api/jingle-worker'
     | '/api/line-decline'
     | '/api/line-relay'
+    | '/api/local-blob'
     | '/api/note-picture'
     | '/api/nugget-worker'
     | '/api/office-pdf'
@@ -936,6 +948,7 @@ export interface RootRouteChildren {
   ApiJingleWorkerRoute: typeof ApiJingleWorkerRoute
   ApiLineDeclineRoute: typeof ApiLineDeclineRoute
   ApiLineRelayRoute: typeof ApiLineRelayRoute
+  ApiLocalBlobRoute: typeof ApiLocalBlobRoute
   ApiNotePictureRoute: typeof ApiNotePictureRoute
   ApiNuggetWorkerRoute: typeof ApiNuggetWorkerRoute
   ApiOfficePdfRoute: typeof ApiOfficePdfRoute
@@ -1276,6 +1289,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLineRelayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/local-blob': {
+      id: '/api/local-blob'
+      path: '/api/local-blob'
+      fullPath: '/api/local-blob'
+      preLoaderRoute: typeof ApiLocalBlobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/note-picture': {
       id: '/api/note-picture'
       path: '/api/note-picture'
@@ -1520,6 +1540,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJingleWorkerRoute: ApiJingleWorkerRoute,
   ApiLineDeclineRoute: ApiLineDeclineRoute,
   ApiLineRelayRoute: ApiLineRelayRoute,
+  ApiLocalBlobRoute: ApiLocalBlobRoute,
   ApiNotePictureRoute: ApiNotePictureRoute,
   ApiNuggetWorkerRoute: ApiNuggetWorkerRoute,
   ApiOfficePdfRoute: ApiOfficePdfRoute,

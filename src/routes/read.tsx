@@ -860,18 +860,11 @@ function ReadPage() {
     }
     setBusy(true);
     setNote("");
-    const body = new FormData();
-    body.set("key", open);
-    body.set("file", file);
-    const token = getBearerToken();
-    const response = await fetch("/api/read-pdf", {
-      method: "POST",
-      body,
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    }).catch(() => null);
-    const result = (await response?.json().catch(() => null)) as { ok?: boolean; error?: string; body?: string } | null;
+    // 12 Dec 2026: straight to storage, so files over 4.5 MB work online too.
+    const { uploadDirect } = await import("@/lib/porch/direct-upload");
+    const result = (await uploadDirect("/api/read-pdf", file, { key: open })) as { ok?: boolean; error?: string; body?: string };
     setBusy(false);
-    if (!response?.ok || !result?.ok || !result.body) {
+    if (!result?.ok || typeof result.body !== "string") {
       setNote(result?.error ?? "Couldn't put that PDF in the book.");
       return;
     }

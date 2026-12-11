@@ -766,28 +766,32 @@ try {
   // ---- Pray (prayer music) ----
   // 11 Dec 2026: one player only. A church uploads its music (or links a real sound file, tested when
   // saved); YouTube, Spotify and Google Drive pages are refused with how to upload instead.
-  /** Upload a sound file as this person, in pieces, the way the Prayer music page does. */
-  const uploadPrayer = (p, from = "/prayer-quiet.mp3", name = "our-prayer.mp3") =>
+  // 12 Dec 2026: uploads go straight from the browser to storage (the app's own upload code and the
+  // Blob library, pointed at the test stand-in /api/local-blob), never through Porchbook's routes.
+  /** Every request this person's page sends to the upload routes, with its body size. */
+  const watchUploads = (p) => {
+    const seen = [];
+    const on = (r) => {
+      const url = new URL(r.url());
+      if (!/^\/api\/(prayer-music|read-pdf|local-blob)/.test(url.pathname) || r.method() === "GET") return;
+      // The size of a JSON message; a file body sent by the browser isn't visible here (its arrival is checked by reading it back).
+      seen.push({ path: url.pathname, method: r.method(), size: r.postDataBuffer()?.length ?? 0 });
+    };
+    p.page.on("request", on);
+    return { seen, stop: () => p.page.off("request", on) };
+  };
+  /** Upload bytes (base64, or fetched from an address and repeated) the way the app's pages do. */
+  const uploadAs = (p, route, { from, base64, repeat = 1, name, extra = {} }) =>
     p.page.evaluate(
-      async ({ from, name }) => {
-        const file = await (await fetch(from)).blob();
-        const PART = 3 * 1024 * 1024;
-        const of = Math.max(1, Math.ceil(file.size / PART));
-        const id = `t${Date.now()}`;
-        let last = null;
-        for (let part = 0; part < of; part += 1) {
-          const r = await fetch(`/api/prayer-music?id=${id}&part=${part}&of=${of}`, {
-            method: "POST",
-            body: file.slice(part * PART, (part + 1) * PART),
-            headers: { "content-type": "application/octet-stream", "x-file-name": encodeURIComponent(name), "x-file-type": "audio/mpeg" },
-          });
-          last = { status: r.status, ...(await r.json().catch(() => ({}))) };
-          if (!last.ok) return last;
-        }
-        return last;
+      async ({ route, from, base64, repeat, name, extra }) => {
+        const part = base64 ? Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)) : await (await fetch(from)).blob();
+        const file = new File(Array(repeat).fill(part), name);
+        const mod = await import("/src/lib/porch/direct-upload.ts");
+        return { ...(await mod.uploadDirect(route, file, extra)), size: file.size };
       },
-      { from, name },
+      { route, from, base64, repeat, name, extra },
     );
+  const uploadPrayer = (p, from = "/prayer-quiet.mp3", name = "our-prayer.mp3", repeat = 1) => uploadAs(p, "/api/prayer-music", { from, name, repeat });
   const annYoutube = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://www.youtube.com/watch?v=AAAAAAAAAAA" });
   const annSpotify = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://open.spotify.com/track/abc" });
   const annDrive = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://drive.google.com/file/d/abc/view" });
@@ -795,24 +799,107 @@ try {
   const notSound = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "http://example.test/prayer.mp3" });
   const inside = await ann.call("lib/porch/rhema.ts", "setPrayer", { url: "https://127.0.0.1/prayer.mp3" });
   record("sanity", "pray", "Only safe (https) public links are tested and accepted", notSound?.ok === false && inside?.ok === false, `${notSound?.error} / ${inside?.error}`);
-  const annUpload = await uploadPrayer(ann);
+  // A prayer song bigger than 5 MB (Vercel refuses any request to Porchbook over 4.5 MB).
+  const prayerWatch = watchUploads(ann);
+  const annUpload = await uploadPrayer(ann, "/prayer-quiet.mp3", "our-prayer.mp3", 6);
+  prayerWatch.stop();
   const annSees = await ann.call("lib/porch/rhema.ts", "getPrayer");
-  record("sanity", "pray", "Ann (Porch A's admin) uploads Porch A's prayer music (an MP3, sent in pieces)", annUpload?.ok === true && annUpload?.done === true && annSees?.kind === "upload" && annSees?.name === "our-prayer.mp3" && /^\/api\/prayer-music\?v=/.test(annSees?.audioUrl ?? ""), JSON.stringify({ annUpload, annSees }));
+  record("sanity", "pray", `Ann (Porch A's admin) uploads a ${(annUpload.size / 1048576).toFixed(1)} MB MP3 as Porch A's prayer music`, annUpload?.ok === true && annUpload.size > 5 * 1048576 && annSees?.kind === "upload" && annSees?.name === "our-prayer.mp3" && /^\/api\/prayer-music\?v=/.test(annSees?.audioUrl ?? ""), JSON.stringify({ annUpload, annSees }));
+  const toRoutes = prayerWatch.seen.filter((r) => !r.path.startsWith("/api/local-blob"));
+  const toStore = prayerWatch.seen.filter((r) => r.path.startsWith("/api/local-blob"));
+  record("sanity", "pray", "…the file went straight to storage in one signed PUT; Porchbook's own route only got small messages (start, sign, saved)", toStore.length === 1 && toStore[0].method === "PUT" && toRoutes.length === 3 && toRoutes.every((r) => r.size < 4096), JSON.stringify(prayerWatch.seen));
   const abeHears = await abe.page.evaluate(async () => {
     const r = await fetch("/api/prayer-music", { headers: { Range: "bytes=0-" } });
     const bytes = new Uint8Array(await r.arrayBuffer());
     return { status: r.status, type: r.headers.get("content-type"), range: r.headers.get("content-range"), mp3: String.fromCharCode(...bytes.slice(0, 3)) === "ID3" || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) };
   });
-  record("sanity", "pray", "Abe (a Porch A member) plays it: a real sound file, served in pieces (as iPhones need)", abeHears.status === 206 && abeHears.type === "audio/mpeg" && /^bytes 0-/.test(abeHears.range ?? "") && abeHears.mp3, JSON.stringify(abeHears));
+  record("sanity", "pray", "Abe (a Porch A member) plays it: the whole file, served in pieces (as iPhones need)", abeHears.status === 206 && abeHears.type === "audio/mpeg" && abeHears.range === `bytes 0-${2 * 1048576 - 1}/${annUpload.size}` && abeHears.mp3, JSON.stringify(abeHears));
   const benSeesMusic = await ben.call("lib/porch/rhema.ts", "getPrayer");
   const benHears = await ben.get("/api/prayer-music");
   record("isolation", "pray", "Porch A's uploaded prayer music stays in Porch A (Ben's church has none, and can't fetch it)", !benSeesMusic?.audioUrl && benSeesMusic?.kind === "" && benHears.status === 404, JSON.stringify({ benSeesMusic, status: benHears.status }));
   const abeUpload = await uploadPrayer(abe);
-  record("isolation", "pray", "A member who isn't an admin can't upload prayer music", abeUpload?.ok !== true && abeUpload?.status === 403, JSON.stringify(abeUpload));
+  record("isolation", "pray", "A member who isn't an admin can't upload prayer music (refused before anything is sent)", abeUpload?.ok !== true && /Only an admin/.test(abeUpload?.error ?? ""), JSON.stringify(abeUpload));
+  const bigWatch = watchUploads(ann);
+  const tooBig = await uploadPrayer(ann, "/prayer-quiet.mp3", "too-long.mp3", 12);
+  bigWatch.stop();
+  record("sanity", "pray", "Prayer music over 10 MB is refused before anything is sent", tooBig?.ok === false && /too large/.test(tooBig?.error ?? "") && !bigWatch.seen.some((r) => r.path.startsWith("/api/local-blob")), JSON.stringify({ tooBig, seen: bigWatch.seen }));
   const notMusic = await uploadPrayer(ann, "/favicon.ico", "not-music.mp3");
-  record("sanity", "pray", "A file that isn't really a sound file is refused", notMusic?.ok === false && /MP3|M4A/.test(notMusic?.error ?? ""), JSON.stringify(notMusic));
+  record("sanity", "pray", "A file that isn't really a sound file is refused after it lands (and removed)", notMusic?.ok === false && /MP3|M4A/.test(notMusic?.error ?? ""), JSON.stringify(notMusic));
+  const notSoundName = await uploadPrayer(ann, "/favicon.ico", "picture.png");
+  record("sanity", "pray", "…and a file that isn't named .mp3 or .m4a is refused before anything is sent", notSoundName?.ok === false && /MP3 or M4A/.test(notSoundName?.error ?? ""), JSON.stringify(notSoundName));
+  // Another church's admin can't get a signed address for Porch A's folder, nor claim a file there.
+  const annFolder = await ann.page.evaluate(async () => {
+    const r = await fetch("/api/prayer-music", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start", name: "x.mp3", size: 1000 }) });
+    return (await r.json()).pathname ?? "";
+  });
+  const benSign = await ben.page.evaluate(async (pathname) => {
+    const r = await fetch("/api/prayer-music", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "blob.generate-presigned-url", payload: { pathname, clientPayload: "{}", multipart: false } }) });
+    const s = await fetch("/api/prayer-music", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "saved", pathname, name: "x.mp3" }) });
+    return { sign: r.status, saved: s.status };
+  }, annFolder);
+  record("isolation", "pray", "Another church's admin can't get a signed upload address for Porch A's folder, nor claim a file in it", /^prayer\/p\d+\//.test(annFolder) && benSign.sign === 400 && benSign.saved === 400, JSON.stringify({ annFolder, benSign }));
+  const forged = await ann.page.evaluate(async () => {
+    const r = await fetch("/api/local-blob?pathname=prayer/p1/00000000-0000-0000-0000-000000000000.mp3&vercel-blob-delegation=abc.def&vercel-blob-signature=x", { method: "PUT", body: "ID3 not signed", headers: { "x-content-type": "audio/mpeg", "x-vercel-blob-access": "private" } });
+    return r.status;
+  });
+  record("sanity", "pray", "The storage stand-in refuses an upload that Porchbook didn't sign", forged === 403, String(forged));
   const annBack = await ann.call("lib/porch/rhema.ts", "getPrayer");
   record("sanity", "pray", "…and the church's uploaded music is kept", annBack?.kind === "upload", JSON.stringify(annBack));
+
+  // ---- 12 Dec 2026: a church book PDF bigger than 5 MB, straight to storage ----
+  {
+    /** A small valid PDF with one page of text, padded past the size wanted with an unused stream. */
+    const bigPdf = (text, padBytes) => {
+      const parts = [];
+      const offsets = [];
+      let at = 0;
+      const add = (s) => {
+        const b = Buffer.from(s, "latin1");
+        parts.push(b);
+        at += b.length;
+      };
+      add("%PDF-1.4\n");
+      const stream = `BT /F1 11 Tf 72 720 Td (${text}) Tj ET`;
+      const objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        `<< /Length ${padBytes} >>\nstream\n${"0".repeat(padBytes)}\nendstream`,
+      ];
+      objs.forEach((o, i) => {
+        offsets.push(at);
+        add(`${i + 1} 0 obj\n${o}\nendobj\n`);
+      });
+      const xref = at;
+      add(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`);
+      add(`trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+      return Buffer.concat(parts);
+    };
+    const made = await ann.call("lib/porch/read.ts", "addReadBook", { title: "Big Test Book" });
+    const key = made?.key ?? "";
+    const pdf = bigPdf("Big test book page one. In the beginning was the Word, and the Word was with God.", 5_600_000);
+    const bookWatch = watchUploads(ann);
+    const bookUp = await uploadAs(ann, "/api/read-pdf", { base64: pdf.toString("base64"), name: "big-book.pdf", extra: { key } });
+    bookWatch.stop();
+    const toRoutesB = bookWatch.seen.filter((r) => !r.path.startsWith("/api/local-blob"));
+    const putB = bookWatch.seen.filter((r) => r.path.startsWith("/api/local-blob"));
+    record("sanity", "read", `An admin uploads a ${(pdf.length / 1048576).toFixed(1)} MB PDF to a church book; it goes straight to storage (Porchbook's route only gets small messages)`, bookUp?.ok === true && /Big test book page one/.test(String(bookUp.body ?? "")) && putB.length === 1 && putB[0].method === "PUT" && toRoutesB.length === 3 && toRoutesB.every((r) => r.size < 4096), JSON.stringify({ ok: bookUp?.ok, error: bookUp?.error, seen: bookWatch.seen }));
+    const abePdf = await abe.page.evaluate(async (k) => {
+      const r = await fetch(`/api/read-pdf?key=${k}`);
+      const b = new Uint8Array(await r.arrayBuffer());
+      return { status: r.status, size: b.length, head: String.fromCharCode(...b.slice(0, 5)) };
+    }, key);
+    const benPdf = await ben.get(`/api/read-pdf?key=${key}`);
+    record("sanity", "read", "…members of that church open the whole PDF; another church can't", abePdf.status === 200 && abePdf.size === pdf.length && abePdf.head === "%PDF-" && benPdf.status === 404, JSON.stringify({ abePdf, ben: benPdf.status }));
+    const tooBigBook = await uploadAs(ann, "/api/read-pdf", { base64: bigPdf("too big", 8_100_000).toString("base64"), name: "huge.pdf", extra: { key } });
+    const fakePdf = await uploadAs(ann, "/api/read-pdf", { from: "/favicon.ico", name: "fake.pdf", extra: { key } });
+    const abeBook = await uploadAs(abe, "/api/read-pdf", { base64: bigPdf("member", 10).toString("base64"), name: "m.pdf", extra: { key } });
+    const noBook = await uploadAs(ann, "/api/read-pdf", { base64: bigPdf("nowhere", 10).toString("base64"), name: "n.pdf", extra: { key: "bible" } });
+    record("sanity", "read", "Book uploads keep their checks: over 8 MB, not really a PDF, not an admin, or not one of the church's books are all refused", tooBigBook?.ok === false && /too large/.test(tooBigBook.error ?? "") && fakePdf?.ok === false && /isn't a PDF/.test(fakePdf.error ?? "") && abeBook?.ok === false && /pastor/.test(abeBook.error ?? "") && noBook?.ok === false, JSON.stringify({ tooBigBook, fakePdf, abeBook, noBook }));
+    await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [key] });
+  }
 
   // ---- Feedback ----
   const abeTrouble = await abe.call("lib/porch/trouble.ts", "sendTrouble", { words: "A complaint in Porch A", kind: "local" });

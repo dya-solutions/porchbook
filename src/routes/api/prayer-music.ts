@@ -5,16 +5,13 @@ import { ensurePrayer, isPorchAdmin, savePrayerUpload } from "@/lib/porch/rhema"
 
 // 11 Dec 2026: a church's own prayer music.
 //
-// POST (admins): the phone sends the file in pieces of at most 3 MB (a request to Porchbook online
-//   may be at most 4.5 MB). When the last piece arrives the pieces are joined, checked to be a real
-//   MP3/M4A, kept in storage (private Blob online) and become the church's prayer music.
-//   ?id=<upload id>&part=<0…>&of=<pieces>, headers x-file-name and x-file-type.
+// POST (admins): the phone sends the file straight to storage (direct-upload.server.ts: start, sign,
+//   saved). It is then checked to be a real MP3/M4A of at most 10 MB before it becomes the music.
 // GET (members): the church's music, for the one background player. Online it hands the phone a
 //   short-lived signed address in the private store; on a test computer it serves the file itself,
 //   in pieces (Range), which iPhones need for sound.
 
 export const PRAYER_MAX_BYTES = 10 * 1024 * 1024;
-const PART_MAX = 3 * 1024 * 1024;
 
 function soundType(name: string, type: string, bytes?: Uint8Array): string | null {
   const lower = name.toLowerCase();
@@ -29,21 +26,6 @@ function soundType(name: string, type: string, bytes?: Uint8Array): string | nul
   if (lower.endsWith(".mp3") || type === "audio/mpeg" || type === "audio/mp3") return "audio/mpeg";
   if (lower.endsWith(".m4a") || lower.endsWith(".aac") || type === "audio/mp4" || type === "audio/x-m4a" || type === "audio/m4a" || type === "audio/aac") return "audio/mp4";
   return null;
-}
-
-async function ensureParts(sql: Awaited<ReturnType<typeof getSql>>) {
-  await sql`
-    create table if not exists prayer_upload_parts (
-      upload_id text not null,
-      user_id text not null,
-      part integer not null,
-      data text not null,
-      created_at timestamptz not null default now(),
-      primary key (upload_id, part)
-    )
-  `;
-  // Pieces of an upload that never finished are cleared after a day.
-  await sql`delete from prayer_upload_parts where created_at < now() - interval '1 day'`;
 }
 
 export const Route = createFileRoute("/api/prayer-music")({
@@ -86,43 +68,32 @@ export const Route = createFileRoute("/api/prayer-music")({
         });
       },
       POST: async ({ request }) => {
-        const session = await auth.api.getSession({ headers: request.headers });
-        if (!session?.user) return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
-        const userId = session.user.id;
+        // 12 Dec 2026: the file goes straight to storage (direct-upload.server.ts), never through here.
+        const { directUploadPost } = await import("@/lib/porch/direct-upload.server");
         const sql = await getSql();
-        if (!(await isPorchAdmin(sql, userId))) return Response.json({ ok: false, error: "Only an admin can upload the prayer music." }, { status: 403 });
-        const params = new URL(request.url).searchParams;
-        const id = (params.get("id") ?? "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
-        const part = Number(params.get("part"));
-        const of = Number(params.get("of"));
-        const name = decodeURIComponent(request.headers.get("x-file-name") ?? "prayer-music.mp3").replace(/[\r\n]/g, "").slice(0, 80);
-        const type = (request.headers.get("x-file-type") ?? "").toLowerCase();
-        if (!id || !Number.isInteger(part) || !Number.isInteger(of) || part < 0 || of < 1 || part >= of || of > Math.ceil(PRAYER_MAX_BYTES / PART_MAX)) {
-          return Response.json({ ok: false, error: "That upload got mixed up. Try again." }, { status: 400 });
-        }
-        if (!soundType(name, type)) return Response.json({ ok: false, error: "Use an MP3 or M4A sound file." }, { status: 400 });
-        const bytes = new Uint8Array(await request.arrayBuffer());
-        if (!bytes.length || bytes.length > PART_MAX) return Response.json({ ok: false, error: "That upload got mixed up. Try again." }, { status: 400 });
-        await ensureParts(sql);
-        await sql`
-          insert into prayer_upload_parts (upload_id, user_id, part, data)
-          values (${id}, ${userId}, ${part}, ${Buffer.from(bytes).toString("base64")})
-          on conflict (upload_id, part) do update set data = excluded.data, created_at = now()
-        `;
-        const have = await sql.query<{ n: string }>("select count(*)::text as n from prayer_upload_parts where upload_id = $1 and user_id = $2", [id, userId]);
-        if (Number(have[0]?.n ?? 0) < of) return Response.json({ ok: true, done: false });
-        // The last piece: join them, check it's really a sound file, keep it.
-        const parts = await sql.query<{ data: string }>("select data from prayer_upload_parts where upload_id = $1 and user_id = $2 order by part", [id, userId]);
-        await sql`delete from prayer_upload_parts where upload_id = ${id}`;
-        const whole = Buffer.concat(parts.map((row) => Buffer.from(row.data, "base64")));
-        if (whole.length > PRAYER_MAX_BYTES) return Response.json({ ok: false, error: "That file is too large: 10 MB at most." }, { status: 413 });
-        const mime = soundType(name, type, new Uint8Array(whole));
-        if (!mime) return Response.json({ ok: false, error: "That file isn't an MP3 or M4A sound file Porchbook can play." }, { status: 400 });
-        const porch = await sql.query<{ id: number }>("select my_porch($1) as id", [userId]);
-        const { storeFile } = await import("@/lib/porch/stored-file.server");
-        const stored = await storeFile(`prayer/p${porch[0]?.id ?? 0}`, new Uint8Array(whole), mime);
-        await savePrayerUpload(sql, userId, stored, name);
-        return Response.json({ ok: true, done: true });
+        return directUploadPost(request, {
+          who: async (req) => {
+            const session = await auth.api.getSession({ headers: req.headers });
+            if (!session?.user) return Response.json({ ok: false, error: "Sign in first." }, { status: 401 });
+            if (!(await isPorchAdmin(sql, session.user.id))) return Response.json({ ok: false, error: "Only an admin can upload the prayer music." }, { status: 403 });
+            return session.user.id;
+          },
+          kind: async (userId) => {
+            const porch = await sql.query<{ id: number | null }>("select my_porch($1) as id", [userId]);
+            const id = Number(porch[0]?.id ?? 0);
+            return id ? { folder: `prayer/p${id}`, types: { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/mp4" }, maxBytes: PRAYER_MAX_BYTES } : null;
+          },
+          wrongType: "Use an MP3 or M4A sound file.",
+          tooBig: "That file is too large: 10 MB at most. A few minutes of music is plenty: it plays round and round.",
+          saved: async (userId, file) => {
+            const mime = soundType(file.name, "", file.bytes);
+            if (!mime) return { ok: false, error: "That file isn't an MP3 or M4A sound file Porchbook can play." };
+            const { keepUpload } = await import("@/lib/porch/direct-upload.server");
+            const stored = await keepUpload(file.pathname, file.kind.folder, file.bytes, mime);
+            await savePrayerUpload(sql, userId, stored, file.name || "Prayer music");
+            return { ok: true, done: true };
+          },
+        });
       },
     },
   },

@@ -1638,6 +1638,24 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Two-church test: 474 passed, 0 failed.** New checks: prayer upload (pieces, real-sound check, admins only, stays in its church, served in pieces), link refusals (YouTube/Spotify/Drive, http, private addresses), the one player (bar and door agree, bar buttons control it, bar on tablet and desktop), Change prayer music (admins only) and the Prayer music page, Manage books (add with cover, order, remove, members refused, cover private to the church), the members' shelf, no Shelf tools, the FAQ question, Copy invite link, the centred Read column and two-panel Chat at tablet and desktop, and visible labels on every button at those widths.
 - **Pictures:** before-11dec/ and after-11dec/ (in porchbook-code), 20 screens at phone, tablet and desktop in Light and Dark; side by side in after-11dec/compare.html.
 
+### 44. Big uploads go straight to storage (12 Dec 2026)
+
+- **The problem:** Vercel refuses any request to Porchbook bigger than 4.5 MB. A church book (PDF, Word, EPUB or text, up to 8 MB) was sent to /api/read-pdf in one request, so a book between 4.5 and 8 MB would have failed online. Prayer music went in 3 MB pieces through the database: it worked, but every song passed through the server and sat in the database for a while.
+- **Now both go straight from the phone to Vercel Blob** (the private store), in three steps (src/lib/porch/direct-upload.server.ts and direct-upload.ts):
+  1. **Start:** Porchbook checks the person is an admin, and the file's name, type and size (prayer music: MP3/M4A, 10 MB; books: PDF, Word, EPUB or text, 8 MB, into one of the church's own books). Nothing is sent yet if any check fails.
+  2. **Sign:** the browser's Blob library asks for a signed upload address. Porchbook checks the admin again and that the place is inside the church's own folder, then signs it with Vercel's signed tokens: one file only, only the allowed types, the size limit, 30 minutes. The file then goes straight to Blob.
+  3. **Saved:** Porchbook reads the file back from storage and checks it again: not too big, and really an MP3/M4A or really a PDF/Word/EPUB inside. Only then does it become the prayer music or the book. A file that fails is deleted.
+- Replacing a book's PDF now also deletes the old one from storage.
+- **On a test computer** there is no Blob store, so a stand-in (/api/local-blob) takes the upload. The browser runs exactly the same Blob library code, pointed at the stand-in, with addresses Porchbook signs itself. Online the stand-in refuses everything.
+- **Tested** (two-church test): a 5.5 MB MP3 and a 5.3 MB PDF upload fine. Porchbook's own routes only receive three small messages; the file goes in one signed PUT to storage. Members get the whole file back, and the other church can't. Still refused:
+  - files over the limit (before sending);
+  - the wrong kind of file, by name (before sending) or by content (after it lands, and it is deleted);
+  - members who aren't admins;
+  - another church's admin asking for an address in this church's folder;
+  - an upload the stand-in didn't see signed.
+- **Not tested here:** the real Vercel Blob signing and upload online (only test data on this computer). The first real upload on the live site is the proof. If Blob refuses it, the admin sees "The upload stopped…" and nothing changes.
+- **Two-church test: 482 passed, 0 failed.**
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
