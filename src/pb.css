@@ -2023,3 +2023,6 @@ html.pb-on.pb-dark .pray-music-key { color: var(--pb-text); }
 .dsk-admin-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dsk-admin-top a { text-decoration: none; color: var(--pb-text); }
 @media (max-width: 420px) { .dsk-row2 { grid-template-columns: 1fr; } }
+
+/* 13 Dec 2026: the Church leaders chat's mark in Chat → Groups. */
+.pb-tag.is-leaders { background: #7a4f12; color: #fff; }

@@ -1711,6 +1711,14 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Also fixed:** on a brand-new church, writing the first devotional failed until someone had opened Read; it now works straight away.
 - **Tested:** two-church test 560 passed, 0 failed (61 new checks). New checks for the notebook (offline writing, sync, both versions kept, a late delete can't lose an edit, nobody else sees or changes your notes), devotionals (write ahead, not shown early, members can't write, Porch B sees nothing) and offices (every position's rights, outsiders including a Lead admin and the platform owner can't see the inbox, notes, documents or team chat, members only see their own requests, nothing crosses churches, documents count in storage).
 
+### 48. Church leaders chat (13 Dec 2026)
+
+- JT approved the new Offices (#47) and asked for a way for leaders across offices to talk together, since "Official" is switched off.
+- **One "Church leaders" group chat per church:** every office Head plus the church's Lead admin(s). It appears in Chat (All and Groups) marked "Leaders" and opens at /leaders, with "Who's here" listing each person and their role (for example "Head, Pastor's office" or "Lead admin"). Leaders get an alert for new messages.
+- **Kept up to date by itself:** nobody is added or removed by hand. Who belongs is worked out each time from the office teams and the admin list, so a person joins the moment they become a Head (on the office page or in Manage → Offices) or a Lead admin, and leaves the moment they stop (replaced as Head, office removed, admin level changed, or they leave the church). A new member of the chat sees the earlier messages.
+- **Private:** only those people can read or write in it. Deputies, secretaries, team members, ordinary members, other admin levels and other churches are refused (and the attempt is noted).
+- **Tested:** two-church test 571 passed, 0 failed (11 new checks). New checks: heads and the Lead admin read and write; everyone else is refused; Porch B's leaders chat is separate; a new Head joins and the old one leaves (both from the office page and from Manage → Offices); a removed office's head leaves; Chat → Groups shows it marked Leaders only to leaders.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

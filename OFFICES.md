@@ -76,3 +76,7 @@ the database, and changing that one switch to `false` brings it all back.
 - `src/routes/api/office-doc.ts`: documents (open and upload).
 - Tables: `offices` (plus position names), `office_threads` (plus assigned person, Seen, reason, preferred and suggested time), `office_messages` (plus internal), `office_calendar`, `office_pdfs` (now documents), and the new `office_team`, `office_team_chat` and `office_doc_comments`.
 - Tested in `scripts/two-church-test.mjs`, section "Offices (12 Dec)".
+
+## Added 13 Dec 2026: Church leaders chat
+
+With "Official" switched off, leaders across offices talk in one **Church leaders** group chat per church: every office Head plus the Lead admin(s). Nobody is added by hand; it follows the office teams and the admin list by itself. It shows in Chat → Groups marked "Leaders" and opens at /leaders. Code: `leadersOf`, `leadersChat` and `myLeadersChat` in `src/lib/porch/office-desk.ts`; `LeadersChat` in `src/components/porch/office-desk-view.tsx`.

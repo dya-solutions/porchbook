@@ -123,7 +123,16 @@ async function ensure(sql: Sql, userId: string) {
     await sql.query("alter table office_pdfs add column if not exists uploaded_at timestamptz not null default now()");
     await sql.query("alter table office_pdfs add column if not exists byte_size bigint");
     const { porchTables } = await import("@/lib/porch/porch-foundation");
-    await porchTables(sql, { own: ["office_team", "office_team_chat", "office_doc_comments"], key: [["office_pdfs", "office_key, part"]] });
+    // 13 Dec 2026: the Church leaders chat (every office Head and the Lead admins), one per church.
+    await sql.query(`create table if not exists church_leaders_chat (
+      id serial primary key,
+      porch_id integer not null references porches(id),
+      author_id text not null,
+      body text not null,
+      created_at timestamptz not null default now()
+    )`);
+    await sql.query("create index if not exists church_leaders_chat_porch on church_leaders_chat (porch_id, created_at)");
+    await porchTables(sql, { own: ["office_team", "office_team_chat", "office_doc_comments", "church_leaders_chat"], key: [["office_pdfs", "office_key, part"]] });
     // Each office's head (chosen before teams existed) is on its team as Head; one Head per office.
     await sql.query(`insert into office_team (porch_id, office_key, user_id, position)
       select porch_id, key, head_user_id, 'head' from offices where head_user_id is not null and removed_at is null
@@ -841,6 +850,97 @@ export async function deskChats(sql: Sql, userId: string): Promise<DeskChat[]> {
   ];
   return list.sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1));
 }
+
+// ---- Church leaders: one group chat per church (13 Dec 2026) --------------------------------------
+// Every office Head plus the church's Lead admin(s). Nobody is added or removed by hand: who belongs
+// is worked out afresh each time from the office teams and the admin list, so someone joins the
+// moment they become a head (or Lead admin) and leaves the moment they stop.
+export type Leader = { userId: string; name: string; image: string | null; roles: string[] };
+
+/** The church's leaders today: each office's Head and every Lead admin (all still members of it). */
+export async function leadersOf(sql: Sql, porch: number): Promise<Leader[]> {
+  if (!porch) return [];
+  await syncHeads(sql, porch);
+  const rows = await sql.query<{ user_id: string; name: string | null; image: string | null; role: string }>(
+    `select x.user_id, p.display_name as name, p.image_url as image, x.role from (
+       select t.user_id, 'Head, ' || o.name as role, o.sort, o.name as oname from office_team t
+         join offices o on o.porch_id = t.porch_id and o.key = t.office_key and o.removed_at is null
+         where t.porch_id = $1 and t.position = 'head'
+       union all
+       select a.user_id, 'Lead admin', -1, '' from porch_admins a where a.porch_id = $1 and a.level = 'lead'
+     ) x
+     left join profiles p on p.user_id = x.user_id
+     where in_porch(x.user_id, $1)
+     order by x.sort, x.oname`,
+    [porch],
+  );
+  const byId = new Map<string, Leader>();
+  for (const row of rows) {
+    const one = byId.get(row.user_id) ?? { userId: row.user_id, name: row.name?.trim() || "A member", image: row.image ?? null, roles: [] };
+    if (!one.roles.includes(row.role)) one.roles.push(row.role);
+    byId.set(row.user_id, one);
+  }
+  // Lead admins first, then heads in the offices' order.
+  return [...byId.values()].sort((a, b) => Number(b.roles.includes("Lead admin")) - Number(a.roles.includes("Lead admin")));
+}
+
+async function leaderAccess(sql: Sql, userId: string) {
+  await ensure(sql, userId);
+  const rows = await sql.query<{ porch: number | null }>("select my_porch($1) as porch", [userId]);
+  const porch = Number(rows[0]?.porch ?? 0);
+  const leaders = await leadersOf(sql, porch);
+  return { porch, leaders, isLeader: leaders.some((l) => l.userId === userId) };
+}
+
+const notLeader = (userId: string) => {
+  noteAttempt(userId, "office-desk", "Tried to open the Church leaders chat without being a head of an office or a Lead admin.");
+  return { ok: false as const, error: "The Church leaders chat is only for the heads of offices and the Lead admins." };
+};
+
+/** Read the Church leaders chat, or write in it (body). Only the church's leaders. */
+export const leadersChat = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => ({ body: text(rec(input).body, 2000) }))
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    const me = await leaderAccess(sql, context.userId);
+    if (!me.isLeader) return notLeader(context.userId);
+    if (data.body) {
+      await sql.query("insert into church_leaders_chat (porch_id, author_id, body) values ($1, $2, $3)", [me.porch, context.userId, data.body]);
+      await tell(sql, me.leaders.map((l) => l.userId).filter((id) => id !== context.userId), "Church leaders", data.body.slice(0, 120), "/leaders");
+    }
+    const rows = await sql.query<{ id: number; author_id: string; name: string | null; body: string; at: string }>(
+      `select * from (select c.id, c.author_id, p.display_name as name, c.body, ${at("c.created_at")} as at, c.created_at from church_leaders_chat c left join profiles p on p.user_id = c.author_id
+       where c.porch_id = $1 order by c.created_at desc, c.id desc limit 200) x order by created_at, id`,
+      [me.porch],
+    );
+    return {
+      ok: true as const,
+      leaders: me.leaders,
+      messages: rows.map((r) => ({ id: Number(r.id), mine: r.author_id === context.userId, name: r.name?.trim() || "A member", body: r.body, at: r.at })),
+    };
+  });
+
+export type LeadersRow = { lastBody: string; lastAt: string; waiting: boolean; count: number };
+
+/** Chat → Groups: the Church leaders row, only for the church's leaders (null for everyone else). */
+export const myLeadersChat = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }): Promise<LeadersRow | null> => {
+    const sql = await getSql();
+    const me = await leaderAccess(sql, context.userId);
+    if (!me.isLeader) return null;
+    const last = await sql.query<{ body: string; author_id: string; at: string }>(
+      `select body, author_id, ${at("created_at")} as at from church_leaders_chat where porch_id = $1 order by created_at desc, id desc limit 1`,
+      [me.porch],
+    );
+    return {
+      lastBody: last[0]?.body ?? "Heads of offices and Lead admins",
+      lastAt: last[0]?.at ?? "",
+      waiting: Boolean(last[0]) && last[0].author_id !== context.userId,
+      count: me.leaders.length,
+    };
+  });
 
 // ---- Manage → Offices (admins) ------------------------------------------------------------------------
 /** Each office's team and open requests at a glance (counts only: the requests stay the team's). */

@@ -2643,6 +2643,54 @@ try {
     const oldAnn = await abe.call("lib/porch/offices.ts", "listAnnouncements");
     const oldHoo = await olive.call("lib/porch/hoo-reports.ts", "loadHooBoard").catch((e) => ({ refused: String(e) }));
     record("isolation", "offices", "The old office functions are switched off (an admin can't read every conversation through them)", oldOpen?.ok === false && !has(oldOpen, "Marriage counselling") && oldAnn?.ok === false && !has(oldHoo, "folders"));
+    // 13 Dec 2026: the Church leaders chat: every office Head plus the Lead admin(s), kept up to date by itself.
+    console.log("\nChurch leaders chat (13 Dec)");
+    {
+      const LC = DK;
+      // Right now: Ann is Lead admin (and Head of the pastor's office); Dan is Head of Counselling A.
+      const danSays = await dan.call(LC, "leadersChat", { body: "Leaders: planning Sunday's welcome" });
+      const annReads = await ann.call(LC, "leadersChat", {});
+      const danLeader = (annReads?.leaders ?? []).find((l) => l.userId === dan.userId);
+      const annLeader = (annReads?.leaders ?? []).find((l) => l.userId === ann.userId);
+      record("sanity", "offices", "Office heads and the Lead admin are in the Church leaders chat and can write in it", danSays?.ok === true && has(annReads, "Leaders: planning Sunday's welcome") && (danLeader?.roles ?? []).includes("Head, Counselling A") && (annLeader?.roles ?? []).includes("Lead admin"), JSON.stringify(annReads?.leaders));
+      const rowDan = await dan.call(LC, "myLeadersChat");
+      const rowAnn = await ann.call(LC, "myLeadersChat");
+      record("sanity", "offices", "…and it's in their Chat list (under Groups)", rowDan?.lastBody === "Leaders: planning Sunday's welcome" && rowAnn?.waiting === true);
+      const outside = [];
+      for (const p of [hana, sue, max, rob, abe, mo, mia]) outside.push({ name: p.name, read: await p.call(LC, "leadersChat", {}), write: await p.call(LC, "leadersChat", { body: "Sneaking in" }), row: await p.call(LC, "myLeadersChat") });
+      record("isolation", "offices", "Nobody else sees or writes in it: not a deputy, secretary, team member, member, or other admin levels", outside.every((o) => o.read?.ok === false && o.write?.ok === false && o.row === null && !has(o.read, "planning Sunday")), JSON.stringify(outside.map((o) => [o.name, o.read?.ok, o.row])));
+      const oliveReads = await olive.call(LC, "leadersChat", {});
+      record("isolation", "offices", "The platform owner (another church) never sees Porch A's leaders chat", !has(oliveReads, "planning Sunday") && !has(oliveReads, "Dan Deputy"));
+      const annAfter = await ann.call(LC, "leadersChat", {});
+      record("isolation", "offices", "…and their refused messages never arrive", !has(annAfter, "Sneaking in"));
+      const benReads = await ben.call(LC, "leadersChat", {});
+      record("isolation", "offices", "Porch B's Church leaders chat is its own: none of Porch A's messages or leaders", benReads?.ok === true && !has(benReads, "planning Sunday") && !has(benReads, "Ann Admin") && !has(benReads, "Dan Deputy") && (benReads?.leaders ?? []).some((l) => l.userId === ben.userId), JSON.stringify(benReads?.leaders));
+      // Heads change: the chat follows by itself.
+      const newHead = await dan.call(LC, "deskSetTeam", { key, userId: hana.userId, position: "head" });
+      const hanaNow = await hana.call(LC, "leadersChat", {});
+      const danNow = await dan.call(LC, "leadersChat", {});
+      record("sanity", "offices", "When Hana becomes Head she joins (and sees the earlier messages); Dan, now Deputy, leaves", Boolean(newHead?.ok) && hanaNow?.ok === true && has(hanaNow, "planning Sunday") && danNow?.ok === false);
+      await ann.call("lib/porch/offices.ts", "setOfficeHead", { key, userId: sue.userId });
+      const sueNow = await sue.call(LC, "leadersChat", {});
+      const hanaAfter = await hana.call(LC, "leadersChat", {});
+      record("sanity", "offices", "An admin choosing a new head in Manage → Offices updates it too (Sue joins, Hana leaves)", sueNow?.ok === true && hanaAfter?.ok === false);
+      await ann.call("lib/porch/offices.ts", "removeOffice", { key });
+      const sueGone = await sue.call(LC, "leadersChat", {});
+      record("sanity", "offices", "When an office is removed, its head leaves the leaders chat", sueGone?.ok === false);
+      // On the phone: Chat → Groups shows it marked "Leaders" (only for leaders).
+      const lp = ann.page;
+      await lp.goto(`${BASE}/messages`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      await lp.getByRole("tab", { name: "Groups" }).click().catch(() => {});
+      await wait(4000);
+      const annChat = await lp.evaluate(() => document.body.innerText);
+      const ap = abe.page;
+      await ap.goto(`${BASE}/messages`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      await wait(4000);
+      const abeChat = await ap.evaluate(() => document.body.innerText);
+      record("sanity", "offices", "Chat → Groups shows \"Church leaders\" marked Leaders to a leader, and not to a member", annChat.includes("Church leaders") && /leaders/i.test(annChat) && !abeChat.includes("Church leaders"), annChat.slice(0, 300).replace(/\s+/g, " "));
+      const abeOpens = await abe.get("/leaders");
+      record("isolation", "offices", "A member opening /leaders gets the page but no messages (the chat is refused)", !abeOpens.text.includes("planning Sunday"));
+    }
     for (const p of [hana, dan, sue, max, rob]) await p.context.close().catch(() => {});
   }
 

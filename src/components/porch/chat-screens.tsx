@@ -8,6 +8,7 @@ import { alertPermission, enableAlerts } from "@/lib/porch/alerts";
 import { listPeople, listThreads } from "@/lib/porch/api";
 import { myGroups, type PlainGroup } from "@/lib/porch/groups";
 import { myOfficeChats, type OfficeChat } from "@/lib/porch/offices";
+import { myLeadersChat, type LeadersRow } from "@/lib/porch/office-desk";
 const DESK_STATUS = { sent: "Sent", seen: "Seen", confirmed: "Confirmed", answered: "Answered" } as const;
 import { formatWhen, type PublicProfile, type ThreadSummary } from "@/lib/porch/model";
 import { onlineState, usePorch } from "@/lib/porch/presence-store";
@@ -20,7 +21,8 @@ type Filter = "all" | "people" | "groups" | "offices";
 type Row =
   | { kind: "person"; key: string; at: string; thread: ThreadSummary }
   | { kind: "office"; key: string; at: string; chat: OfficeChat }
-  | { kind: "group"; key: string; at: string; group: PlainGroup };
+  | { kind: "group"; key: string; at: string; group: PlainGroup }
+  | { kind: "leaders"; key: string; at: string; leaders: LeadersRow };
 
 const STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -116,6 +118,8 @@ export function ChatList() {
   const [people, setPeople] = useState<PublicProfile[]>([]);
   const [groups, setGroups] = useState<PlainGroup[]>([]);
   const [offices, setOffices] = useState<OfficeChat[]>([]);
+  // 13 Dec 2026: the Church leaders chat (only for office Heads and Lead admins; null for everyone else).
+  const [leaders, setLeaders] = useState<LeadersRow | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -148,6 +152,9 @@ export function ChatList() {
     myOfficeChats()
       .then((result) => !cancel && setOffices(result))
       .catch(() => undefined);
+    myLeadersChat()
+      .then((result) => !cancel && setLeaders(result))
+      .catch(() => undefined);
     return () => {
       cancel = true;
     };
@@ -177,11 +184,12 @@ export function ChatList() {
         if (!matches(`${group.name} ${group.purpose}`)) continue;
         list.push({ kind: "group", key: `g-${group.id}`, at: "", group });
       }
+      if (leaders && matches(`Church leaders Leaders ${leaders.lastBody}`)) list.push({ kind: "leaders", key: "leaders", at: leaders.lastAt, leaders });
     }
     // Newest conversations first; groups (no messages inside yet) after them.
     return list.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threads, offices, groups, filter, needle, userId]);
+  }, [threads, offices, groups, leaders, filter, needle, userId]);
 
   const chatted = new Set(threads.map((thread) => thread.otherUserId));
   const others =
@@ -315,6 +323,22 @@ export function ChatList() {
                   {chat.room !== "official" ? <StatusTag status={chat.status} /> : null}
                 </span>
               </Link>
+            );
+          }
+          if (row.kind === "leaders") {
+            const chat = row.leaders;
+            return (
+              <a key={row.key} href="/leaders" className="pb-chat-row">
+                <PbAvatar name="Church leaders" id="church-leaders" size={48} />
+                <span className="pb-chat-words">
+                  <span className="pb-chat-name">
+                    <span className="pb-chat-title">Church leaders</span>
+                    <span className="pb-tag is-leaders">Leaders</span>
+                  </span>
+                  <span className={`pb-chat-last${chat.waiting ? " is-unread" : ""}`}>{chat.lastBody}</span>
+                </span>
+                <span className="pb-chat-side">{chat.lastAt ? <time dateTime={chat.lastAt}>{formatWhen(chat.lastAt)}</time> : null}</span>
+              </a>
             );
           }
           const group = row.group;

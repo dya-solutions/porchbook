@@ -37,6 +37,7 @@ import {
   deskSetTeam,
   deskSettings,
   deskTeamChat,
+  leadersChat,
   type DeskCard,
   type DeskStatus,
   type InboxFilter,
@@ -1175,5 +1176,85 @@ function EditOffice({ office, onDone }: { office: { key: string; name: string; d
         </button>
       </span>
     </div>
+  );
+}
+
+/** 13 Dec 2026: the Church leaders chat (/leaders): every office Head and the Lead admins, kept up to date by itself. */
+export function LeadersChat() {
+  const [data, setData] = useState<Extract<Awaited<ReturnType<typeof leadersChat>>, { ok: true }> | null>(null);
+  const [error, setError] = useState("");
+  const [body, setBody] = useState("");
+  const [showPeople, setShowPeople] = useState(false);
+  const end = useRef<HTMLDivElement | null>(null);
+  useConversationOpen(true);
+  const load = useCallback(
+    (say = "") =>
+      leadersChat({ data: { body: say } })
+        .then((r) => (r.ok ? (setData(r), setError("")) : setError(r.error)))
+        .catch(() => setError("Couldn't open the Church leaders chat.")),
+    [],
+  );
+  useEffect(() => {
+    void load();
+    const t = window.setInterval(() => void load(), 15000);
+    return () => window.clearInterval(t);
+  }, [load]);
+  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [data?.messages.length]);
+  return (
+    <Shell title="Church leaders" back={<BackLink to="/messages" label="Back to Chat" />}>
+      <p className="pb-quiet dsk-small">
+        A private chat for the heads of every office and the Lead admins. People join when they become a head and leave when they stop, by themselves.{" "}
+        {data ? (
+          <button type="button" className="pb-link" onClick={() => setShowPeople(!showPeople)}>
+            {showPeople ? "Hide who's here" : `Who's here (${data.leaders.length})`}
+          </button>
+        ) : null}
+      </p>
+      {showPeople && data ? (
+        <div className="pb-card dsk-team-names" style={{ marginBottom: 12 }}>
+          {data.leaders.map((l) => (
+            <div key={l.userId} className="dsk-person">
+              <PbAvatar name={l.name} id={l.userId} imageUrl={l.image} size={36} />
+              <span>
+                <b>{l.name}</b>
+                <small>{l.roles.join(" · ")}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {error ? <p className="text-danger">{error}</p> : null}
+      {data ? (
+        <>
+          <div className="dsk-msgs">
+            {data.messages.map((m) => (
+              <div key={m.id} className={`dsk-msg${m.mine ? " is-mine" : ""}`}>
+                <small>
+                  {m.mine ? "You" : m.name} · {when(m.at)}
+                </small>
+                <p>{m.body}</p>
+              </div>
+            ))}
+            {!data.messages.length ? <p className="pb-quiet dsk-small">No messages yet. Say hello to the other leaders.</p> : null}
+            <div ref={end} />
+          </div>
+          <form
+            className="pb-card dsk-reply"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!body.trim()) return;
+              const say = body;
+              setBody("");
+              void load(say);
+            }}
+          >
+            <textarea className="ofc-input dvo-area is-short" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message the leaders…" aria-label="Message the leaders" />
+            <button type="submit" className="pb-btn" disabled={!body.trim()}>
+              Send
+            </button>
+          </form>
+        </>
+      ) : null}
+    </Shell>
   );
 }

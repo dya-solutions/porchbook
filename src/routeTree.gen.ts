@@ -18,6 +18,7 @@ import { Route as ControlRoomRouteImport } from './routes/control-room'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FindRouteImport } from './routes/find'
 import { Route as InviteRouteImport } from './routes/invite'
+import { Route as LeadersRouteImport } from './routes/leaders'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManageRouteImport } from './routes/manage'
 import { Route as ManualRouteImport } from './routes/manual'
@@ -127,6 +128,11 @@ const FindRoute = FindRouteImport.update({
 const InviteRoute = InviteRouteImport.update({
   id: '/invite',
   path: '/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeadersRoute = LeadersRouteImport.update({
+  id: '/leaders',
+  path: '/leaders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -465,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
+  '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
   '/manual': typeof ManualRoute
@@ -541,6 +548,7 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
+  '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
   '/manual': typeof ManualRoute
@@ -618,6 +626,7 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
+  '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
   '/manual': typeof ManualRoute
@@ -696,6 +705,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/find'
     | '/invite'
+    | '/leaders'
     | '/login'
     | '/manage'
     | '/manual'
@@ -772,6 +782,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/find'
     | '/invite'
+    | '/leaders'
     | '/login'
     | '/manage'
     | '/manual'
@@ -848,6 +859,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/find'
     | '/invite'
+    | '/leaders'
     | '/login'
     | '/manage'
     | '/manual'
@@ -925,6 +937,7 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   FindRoute: typeof FindRoute
   InviteRoute: typeof InviteRoute
+  LeadersRoute: typeof LeadersRoute
   LoginRoute: typeof LoginRoute
   ManageRoute: typeof ManageRoute
   ManualRoute: typeof ManualRoute
@@ -1055,6 +1068,13 @@ declare module '@tanstack/react-router' {
       path: '/invite'
       fullPath: '/invite'
       preLoaderRoute: typeof InviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leaders': {
+      id: '/leaders'
+      path: '/leaders'
+      fullPath: '/leaders'
+      preLoaderRoute: typeof LeadersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1525,6 +1545,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   FindRoute: FindRoute,
   InviteRoute: InviteRoute,
+  LeadersRoute: LeadersRoute,
   LoginRoute: LoginRoute,
   ManageRoute: ManageRoute,
   ManualRoute: ManualRoute,
