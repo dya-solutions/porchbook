@@ -155,9 +155,23 @@ export async function directUploadPost(
     wrongType: string;
     tooBig: string;
     start?: (userId: string, body: Record<string, unknown>) => Promise<string | null>;
+    /** The file this upload takes the place of (it stops counting towards the church's allowance). */
+    replacing?: (userId: string, body: Record<string, unknown>) => Promise<string | null>;
+    /** Whether a file of this ending is kept (and so counts towards the allowance). Default: yes. */
+    keeps?: (ext: string) => boolean;
     saved: (userId: string, file: Saved) => Promise<{ ok: true; [key: string]: unknown } | { ok: false; error: string; status?: number }>;
   },
 ): Promise<Response> {
+  /** 12 Dec 2026: the church's storage allowance (church-storage.server.ts). Null when it fits. */
+  const overAllowance = async (kind: UploadKind, pathname: string, size: number, userId: string, body: Record<string, unknown>) => {
+    const porch = Number(/\/p(\d+)$/.exec(kind.folder)?.[1] ?? 0);
+    const ext = pathname.split(".").pop() ?? "";
+    if (!porch || (opts.keeps && !opts.keeps(ext))) return null;
+    const { getSql } = await import("@/lib/db");
+    const { roomFor } = await import("@/lib/porch/church-storage.server");
+    const replacing = opts.replacing ? await opts.replacing(userId, body).catch(() => null) : null;
+    return roomFor(await getSql(), porch, size, replacing);
+  };
   const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "cache-control": "no-store" } });
   const body = ((await request.json().catch(() => null)) ?? null) as Record<string, unknown> | null;
   const who = await opts.who(request);
@@ -184,9 +198,11 @@ export async function directUploadPost(
     const place = newUploadPath(kind, name);
     if (!place) return json({ ok: false, error: opts.wrongType }, 400);
     if (!Number.isFinite(size) || size <= 0) return json({ ok: false, error: "That file is empty." }, 400);
-    if (size > kind.maxBytes) return json({ ok: false, error: opts.tooBig }, 413);
+    if (size > kind.maxBytes) return json({ ok: false, error: opts.tooBig, tooBig: true }, 413);
     const refused = opts.start ? await opts.start(who, body) : null;
     if (refused) return json({ ok: false, error: refused }, 400);
+    const full = await overAllowance(kind, place.pathname, size, who, body);
+    if (full) return json({ ok: false, error: full, tooBig: true, full: true }, 413);
     return json({ ok: true, pathname: place.pathname, mime: place.mime, localApi: localBlobApi(new URL(request.url).origin) });
   }
 
@@ -198,7 +214,13 @@ export async function directUploadPost(
     if (!bytes?.length) return json({ ok: false, error: "The file didn't arrive. Try again." }, 400);
     if (bytes.length > kind.maxBytes) {
       await dropUpload(place.pathname);
-      return json({ ok: false, error: opts.tooBig }, 413);
+      return json({ ok: false, error: opts.tooBig, tooBig: true }, 413);
+    }
+    // Checked again with the real size (the start only had the browser's word for it).
+    const full = await overAllowance(kind, place.pathname, bytes.length, who, body);
+    if (full) {
+      await dropUpload(place.pathname);
+      return json({ ok: false, error: full, tooBig: true, full: true }, 413);
     }
     const name = String(body.name ?? "").replace(/[\r\n]/g, "").slice(0, 80);
     let result: Awaited<ReturnType<typeof opts.saved>>;

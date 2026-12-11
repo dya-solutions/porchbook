@@ -2,7 +2,8 @@
 // The file itself never goes to Porchbook's own addresses, which Vercel limits to 4.5 MB a request.
 import { getBearerToken } from "@/lib/auth/client";
 
-type Answer = { ok?: boolean; error?: string; pathname?: string; mime?: string; localApi?: string | null } & Record<string, unknown>;
+/** tooBig: refused for size (over the file limit, or the church's storage allowance when full is set). */
+type Answer = { ok?: boolean; error?: string; tooBig?: boolean; full?: boolean; pathname?: string; mime?: string; localApi?: string | null } & Record<string, unknown>;
 
 async function ask(route: string, body: Record<string, unknown>): Promise<Answer> {
   const token = getBearerToken();
@@ -12,7 +13,7 @@ async function ask(route: string, body: Record<string, unknown>): Promise<Answer
     headers: { "content-type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   }).catch(() => null);
   const result = ((await response?.json().catch(() => null)) ?? null) as Answer | null;
-  if (!response?.ok || !result?.ok) return { ok: false, error: result?.error ?? "Porchbook isn't answering. Check the connection and try again." };
+  if (!response?.ok || !result?.ok) return { ok: false, error: result?.error ?? "Porchbook isn't answering. Check the connection and try again.", tooBig: result?.tooBig === true, full: result?.full === true };
   return result;
 }
 
@@ -40,7 +41,7 @@ export async function uploadDirect(route: string, file: File, extra: Record<stri
     });
   } catch (error) {
     const text = error instanceof Error ? error.message : "";
-    if (/too large|maximum/i.test(text)) return { ok: false, error: "That file is too large." };
+    if (/too large|maximum/i.test(text)) return { ok: false, error: "That file is too large.", tooBig: true };
     if (/content type/i.test(text)) return { ok: false, error: "That kind of file can't be uploaded here." };
     return { ok: false, error: "The upload stopped. Check the connection and try again." };
   } finally {

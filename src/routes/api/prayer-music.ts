@@ -6,12 +6,12 @@ import { ensurePrayer, isPorchAdmin, savePrayerUpload } from "@/lib/porch/rhema"
 // 11 Dec 2026: a church's own prayer music.
 //
 // POST (admins): the phone sends the file straight to storage (direct-upload.server.ts: start, sign,
-//   saved). It is then checked to be a real MP3/M4A of at most 10 MB before it becomes the music.
+//   saved). It is then checked to be a real MP3/M4A of at most 20 MB (10 MB until JT raised it, 12 Dec 2026) before it becomes the music.
 // GET (members): the church's music, for the one background player. Online it hands the phone a
 //   short-lived signed address in the private store; on a test computer it serves the file itself,
 //   in pieces (Range), which iPhones need for sound.
 
-export const PRAYER_MAX_BYTES = 10 * 1024 * 1024;
+export const PRAYER_MAX_BYTES = 20 * 1024 * 1024;
 
 function soundType(name: string, type: string, bytes?: Uint8Array): string | null {
   const lower = name.toLowerCase();
@@ -84,7 +84,8 @@ export const Route = createFileRoute("/api/prayer-music")({
             return id ? { folder: `prayer/p${id}`, types: { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/mp4" }, maxBytes: PRAYER_MAX_BYTES } : null;
           },
           wrongType: "Use an MP3 or M4A sound file.",
-          tooBig: "That file is too large: 10 MB at most. A few minutes of music is plenty: it plays round and round.",
+          tooBig: "That file is too large: 20 MB at most. Try a shorter song, or save the MP3 at a lower quality (128 kbps is plenty). It plays round and round, so a few minutes is enough.",
+          replacing: async (userId) => (await sql.query<{ audio_file: string | null }>("select audio_file from prayer_track where id = 1 and porch_id = my_porch($1)", [userId]))[0]?.audio_file ?? null,
           saved: async (userId, file) => {
             const mime = soundType(file.name, "", file.bytes);
             if (!mime) return { ok: false, error: "That file isn't an MP3 or M4A sound file Porchbook can play." };

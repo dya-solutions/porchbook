@@ -400,6 +400,10 @@ export const setPorchPhoto = createServerFn({ method: "POST" })
       return { ok: true as const, photoUrl: "" };
     }
     if (!data.image) return { ok: false as const, error: "That photo couldn't be used. Try another." };
+    // 12 Dec 2026: the church's storage allowance (church-storage.server.ts); the old photo stops counting.
+    const { roomFor } = await import("@/lib/porch/church-storage.server");
+    const full = await roomFor(sql, id, Math.floor((data.image.length * 3) / 4), before[0]?.data ?? null);
+    if (full) return { ok: false as const, error: full };
     const stored = await storeFile("porch-photos", new Uint8Array(Buffer.from(data.image, "base64")), "image/jpeg");
     const saved = await asOwner(() => sql.query<{ at: number }>(
       `insert into porch_photos (porch_id, mime, data, updated_at) values ($1, 'image/jpeg', $2, now())

@@ -128,3 +128,85 @@ export async function storeDataUrl(folder: string, dataUrl: string): Promise<str
   if (!match || storeMode() === "db") return dataUrl;
   return storeFile(folder, new Uint8Array(Buffer.from(match[2], "base64")), match[1]);
 }
+
+/**
+ * 12 Dec 2026: how big a kept file is, in bytes (null when it can't be found). A file in Blob is
+ * asked about once (one "head" call); callers keep the answer so the free plan's calls aren't spent.
+ */
+export async function storedSize(value: string | null | undefined): Promise<number | null> {
+  if (!value) return null;
+  if (!isStoredInBlob(value)) {
+    const match = /^data:[^;,]+;base64,(.*)$/s.exec(value);
+    return Math.floor(((match ? match[1] : value).length * 3) / 4);
+  }
+  const pathname = value.slice(BLOB_PREFIX.length);
+  if (storeMode() === "fake") {
+    const { stat } = await import("node:fs/promises");
+    return stat(fakePath(pathname)).then((s) => s.size).catch(() => null);
+  }
+  if (storeMode() !== "blob") return null;
+  const { head } = await import("@vercel/blob");
+  return head(pathname).then((found) => found.size).catch(() => null);
+}
+
+/**
+ * 12 Dec 2026: one piece of a kept file (Vercel limits what Porchbook can send back to 4.5 MB, so
+ * a big book is fetched in pieces). Returns the piece, the whole file's size and its type.
+ */
+export async function readStoredPiece(value: string | null | undefined, start: number, end: number, fallbackMime = "application/octet-stream"): Promise<{ bytes: Uint8Array; total: number; mime: string } | null> {
+  if (!value) return null;
+  if (isStoredInBlob(value) && storeMode() === "blob") {
+    const { get } = await import("@vercel/blob");
+    const found = await get(value.slice(BLOB_PREFIX.length), { access: "private", headers: { range: `bytes=${start}-${end}` } }).catch(() => null);
+    if (!found || found.statusCode !== 200 || !found.stream) return null;
+    const bytes = new Uint8Array(await new Response(found.stream).arrayBuffer());
+    const range = /\/(\d+)\s*$/.exec(found.headers.get("content-range") ?? "");
+    const total = range ? Number(range[1]) : bytes.length;
+    // A store that ignored the range sent the whole file: cut the piece out here.
+    const piece = !range && bytes.length > end - start + 1 ? bytes.slice(start, end + 1) : bytes;
+    return { bytes: piece, total, mime: found.blob.contentType || fallbackMime };
+  }
+  const file = await readStored(value, fallbackMime);
+  if (!file) return null;
+  return { bytes: file.bytes.slice(start, end + 1), total: file.bytes.length, mime: file.mime };
+}
+
+/**
+ * 12 Dec 2026 (Platform): everything kept in storage, in bytes, across all churches. Blob: its own
+ * list (a few calls, 1,000 files each); the test folder: its files; no Blob: null.
+ */
+export async function storeTotal(): Promise<{ bytes: number; files: number } | null> {
+  const mode = storeMode();
+  if (mode === "fake") {
+    const { readdir, stat } = await import("node:fs/promises");
+    let bytes = 0;
+    let files = 0;
+    const walk = async (dir: string): Promise<void> => {
+      for (const entry of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        const full = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) await walk(full);
+        else if (!entry.name.endsWith(".type")) {
+          bytes += (await stat(full).catch(() => null))?.size ?? 0;
+          files += 1;
+        }
+      }
+    };
+    await walk(process.env.PORCH_FAKE_BLOB_DIR as string);
+    return { bytes, files };
+  }
+  if (mode !== "blob") return null;
+  const { list } = await import("@vercel/blob");
+  let bytes = 0;
+  let files = 0;
+  let cursor: string | undefined;
+  for (let page = 0; page < 50; page += 1) {
+    const found = await list({ cursor, limit: 1000 });
+    for (const blob of found.blobs) {
+      bytes += blob.size;
+      files += 1;
+    }
+    if (!found.hasMore || !found.cursor) break;
+    cursor = found.cursor;
+  }
+  return { bytes, files };
+}

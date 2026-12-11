@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { getBearerToken } from "@/lib/auth/client";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -40,19 +39,15 @@ async function loadBytes(bookKey: string, version: number) {
   const id = `${bookKey}:${version}`;
   const ready = kept.get(id);
   if (ready) return ready.slice(0);
-  const token = getBearerToken();
-  // No data: the downloaded copy, if this PDF is on the phone.
-  const response = await fetch(`/api/read-pdf?key=${encodeURIComponent(bookKey)}`, {
-    credentials: "include",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  }).catch(async (error) => {
+  // 12 Dec 2026: in pieces (book-pieces.ts). No data: the downloaded copy, if this PDF is on the phone.
+  const { fetchBookPdf } = await import("@/lib/porch/book-pieces");
+  const bytes = await fetchBookPdf(bookKey).catch(async (error) => {
+    if (!(error instanceof TypeError) && navigator.onLine !== false) throw error;
     const { keptPdf } = await import("@/lib/porch/offline-books");
     const local = await keptPdf(bookKey);
-    if (local) return new Response(local);
+    if (local) return local;
     throw navigator.onLine === false ? new Error("No data, and this PDF isn't downloaded.") : error;
   });
-  if (!response.ok) throw new Error(await response.text().catch(() => "This PDF could not be opened."));
-  const bytes = await response.arrayBuffer();
   kept.set(id, bytes);
   return bytes.slice(0);
 }

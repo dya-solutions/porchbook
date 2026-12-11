@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { getBearerToken } from "@/lib/auth/client";
 import { loadReadDoc } from "@/lib/porch/read";
 
 /**
@@ -42,10 +41,11 @@ export async function downloadBook(seed: Seed, key: string, hasPdf: boolean) {
   await cache.put(docUrl(key), new Response(text, { headers: { "content-type": "application/json" } }));
   let bytes = text.length;
   if (hasPdf) {
-    const token = getBearerToken();
-    const response = await fetch(`/api/read-pdf?key=${encodeURIComponent(key)}`, { credentials: "include", headers: token ? { Authorization: `Bearer ${token}` } : undefined });
-    if (!response.ok) throw new Error("This PDF couldn't be downloaded.");
-    const data = await response.arrayBuffer();
+    // 12 Dec 2026: in pieces (book-pieces.ts), so big books download too.
+    const { fetchBookPdf } = await import("@/lib/porch/book-pieces");
+    const data = await fetchBookPdf(key).catch(() => {
+      throw new Error("This PDF couldn't be downloaded.");
+    });
     bytes += data.byteLength;
     await cache.put(pdfUrl(key), new Response(data, { headers: { "content-type": "application/pdf" } }));
   }

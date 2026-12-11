@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { blockedAttempts, decidePorch, myPorches, waitingPorches, actAs } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
+import { PlatformStorage } from "@/components/porch/storage-panel";
 import { shown as featureShown } from "@/lib/porch/on-hold";
 import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
 
@@ -119,6 +120,7 @@ export function PorchApprovals() {
       {porches ? <AllPorches round={round} onChange={() => setRound((n) => n + 1)} /> : null}
       {porches ? <BlockedAttempts /> : null}
       {porches ? <FileStorage /> : null}
+      {porches ? <PlatformStorage /> : null}
       <Link to="/" search={{ room: "all" } as never} className="pb-link" style={{ alignSelf: "flex-start" }}>
         ← Back
       </Link>

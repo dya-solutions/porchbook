@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { uploadDirect } from "@/lib/porch/direct-upload";
+import { CompressLine, CompressRefusal } from "@/components/porch/compress-help";
 import { addReadBook, dropReadBooks, loadReadShelf, renameReadBook, setReadCover, setReadOrder, type ReadBook } from "@/lib/porch/read";
 
 const STANDING = new Set(["bible", "devotion", "notebook"]);
@@ -37,13 +38,17 @@ async function coverPicture(file: File): Promise<string> {
   }
 }
 
-async function uploadBookFile(key: string, file: File): Promise<string | null> {
+/** 12 Dec 2026: 25 MB a book file (8 MB before). */
+const BOOK_MAX = 25 * 1024 * 1024;
+
+/** Null when it worked; else the message, and whether it was refused for size (a PDF gets the compress button). */
+async function uploadBookFile(key: string, file: File): Promise<{ error: string; tooBig: boolean } | null> {
   const kind = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!["pdf", "txt", "text", "docx", "epub"].includes(kind)) return "Use a PDF, Word, EPUB, or text file.";
-  if (file.size > 8_000_000) return "That file is too large (8 MB at most).";
+  if (!["pdf", "txt", "text", "docx", "epub"].includes(kind)) return { error: "Use a PDF, Word, EPUB, or text file.", tooBig: false };
+  if (file.size > BOOK_MAX) return { error: "That file is too large: 25 MB at most.", tooBig: kind === "pdf" };
   // 12 Dec 2026: straight to storage, so files over 4.5 MB work online too.
   const result = await uploadDirect("/api/read-pdf", file, { key });
-  return result.ok ? null : (result.error ?? "Couldn't put that file in the book.");
+  return result.ok ? null : { error: result.error ?? "Couldn't put that file in the book.", tooBig: kind === "pdf" && result.tooBig === true };
 }
 
 function kindOf(book: ReadBook) {
@@ -164,7 +169,10 @@ export function ManageBooks() {
           </label>
           {cover ? <span className="mbk-file">{cover.name}</span> : null}
         </div>
-        <p className="pb-quiet mbk-small">After adding it, upload the book as a PDF, or write its pages in Porchbook.</p>
+        <p className="pb-quiet mbk-small">After adding it, upload the book as a PDF (up to 25 MB), or write its pages in Porchbook.</p>
+        <p className="mbk-small">
+          <CompressLine />
+        </p>
         <button type="submit" className="pb-btn" disabled={busy || !title.trim()}>
           {busy ? "Adding…" : "Add book"}
         </button>
@@ -223,6 +231,7 @@ function BookRow({
   const [asking, setAsking] = useState(false);
   const [working, setWorking] = useState("");
   const [error, setError] = useState("");
+  const [tooBig, setTooBig] = useState(false);
 
   async function rename(event: FormEvent) {
     event.preventDefault();
@@ -261,9 +270,13 @@ function BookRow({
     if (!file) return;
     setError("");
     setWorking("Uploading… a long PDF takes a minute.");
+    setTooBig(false);
     const problem = await uploadBookFile(book.key, file);
     setWorking("");
-    if (problem) return setError(problem);
+    if (problem) {
+      setTooBig(problem.tooBig);
+      return setError(problem.error);
+    }
     onChanged(`“${book.title}” is ready to read.`);
   }
 
@@ -327,6 +340,9 @@ function BookRow({
           Remove book
         </button>
       </div>
+      <p className="mbk-small">
+        <CompressLine />
+      </p>
       {asking ? (
         <p className="mbk-ask" role="alert">
           Remove “{book.title}” for everyone? This can&apos;t be undone.{" "}
@@ -335,7 +351,13 @@ function BookRow({
         </p>
       ) : null}
       {working ? <p className="pb-quiet mbk-small" role="status">{working}</p> : null}
-      {error ? <p className="mbk-error" role="alert">{error}</p> : null}
+      {error && tooBig ? (
+        <p className="mbk-small">
+          <CompressRefusal message={error} />
+        </p>
+      ) : error ? (
+        <p className="mbk-error" role="alert">{error}</p>
+      ) : null}
     </li>
   );
 }

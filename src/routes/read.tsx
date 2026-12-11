@@ -39,6 +39,7 @@ import { BrandMarkFill } from "@/components/porch/brand-logo";
 import { BibleView } from "@/components/porch/bible-view";
 import { ReadingFullButton } from "@/components/porch/reading-full";
 import { DevotionTools } from "@/components/porch/devotion-tools";
+import { CompressLine, CompressRefusal } from "@/components/porch/compress-help";
 const BibleReader = lazy(() => import("@/components/porch/bible-reader").then((mod) => ({ default: mod.BibleReader })));
 const NotebookList = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookList })));
 const NotebookPage = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookPage })));
@@ -512,6 +513,8 @@ function ReadPage() {
   const [notePageKey, setNotePageKey] = useState(0); // a fresh page per note opened (not when a new note is first saved)
   const [edited, setEdited] = useState("");
   const [note, setNote] = useState("");
+  /** 12 Dec 2026: a PDF refused for size: the message, with the compress button. */
+  const [sizeHelp, setSizeHelp] = useState("");
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -854,16 +857,23 @@ function ReadPage() {
       setNote("Use a PDF, Word, EPUB, or text file.");
       return;
     }
-    if (file.size > 8_000_000) {
-      setNote("That file is too large.");
+    // 12 Dec 2026: 25 MB a book file (8 MB before). A PDF refused for size gets the compress button.
+    if (file.size > 25 * 1024 * 1024) {
+      if (kind === "pdf") setSizeHelp("That file is too large: 25 MB at most.");
+      else setNote("That file is too large: 25 MB at most.");
       return;
     }
+    setSizeHelp("");
     setBusy(true);
     setNote("");
     // 12 Dec 2026: straight to storage, so files over 4.5 MB work online too.
     const { uploadDirect } = await import("@/lib/porch/direct-upload");
-    const result = (await uploadDirect("/api/read-pdf", file, { key: open })) as { ok?: boolean; error?: string; body?: string };
+    const result = (await uploadDirect("/api/read-pdf", file, { key: open })) as { ok?: boolean; error?: string; body?: string; tooBig?: boolean };
     setBusy(false);
+    if (!result?.ok && result?.tooBig && kind === "pdf") {
+      setSizeHelp(result.error ?? "That file is too large: 25 MB at most.");
+      return;
+    }
     if (!result?.ok || typeof result.body !== "string") {
       setNote(result?.error ?? "Couldn't put that PDF in the book.");
       return;
@@ -972,6 +982,14 @@ function ReadPage() {
       {open === "bible" ? <BibleView onStudyTools={() => setStudy(true)} /> : null}
       {open === "bible" ? null : <ReadHome books={library} onOpen={(key) => void openBook(key)} devotion={devotion} admin={founder} seed={seed} />}
       {note && !open ? <p className="text-sm text-muted">{note}</p> : null}
+      {sizeHelp
+        ? createPortal(
+            <div className="cph-float">
+              <CompressRefusal message={sizeHelp} onClose={() => setSizeHelp("")} />
+            </div>,
+            document.body,
+          )
+        : null}
       {/* 11 Dec 2026: the old "Shelf tools" (covers, butterflies, rename, select, add) are gone from Read:
           admins add and change books on their own page, Manage books (/read-books). */}
       {open === "bible" && study ? createPortal(<Suspense fallback={<Opening label="Opening the Bible…" onBack={() => setStudy(false)} />}><BibleReader onBack={() => setStudy(false)} onSwitch={(to) => { setStudy(false); void switchTo(to); }} /></Suspense>, document.body) : null}
@@ -1115,6 +1133,7 @@ function ReadPage() {
           onSave={() => void save()}
           extra={
             canEdit ? (
+              <>
               <label className="min-h-12 cursor-pointer font-semibold text-[var(--pb-main)]">
                 {busy ? "Uploading…" : "Upload PDF"}
                 <input
@@ -1129,6 +1148,10 @@ function ReadPage() {
                   }}
                 />
               </label>
+              <span className="block text-sm">
+                <CompressLine />
+              </span>
+              </>
             ) : null
           }
           onClose={() => {

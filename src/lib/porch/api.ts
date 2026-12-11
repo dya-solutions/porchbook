@@ -584,6 +584,10 @@ export const createPost = createServerFn({ method: "POST" })
     // "Ready for real members": the photo itself goes to Blob storage; the post keeps a reference.
     let photo = data.photo;
     if (data.photo) {
+      // 12 Dec 2026: the church's storage allowance (church-storage.server.ts).
+      const { roomFor } = await import("@/lib/porch/church-storage.server");
+      const full = await roomFor(sql, Number(church[0].porch_id), Math.floor((data.photo.length * 3) / 4));
+      if (full) return { ok: false as const, error: full };
       const { storeFile } = await import("@/lib/porch/stored-file.server");
       photo = await storeFile(`posts/p${church[0].porch_id}`, new Uint8Array(Buffer.from(data.photo, "base64")), data.photoMime || "image/jpeg");
     }

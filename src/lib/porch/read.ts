@@ -656,6 +656,12 @@ export const setReadCover = createServerFn({ method: "POST" })
     const porch = await myPorchId(sql, context.userId);
     const old = await sql.query<{ cover: string }>("select cover from read_docs where key = $1 and porch_id = $2", [data.key, porch]);
     if (!old.length) return { ok: false as const, error: "That book is not here." };
+    if (data.picture) {
+      // 12 Dec 2026: the church's storage allowance (church-storage.server.ts); the old cover stops counting.
+      const { roomFor } = await import("@/lib/porch/church-storage.server");
+      const full = await roomFor(sql, porch, Math.floor((data.picture.replace(/^data:[^,]*,/, "").length * 3) / 4), old[0].cover || null);
+      if (full) return { ok: false as const, error: full };
+    }
     const { storeDataUrl, deleteStored } = await import("@/lib/porch/stored-file.server");
     const stored = data.picture ? await storeDataUrl(`read-covers/p${porch}`, data.picture) : "";
     await sql`update read_docs set cover = ${stored}, cover_at = now() where key = ${data.key} and porch_id = ${porch}`;

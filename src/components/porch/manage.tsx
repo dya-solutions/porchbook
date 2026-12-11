@@ -28,6 +28,7 @@ import { ButtonSoundSetter } from "@/components/porch/button-sound";
 import { MessageSoundSetter } from "@/components/porch/message-sound";
 import { RhemaSetter } from "@/components/porch/rhema";
 import { EditWordsButton } from "@/components/porch/words";
+import { ChurchStorage } from "@/components/porch/storage-panel";
 import { TeamMessages } from "@/components/porch/act-as";
 import { formatWhen } from "@/lib/porch/model";
 import "./manage.css";
@@ -1020,6 +1021,7 @@ const SETTINGS: { key: string; name: string; hint: string; icon: string }[] = [
   { key: "sounds", name: "Sounds", hint: "The small sounds members hear on buttons and messages", icon: "sound" },
   { key: "rhemaclip", name: "Rhemaclip", hint: "A short video clip shown at the top of the porch", icon: "play" },
   { key: "words", name: "Edit words", hint: "Change the words on headings and buttons", icon: "pen" },
+  { key: "storage", name: "Storage", hint: "How much of your church's storage is used, and its biggest files", icon: "storage" },
 ];
 
 function SettingsPart({ filter, access }: { filter: string; access: ManageAccess }) {
@@ -1073,6 +1075,7 @@ function SettingsPart({ filter, access }: { filter: string; access: ManageAccess
           </div>
         </>
       ) : null}
+      {open.key === "storage" ? <ChurchStorage /> : null}
       {open.key === "words" ? (
         <div className="pb-card mg-card">
           <p className="mg-small" style={{ margin: 0 }}>Turn this on, then go to any screen: the words you can change are outlined. Press and hold one to type new words. Everyone in your church sees them.</p>

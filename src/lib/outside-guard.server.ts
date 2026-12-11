@@ -19,6 +19,12 @@ export const AGREED_HOSTS = [
   "youtube.com", "youtube-nocookie.com", "tiktok.com", "instagram.com", "bible.com", "biblegateway.com", "phaneroo.org",
   "rtc.live.cloudflare.com", "stun.cloudflare.com", "turn.cloudflare.com",
 ] as const;
+/**
+ * 12 Dec 2026 (JT): outside sites Porchbook only LINKS to (a person taps the link and the site opens
+ * in a new tab). The app never sends anything there itself.
+ *   - ilovepdf.com: "File too big? Compress it free at iLovePDF", under the book upload buttons.
+ */
+export const LINK_ONLY_HOSTS = ["ilovepdf.com"] as const;
 export const BLOCKED_HOSTS = [
   // The original creator's
   "onrender.com", // porchbook-calls (calls) and porchbook-audio (radio sound work)

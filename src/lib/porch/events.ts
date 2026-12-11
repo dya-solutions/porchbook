@@ -390,7 +390,12 @@ export const saveEvent = createServerFn({ method: "POST" })
     if (!data.startsOn) return { ok: false as const, error: "Choose the date it starts." };
     const endsOn = data.endsOn && data.endsOn >= data.startsOn ? data.endsOn : "";
     // "Ready for real members": the flyer itself goes to Blob storage; the event keeps a reference.
-    if (data.flyer) {
+    if (data.flyer?.startsWith("data:")) {
+      // 12 Dec 2026: the church's storage allowance (church-storage.server.ts).
+      const porch = await sql.query<{ id: number | null }>("select my_porch($1) as id", [context.userId]);
+      const { roomFor } = await import("@/lib/porch/church-storage.server");
+      const full = porch[0]?.id ? await roomFor(sql, Number(porch[0].id), Math.floor((data.flyer.replace(/^data:[^,]*,/, "").length * 3) / 4)) : null;
+      if (full) return { ok: false as const, error: full };
       const { storeDataUrl } = await import("@/lib/porch/stored-file.server");
       data.flyer = await storeDataUrl("events", data.flyer);
     }

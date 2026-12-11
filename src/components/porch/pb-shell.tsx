@@ -119,6 +119,14 @@ const STROKE = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeL
 export function PbIcon({ name, size = 24 }: { name: string; size?: number }) {
   const paths: Record<string, ReactNode> = {
     porch: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+    // 12 Dec 2026: Manage → Settings → Storage (a stack of storage).
+    storage: (
+      <>
+        <ellipse cx="12" cy="6" rx="8" ry="3" />
+        <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
+        <path className="pb-ico-cut" d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+      </>
+    ),
     tour: (
       <>
         <rect x="5" y="3" width="14" height="18" rx="1.5" />

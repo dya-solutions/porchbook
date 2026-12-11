@@ -166,7 +166,7 @@ export const Route = createFileRoute("/api/porch-test")({
             case "outsideGuard": {
               // 8 Dec 2026: does the server refuse the creator's and unagreed addresses (before any
               // request leaves), and still allow the agreed ones? Blocked tries never reach the network.
-              const { BLOCKED_HOSTS, blockedHost } = await import("@/lib/outside-guard.server");
+              const { BLOCKED_HOSTS, LINK_ONLY_HOSTS, blockedHost } = await import("@/lib/outside-guard.server");
               const tries = ["https://porchbook-calls.onrender.com/relay", "wss://porchbook-calls.onrender.com", "https://formsubmit.co/x", "https://api.x.ai/v1/chat/completions", "https://gate.grok.me/x", "https://api.anthropic.com/v1/messages"];
               const refused: string[] = [];
               for (const address of tries) {
@@ -174,7 +174,7 @@ export const Route = createFileRoute("/api/porch-test")({
                 if (error.includes("not an agreed outside service")) refused.push(address);
               }
               const agreed = ["https://api.brevo.com/v3/smtp/email", "https://www.youtube.com/embed/x", "https://fonts.googleapis.com/css2", "https://x.blob.vercel-storage.com/a", "https://phaneroo.org/wp-json", "https://rtc.live.cloudflare.com/v1/turn/keys/x/credentials/generate-ice-servers"];
-              return json({ ok: true, tries, refused, hosts: BLOCKED_HOSTS, agreedAllowed: agreed.filter((a) => !blockedHost(a)).length === agreed.length });
+              return json({ ok: true, tries, refused, hosts: BLOCKED_HOSTS, linkOnly: LINK_ONLY_HOSTS, agreedAllowed: agreed.filter((a) => !blockedHost(a)).length === agreed.length });
             }
             case "seedMySpace": {
               // A11 (7 Dec 2026): a note someone wrote in My Space before it was switched off,

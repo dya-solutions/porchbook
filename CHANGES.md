@@ -1656,6 +1656,37 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Not tested here:** the real Vercel Blob signing and upload online (only test data on this computer). The first real upload on the live site is the proof. If Blob refuses it, the admin sees "The upload stopped…" and nothing changes.
 - **Two-church test: 482 passed, 0 failed.**
 
+### 45. Bigger book and prayer files, a storage allowance per church, and a compress link (12 Dec 2026)
+
+- **Why:** a real church book (13 MB) was refused ("8 MB at most").
+- **New limits:** a book file may be up to **25 MB** (was 8 MB), prayer music up to **20 MB** (was 10 MB). All the other upload checks are unchanged:
+  - admins only;
+  - the file types;
+  - checked again after it lands;
+  - only the church's own books.
+- **Opening big books now works online too.** Vercel won't send back more than 4.5 MB in one answer, and opening a book sent the whole PDF at once. So any PDF over 4.5 MB would have uploaded and then failed to open. The app now fetches a book in 3 MB pieces (src/lib/porch/book-pieces.ts; /api/read-pdf answers Range requests). Downloading a book for offline reading works the same way.
+- **Storage allowance per church: 150 MB** for all its uploaded files (src/lib/porch/church-storage.server.ts, church-storage.ts):
+  - **What counts:** books, book covers, prayer music, post photos, event flyers and the church photo. Profile pictures, chat photos, note pictures and office PDFs don't count: they aren't the church's uploads.
+  - **Refused when full:** an upload that would go over is refused before anything is sent, with a clear message. For example: "Your church's storage is full: 140 MB of 150 MB is used, and this file needs 13 MB. An admin can delete big files in Manage → Settings → Storage." A file that replaces another (prayer music, a book's PDF, a cover, the church photo) only counts the difference.
+  - **Manage → Settings → Storage:** "Storage used: X MB of 150 MB", a bar, and the 25 biggest files, each with a Delete button (asks first). Deleting keeps the book, post or event, without that file.
+  - **Platform → Storage (owner only):**
+    - total Blob storage across all churches, "X MB of 1 GB (free plan)", with a warning from 80%;
+    - each church's use;
+    - setting one church's allowance (10 to 1024 MB).
+  - **Measuring sizes:** each file in Blob is measured once (one "head" call), and the size is kept next to it, so the free plan's monthly calls aren't spent. The Platform total uses Blob's own list (one call per 1,000 files).
+- **Compress link (books):**
+  - **Always shown:** under every PDF upload button in Manage books (and the "Upload PDF" of an empty book in Read) there is a small line, "File too big? Compress it free at iLovePDF ↗" (opens https://www.ilovepdf.com/compress_pdf in a new tab), with the grey note "iLovePDF is an outside service; use it only for files meant to be shared."
+  - **On a size refusal:** a PDF refused for size (over 25 MB, or the church's storage full) shows the message with the same link as a button, "Compress it free, then upload again".
+  - **Not shown in the reader's top bar:** the reader's small "Replace" button sits in its top bar, so there the link only appears with a refusal, not always.
+- **Prayer music too big:** the message says the limit and suggests a shorter song or a lower-quality MP3 (128 kbps). There is no link.
+- **iLovePDF on the outside list:** added to src/lib/outside-guard.server.ts as a **link only** (LINK_ONLY_HOSTS). The app never sends anything there itself.
+- **Tested** (two-church test, 496 passed, 0 failed):
+  - a 12.6 MB PDF uploads and opens in 3 MB pieces; files over 25 MB (books) or 20 MB (prayer music) are refused;
+  - the allowance refuses an upload that would go over, and deleting a file frees its space;
+  - the other church and members can't see or delete files, and only the owner sees Platform → Storage and can change an allowance;
+  - the Storage page, the compress line under every PDF button, and the compress button on a size refusal all show.
+- **Not tested here:** real Vercel Blob (the measuring, the pieces and the total online). The first big book opened on the live site is the proof.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

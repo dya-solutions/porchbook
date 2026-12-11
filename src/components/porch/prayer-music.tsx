@@ -10,7 +10,7 @@ import { setPrayer } from "@/lib/porch/rhema";
 import { playSound, stopSound, useBgPlayer, pauseSound, resumeSound } from "@/lib/porch/bg-player";
 import { prayerSound, reloadPrayer, usePrayerInfo } from "@/components/porch/prayer";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 20 * 1024 * 1024;
 
 function nameOf(kind: string, name: string) {
   if (kind === "upload") return name || "Your uploaded music";
@@ -21,7 +21,7 @@ function nameOf(kind: string, name: string) {
 async function uploadMusic(file: File, onProgress: (percent: number) => void): Promise<string | null> {
   const lower = file.name.toLowerCase();
   if (!lower.endsWith(".mp3") && !lower.endsWith(".m4a") && !lower.endsWith(".aac")) return "Use an MP3 or M4A sound file.";
-  if (file.size > MAX_BYTES) return "That file is too large: 10 MB at most. A few minutes of music is plenty: it plays round and round.";
+  if (file.size > MAX_BYTES) return "That file is too large: 20 MB at most. Try a shorter song, or save the MP3 at a lower quality (128 kbps is plenty). It plays round and round, so a few minutes is enough.";
   // 12 Dec 2026: straight to storage (never through Porchbook's server), then checked there.
   const result = await uploadDirect("/api/prayer-music", file, {}, onProgress);
   return result.ok ? null : (result.error ?? "The upload stopped. Check the connection and try again.");
@@ -155,7 +155,7 @@ export function PrayerMusic() {
 
       <section className="pb-card pm-box" aria-label="Upload a sound file">
         <h2 className="pb-ttl pm-sub">Upload</h2>
-        <p className="pb-quiet pm-small">The best way: an MP3 or M4A file, up to 10 MB. It plays round and round, so a few minutes is plenty.</p>
+        <p className="pb-quiet pm-small">The best way: an MP3 or M4A file, up to 20 MB. It plays round and round, so a few minutes is plenty.</p>
         <label className="pb-btn pm-upload">
           Upload a sound file
           <input

@@ -4,8 +4,10 @@ import { getSql } from "@/lib/db";
 import { bookFromFile } from "@/lib/porch/pdf-book.server";
 
 const KEPT = new Set(["bible", "devotion", "notebook"]);
-/** 12 Dec 2026: what a church book can be uploaded as (8 MB at most, as before). */
-export const BOOK_MAX_BYTES = 8_000_000;
+/** What a church book can be uploaded as: 25 MB at most (8 MB until JT raised it, 12 Dec 2026). */
+/** One piece of a book sent back to the app (under Vercel's 4.5 MB). */
+const PIECE_BYTES = 3 * 1024 * 1024;
+export const BOOK_MAX_BYTES = 25 * 1024 * 1024;
 const BOOK_TYPES: Record<string, string> = {
   pdf: "application/pdf",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -35,13 +37,26 @@ export const Route = createFileRoute("/api/read-pdf")({
         });
         if (!pdf) return new Response("That PDF is not here yet.", { status: 404 });
         // From Blob storage (or the database, for a PDF not yet moved).
-        const { storedResponse } = await import("@/lib/porch/stored-file.server");
-        return storedResponse(pdf, "application/pdf", "private, no-store");
+        // 12 Dec 2026: Vercel won't send back more than 4.5 MB at once, so the app asks for a big book
+        // in pieces (Range, 3 MB each). Without a Range the whole file comes back (small books, old apps).
+        const files = await import("@/lib/porch/stored-file.server");
+        const match = request.headers.get("range")?.match(/^bytes=(\d*)-(\d*)$/);
+        if (!match) return files.storedResponse(pdf, "application/pdf", "private, no-store");
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = Math.max(start, Math.min(match[2] ? Number(match[2]) : Infinity, start + PIECE_BYTES - 1));
+        const piece = await files.readStoredPiece(pdf, start, end, "application/pdf").catch(() => null);
+        if (!piece) return new Response("That PDF is missing.", { status: 404 });
+        if (start >= piece.total) return new Response(null, { status: 416, headers: { "content-range": `bytes */${piece.total}` } });
+        const last = start + piece.bytes.length - 1;
+        return new Response(new Uint8Array(piece.bytes), {
+          status: 206,
+          headers: { "content-type": "application/pdf", "content-range": `bytes ${start}-${last}/${piece.total}`, "accept-ranges": "bytes", "cache-control": "private, no-store" },
+        });
       },
       POST: async ({ request }) => {
         // 12 Dec 2026: the file goes straight to storage (direct-upload.server.ts: start, sign, saved),
         // never through here (Vercel limits a request to 4.5 MB). Same checks as before: admins only,
-        // a PDF, Word, EPUB or text file, 8 MB at most, into one of the church's own books.
+        // a PDF, Word, EPUB or text file, 25 MB at most, into one of the church's own books.
         const { directUploadPost, keepUpload, dropUpload } = await import("@/lib/porch/direct-upload.server");
         const sql = await getSql();
         const bookKey = (body: Record<string, unknown>) => String(body.key ?? "").trim().slice(0, 40);
@@ -63,7 +78,10 @@ export const Route = createFileRoute("/api/read-pdf")({
             return id ? { folder: `read/p${id}`, types: BOOK_TYPES, maxBytes: BOOK_MAX_BYTES } : null;
           },
           wrongType: "Use a PDF, Word, EPUB, or text file.",
-          tooBig: "That file is too large: 8 MB at most.",
+          tooBig: "That file is too large: 25 MB at most.",
+          // Only a PDF is kept (other files just give their text), so only a PDF counts towards the allowance.
+          keeps: (ext) => ext === "pdf",
+          replacing: async (userId, body) => (await sql.query<{ pdf: string | null }>("select pdf from read_docs where key = $1 and porch_id = my_porch($2)", [bookKey(body), userId]))[0]?.pdf || null,
           start: async (userId, body) => ((await bookThere(userId, bookKey(body))) ? null : "Open one of your books, then choose a file."),
           saved: async (userId, file) => {
             const key = bookKey(file.body);

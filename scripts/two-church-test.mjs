@@ -820,9 +820,9 @@ try {
   const abeUpload = await uploadPrayer(abe);
   record("isolation", "pray", "A member who isn't an admin can't upload prayer music (refused before anything is sent)", abeUpload?.ok !== true && /Only an admin/.test(abeUpload?.error ?? ""), JSON.stringify(abeUpload));
   const bigWatch = watchUploads(ann);
-  const tooBig = await uploadPrayer(ann, "/prayer-quiet.mp3", "too-long.mp3", 12);
+  const tooBig = await uploadPrayer(ann, "/prayer-quiet.mp3", "too-long.mp3", 22);
   bigWatch.stop();
-  record("sanity", "pray", "Prayer music over 10 MB is refused before anything is sent", tooBig?.ok === false && /too large/.test(tooBig?.error ?? "") && !bigWatch.seen.some((r) => r.path.startsWith("/api/local-blob")), JSON.stringify({ tooBig, seen: bigWatch.seen }));
+  record("sanity", "pray", "Prayer music over 20 MB is refused before anything is sent, suggesting a shorter or lower-quality MP3 (no outside link)", tooBig?.ok === false && /too large: 20 MB/.test(tooBig?.error ?? "") && /shorter|lower quality/.test(tooBig?.error ?? "") && !/ilovepdf|https?:/i.test(tooBig?.error ?? "") && !bigWatch.seen.some((r) => r.path.startsWith("/api/local-blob")), JSON.stringify({ tooBig, seen: bigWatch.seen }));
   const notMusic = await uploadPrayer(ann, "/favicon.ico", "not-music.mp3");
   record("sanity", "pray", "A file that isn't really a sound file is refused after it lands (and removed)", notMusic?.ok === false && /MP3|M4A/.test(notMusic?.error ?? ""), JSON.stringify(notMusic));
   const notSoundName = await uploadPrayer(ann, "/favicon.ico", "picture.png");
@@ -846,59 +846,109 @@ try {
   const annBack = await ann.call("lib/porch/rhema.ts", "getPrayer");
   record("sanity", "pray", "…and the church's uploaded music is kept", annBack?.kind === "upload", JSON.stringify(annBack));
 
-  // ---- 12 Dec 2026: a church book PDF bigger than 5 MB, straight to storage ----
+  // ---- 12 Dec 2026: a 13 MB church book (a real one was refused at 8 MB), straight to storage;
+  //      read back in pieces; the storage allowance; the compress link ----
   {
-    /** A small valid PDF with one page of text, padded past the size wanted with an unused stream. */
-    const bigPdf = (text, padBytes) => {
-      const parts = [];
-      const offsets = [];
-      let at = 0;
-      const add = (s) => {
-        const b = Buffer.from(s, "latin1");
-        parts.push(b);
-        at += b.length;
-      };
-      add("%PDF-1.4\n");
-      const stream = `BT /F1 11 Tf 72 720 Td (${text}) Tj ET`;
+    /**
+     * A small valid PDF with one page of text, padded with an unused stream of zeros. Returned as
+     * the parts before and after the zeros, so a big one is put together inside the browser.
+     */
+    const pdfParts = (text, padBytes) => {
       const objs = [
         "<< /Type /Catalog /Pages 2 0 R >>",
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        `<< /Length ${padBytes} >>\nstream\n${"0".repeat(padBytes)}\nendstream`,
       ];
+      const stream = `BT /F1 11 Tf 72 720 Td (${text}) Tj ET`;
+      objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+      let head = "%PDF-1.4\n";
+      const offsets = [];
       objs.forEach((o, i) => {
-        offsets.push(at);
-        add(`${i + 1} 0 obj\n${o}\nendobj\n`);
+        offsets.push(head.length);
+        head += `${i + 1} 0 obj\n${o}\nendobj\n`;
       });
-      const xref = at;
-      add(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`);
-      add(`trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
-      return Buffer.concat(parts);
+      offsets.push(head.length);
+      head += `6 0 obj\n<< /Length ${padBytes} >>\nstream\n`;
+      const xref = head.length + padBytes + "\nendstream\nendobj\n".length;
+      const tail = `\nendstream\nendobj\nxref\n0 7\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+      return { head, pad: padBytes, tail, size: head.length + padBytes + tail.length };
     };
+    /** Upload a PDF made of those parts, the way the app's pages do. */
+    const uploadPdf = (p, parts, name, key) =>
+      p.page.evaluate(
+        async ({ parts, name, key }) => {
+          const file = new File([parts.head, new Uint8Array(parts.pad).fill(48), parts.tail], name, { type: "application/pdf" });
+          const mod = await import("/src/lib/porch/direct-upload.ts");
+          return { ...(await mod.uploadDirect("/api/read-pdf", file, { key })), size: file.size };
+        },
+        { parts, name, key },
+      );
     const made = await ann.call("lib/porch/read.ts", "addReadBook", { title: "Big Test Book" });
     const key = made?.key ?? "";
-    const pdf = bigPdf("Big test book page one. In the beginning was the Word, and the Word was with God.", 5_600_000);
+    const parts = pdfParts("Big test book page one. In the beginning was the Word, and the Word was with God.", 13_200_000);
     const bookWatch = watchUploads(ann);
-    const bookUp = await uploadAs(ann, "/api/read-pdf", { base64: pdf.toString("base64"), name: "big-book.pdf", extra: { key } });
+    const bookUp = await uploadPdf(ann, parts, "big-book.pdf", key);
     bookWatch.stop();
     const toRoutesB = bookWatch.seen.filter((r) => !r.path.startsWith("/api/local-blob"));
     const putB = bookWatch.seen.filter((r) => r.path.startsWith("/api/local-blob"));
-    record("sanity", "read", `An admin uploads a ${(pdf.length / 1048576).toFixed(1)} MB PDF to a church book; it goes straight to storage (Porchbook's route only gets small messages)`, bookUp?.ok === true && /Big test book page one/.test(String(bookUp.body ?? "")) && putB.length === 1 && putB[0].method === "PUT" && toRoutesB.length === 3 && toRoutesB.every((r) => r.size < 4096), JSON.stringify({ ok: bookUp?.ok, error: bookUp?.error, seen: bookWatch.seen }));
+    record("sanity", "read", `An admin uploads a ${(parts.size / 1048576).toFixed(1)} MB PDF to a church book (books may now be 25 MB); it goes straight to storage (Porchbook's route only gets small messages)`, bookUp?.ok === true && /Big test book page one/.test(String(bookUp.body ?? "")) && putB.length === 1 && putB[0].method === "PUT" && toRoutesB.length === 3 && toRoutesB.every((r) => r.size < 4096), JSON.stringify({ ok: bookUp?.ok, error: bookUp?.error, seen: bookWatch.seen }));
+    // Vercel won't send back more than 4.5 MB at once: the app reads a big book in 3 MB pieces.
     const abePdf = await abe.page.evaluate(async (k) => {
-      const r = await fetch(`/api/read-pdf?key=${k}`);
-      const b = new Uint8Array(await r.arrayBuffer());
-      return { status: r.status, size: b.length, head: String.fromCharCode(...b.slice(0, 5)) };
+      const piece = await fetch(`/api/read-pdf?key=${k}`, { headers: { Range: "bytes=0-" } });
+      const pieceBytes = (await piece.arrayBuffer()).byteLength;
+      const mod = await import("/src/lib/porch/book-pieces.ts");
+      const b = new Uint8Array(await mod.fetchBookPdf(k));
+      let zeros = true;
+      for (let i = 4096; i < b.length - 4096; i += 4096) if (b[i] !== 48) zeros = false;
+      return { pieceStatus: piece.status, pieceBytes, range: piece.headers.get("content-range"), size: b.length, head: String.fromCharCode(...b.slice(0, 5)), tail: String.fromCharCode(...b.slice(-6)), zeros };
     }, key);
     const benPdf = await ben.get(`/api/read-pdf?key=${key}`);
-    record("sanity", "read", "…members of that church open the whole PDF; another church can't", abePdf.status === 200 && abePdf.size === pdf.length && abePdf.head === "%PDF-" && benPdf.status === 404, JSON.stringify({ abePdf, ben: benPdf.status }));
-    const tooBigBook = await uploadAs(ann, "/api/read-pdf", { base64: bigPdf("too big", 8_100_000).toString("base64"), name: "huge.pdf", extra: { key } });
+    record("sanity", "read", "…members of that church open the whole PDF, sent back in pieces of 3 MB at most; another church can't", abePdf.pieceStatus === 206 && abePdf.pieceBytes === 3 * 1048576 && abePdf.range === `bytes 0-${3 * 1048576 - 1}/${parts.size}` && abePdf.size === parts.size && abePdf.head === "%PDF-" && abePdf.tail === "%%EOF\n" && abePdf.zeros && benPdf.status === 404, JSON.stringify({ abePdf, ben: benPdf.status }));
+    const tooBigBook = await uploadPdf(ann, pdfParts("too big", 25 * 1048576), "huge.pdf", key);
     const fakePdf = await uploadAs(ann, "/api/read-pdf", { from: "/favicon.ico", name: "fake.pdf", extra: { key } });
-    const abeBook = await uploadAs(abe, "/api/read-pdf", { base64: bigPdf("member", 10).toString("base64"), name: "m.pdf", extra: { key } });
-    const noBook = await uploadAs(ann, "/api/read-pdf", { base64: bigPdf("nowhere", 10).toString("base64"), name: "n.pdf", extra: { key: "bible" } });
-    record("sanity", "read", "Book uploads keep their checks: over 8 MB, not really a PDF, not an admin, or not one of the church's books are all refused", tooBigBook?.ok === false && /too large/.test(tooBigBook.error ?? "") && fakePdf?.ok === false && /isn't a PDF/.test(fakePdf.error ?? "") && abeBook?.ok === false && /pastor/.test(abeBook.error ?? "") && noBook?.ok === false, JSON.stringify({ tooBigBook, fakePdf, abeBook, noBook }));
-    await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [key] });
+    const abeBook = await uploadPdf(abe, pdfParts("member", 10), "m.pdf", key);
+    const noBook = await uploadPdf(ann, pdfParts("nowhere", 10), "n.pdf", "bible");
+    record("sanity", "read", "Book uploads keep their checks: over 25 MB (marked as too big, so the compress button shows), not really a PDF, not an admin, or not one of the church's books are all refused", tooBigBook?.ok === false && /too large: 25 MB/.test(tooBigBook.error ?? "") && tooBigBook.tooBig === true && fakePdf?.ok === false && /isn't a PDF/.test(fakePdf.error ?? "") && abeBook?.ok === false && /pastor/.test(abeBook.error ?? "") && noBook?.ok === false, JSON.stringify({ tooBigBook, fakePdf, abeBook, noBook }));
+
+    // The storage allowance: 150 MB a church unless the platform owner raises it.
+    const annStore = await ann.call("lib/porch/church-storage.ts", "churchStorage");
+    const has = (store, label) => (store?.files ?? []).find((f) => f.label === label);
+    const annBook = has(annStore, "Book file: Big Test Book");
+    const annSong = has(annStore, "Prayer music: our-prayer.mp3");
+    record("sanity", "storage", "An admin sees the church's storage: what's used of 150 MB, biggest files first, each with its size", annStore?.ok === true && annStore.allowance === 150 * 1048576 && annBook?.bytes === parts.size && annSong?.bytes === annUpload.size && annStore.files[0]?.label === "Book file: Big Test Book" && annStore.used >= parts.size + annUpload.size, JSON.stringify({ ...annStore, files: annStore?.files?.slice(0, 4) }));
+    const benStore = await ben.call("lib/porch/church-storage.ts", "churchStorage");
+    const abeStore = await abe.call("lib/porch/church-storage.ts", "churchStorage");
+    record("isolation", "storage", "Another church's admin sees only their own church's files; a member who isn't an admin sees none", benStore?.ok === true && !has(benStore, "Book file: Big Test Book") && !has(benStore, "Prayer music: our-prayer.mp3") && benStore.used < annStore.used && abeStore?.ok === false, JSON.stringify({ ben: benStore?.used, abe: abeStore?.error }));
+    const benDelete = await ben.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "book", key });
+    const abeDelete = await abe.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "book", key });
+    const stillThere = (await ann.call("lib/porch/church-storage.ts", "churchStorage"))?.files?.some((f) => f.label === "Book file: Big Test Book");
+    record("isolation", "storage", "Another church's admin, or a member, can't delete the church's files", benDelete?.ok === false && abeDelete?.ok === false && stillThere === true, JSON.stringify({ benDelete, abeDelete }));
+    const annPlat = await ann.call("lib/porch/church-storage.ts", "platformStorage");
+    const annRaise = await ann.call("lib/porch/church-storage.ts", "setChurchAllowance", { porchId: 1, mb: 900 });
+    const olivePlat = await olive.call("lib/porch/church-storage.ts", "platformStorage");
+    const porchA = (olivePlat?.churches ?? []).find((c) => c.name === "Porch A");
+    record("sanity", "storage", "The platform owner sees Blob's total as X MB of 1 GB (free plan) and each church's use; a church admin can't see it or raise an allowance", olivePlat?.ok === true && olivePlat.limit === 1024 * 1048576 && olivePlat.total >= annStore.used && porchA?.used === annStore.used && porchA?.allowance === 150 * 1048576 && annPlat?.ok === false && annRaise?.ok === false, JSON.stringify({ total: olivePlat?.total, files: olivePlat?.files, porchA, annPlat: annPlat?.error, annRaise: annRaise?.error }));
+    // Make Porch A's allowance just a little more than it uses now.
+    const tight = Math.ceil(annStore.used / 1048576) + 2;
+    const setTight = await olive.call("lib/porch/church-storage.ts", "setChurchAllowance", { porchId: porchA?.id, mb: tight });
+    const tightStore = await ann.call("lib/porch/church-storage.ts", "churchStorage");
+    record("sanity", "storage", `The platform owner raises (or sets) one church's allowance (Porch A: ${tight} MB for this test)`, setTight?.ok === true && tightStore?.allowance === tight * 1048576, JSON.stringify({ setTight, allowance: tightStore?.allowance }));
+    const songAgain = await uploadPrayer(ann, "/prayer-quiet.mp3", "our-prayer.mp3", 6);
+    record("sanity", "storage", "…replacing the prayer music with one the same size still fits (the old file stops counting)", songAgain?.ok === true, JSON.stringify(songAgain));
+    const made2 = await ann.call("lib/porch/read.ts", "addReadBook", { title: "Second Big Book" });
+    const fullWatch = watchUploads(ann);
+    const fullUp = await uploadPdf(ann, parts, "second.pdf", made2?.key ?? "");
+    fullWatch.stop();
+    record("sanity", "storage", "An upload that would go over the church's allowance is refused before anything is sent, with a clear message", fullUp?.ok === false && fullUp.full === true && fullUp.tooBig === true && /storage is full/.test(fullUp.error ?? "") && new RegExp(`of ${tight} MB`).test(fullUp.error ?? "") && /Manage → Settings → Storage/.test(fullUp.error ?? "") && !fullWatch.seen.some((r) => r.path.startsWith("/api/local-blob")), JSON.stringify({ fullUp, seen: fullWatch.seen }));
+    const annDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "book", key });
+    const afterDelete = await ann.call("lib/porch/church-storage.ts", "churchStorage");
+    const goneForAbe = await abe.get(`/api/read-pdf?key=${key}`);
+    record("sanity", "storage", "The admin deletes a file (Manage → Settings → Storage): its space is freed (the book stays, without the file)", annDelete?.ok === true && afterDelete?.ok === true && !has(afterDelete, "Book file: Big Test Book") && afterDelete.used <= annStore.used - parts.size + 1 && goneForAbe.status === 404, JSON.stringify({ used: afterDelete?.used, before: annStore.used, abe: goneForAbe.status }));
+    const fitsNow = await uploadPdf(ann, parts, "second.pdf", made2?.key ?? "");
+    record("sanity", "storage", "…and then the upload that didn't fit goes through", fitsNow?.ok === true, JSON.stringify({ ok: fitsNow?.ok, error: fitsNow?.error }));
+    await olive.call("lib/porch/church-storage.ts", "setChurchAllowance", { porchId: porchA?.id, mb: 150 });
+
+    await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [key, made2?.key ?? ""].filter(Boolean) });
   }
 
   // ---- Feedback ----
@@ -1767,6 +1817,7 @@ try {
   const o8 = await helper("outsideGuard");
   record("sanity", "outside", `The server refuses the creator's and unagreed addresses before anything leaves (${o8?.refused?.length ?? 0} of ${o8?.tries?.length ?? 0} refused)`, o8?.ok === true && o8.refused.length === o8.tries.length);
   record("sanity", "outside", "…and still allows the agreed ones (Brevo, YouTube, fonts, Vercel Blob, phaneroo.org)", o8?.agreedAllowed === true);
+  record("sanity", "outside", "iLovePDF is on the list as a link only (not blocked; the server never contacts it)", Array.isArray(o8?.linkOnly) && o8.linkOnly.includes("ilovepdf.com") && !o8.hosts.includes("ilovepdf.com"), JSON.stringify(o8?.linkOnly));
   // What phones run: the built app's own code files must not name any blocked address.
   const o8Assets = join(ROOT, ".vercel", "output", "static", "assets");
   const { readdirSync, existsSync } = await import("node:fs");
@@ -2209,6 +2260,54 @@ try {
     const after = await iv.locator(".invite-copy").innerText().catch(() => "");
     await iv.close().catch(() => {});
     record("sanity", "invite", "\"Copy invite link\" copies the join link and shows \"Copied\" briefly", said === "Copied" && /\/join\/[A-Z0-9-]+$/i.test(copied) && after === "Copy invite link", JSON.stringify({ said, copied, after }));
+  }
+
+  // ---------------- 12 Dec 2026: Manage → Settings → Storage, and the compress link (pages) ----------------
+  console.log("\nStorage page and the compress link");
+  {
+    const made = await ann.call("lib/porch/read.ts", "addReadBook", { title: "Compress Test Book" });
+    const made2 = await ann.call("lib/porch/read.ts", "addReadBook", { title: "Second Big Book" });
+    // A small real PDF with a line of words (the reader refuses a PDF with no words).
+    const words = "A small test book. In the beginning was the Word, and the Word was with God.";
+    const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", `<< /Length ${words.length + 32} >>\nstream\nBT /F1 11 Tf 72 720 Td (${words}) Tj ET\nendstream`, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+    let smallPdf = "%PDF-1.4\n";
+    const at = [];
+    objs.forEach((o, i) => { at.push(smallPdf.length); smallPdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xrefAt = smallPdf.length;
+    smallPdf += `xref\n0 6\n0000000000 65535 f \n${at.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`;
+    const small = await uploadAs(ann, "/api/read-pdf", { base64: Buffer.from(smallPdf, "latin1").toString("base64"), name: "small.pdf", extra: { key: made?.key ?? "" } });
+    void small;
+    const st = await ann.context.newPage();
+    await st.goto(`${BASE}/manage?s=settings&f=storage`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await st.waitForSelector(".st-file", { timeout: 60000 }).catch(() => {});
+    const stText = await st.locator(".mg-card").first().innerText().catch(() => "");
+    const stDeletes = await st.getByRole("button", { name: /^Delete / }).count().catch(() => 0);
+    record("sanity", "storage", "Manage → Settings → Storage shows \"Storage used: X MB of 150 MB\" and the biggest files, each with a Delete button", /Storage used: [0-9.]+ MB of 150 MB/.test(stText) && /Book file: Compress Test Book/.test(stText) && stDeletes >= 1, stText.slice(0, 300) || `${st.url()} :: ${(await st.locator("body").innerText().catch(() => "")).slice(0, 300)}`);
+    const label = small?.ok ? "Book file: Compress Test Book" : "";
+    await st.getByRole("button", { name: `Delete ${label}` }).click({ timeout: 5000 }).catch(() => {});
+    await st.getByRole("button", { name: "Yes, delete" }).click({ timeout: 5000 }).catch(() => {});
+    await st.waitForSelector(`text=Deleted: ${label}`, { timeout: 20000 }).catch(() => {});
+    const gone = !(((await ann.call("lib/porch/church-storage.ts", "churchStorage"))?.files ?? []).some((f) => f.label === label));
+    record("sanity", "storage", "…its Delete button asks first, then deletes the file", Boolean(label) && gone, JSON.stringify({ label, small }));
+    await st.close().catch(() => {});
+    // The compress link, under every PDF upload button in Manage books, and on a refusal for size.
+    const mbp = await ann.context.newPage();
+    await mbp.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await mbp.waitForSelector(".mbk-book", { timeout: 60000 }).catch(() => {});
+    const links = mbp.locator('a[href="https://www.ilovepdf.com/compress_pdf"]');
+    const linkCount = await links.count().catch(() => 0);
+    const books = await mbp.locator(".mbk-book").count().catch(() => 0);
+    const first = { text: await links.first().innerText().catch(() => ""), target: await links.first().getAttribute("target").catch(() => ""), rel: await links.first().getAttribute("rel").catch(() => "") };
+    const greyNote = await mbp.locator(".cph-line small", { hasText: "iLovePDF is an outside service; use it only for files meant to be shared." }).count().catch(() => 0);
+    record("sanity", "read", "Manage books: under every PDF upload button, \"File too big? Compress it free at iLovePDF ↗\" (new tab) and the grey note", books >= 2 && linkCount === books + 1 && greyNote === linkCount && /File too big\?|Compress it free at iLovePDF ↗/.test(first.text) && first.target === "_blank" && /noopener/.test(first.rel ?? ""), JSON.stringify({ books, linkCount, greyNote, first, url: mbp.url(), body: books ? "" : (await mbp.locator("body").innerText().catch(() => "")).slice(0, 400) }));
+    const row = mbp.locator(".mbk-book", { hasText: "Second Big Book" });
+    await row.locator('input[type=file][accept*=".pdf"]').setInputFiles({ name: "too-big.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(25 * 1048576 + 10, 48) }).catch(() => {});
+    await mbp.waitForSelector(".cph-refused", { timeout: 20000 }).catch(() => {});
+    const refusal = await row.locator(".cph-refused").innerText().catch(() => "");
+    const button = await row.locator(".cph-refused a.pb-btn").getAttribute("href").catch(() => "");
+    record("sanity", "read", "A PDF refused for size: the message says the limit and shows \"Compress it free, then upload again\" as a button", /25 MB at most/.test(refusal) && /Compress it free, then upload again/.test(refusal) && button === "https://www.ilovepdf.com/compress_pdf", refusal);
+    await mbp.close().catch(() => {});
+    await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [made?.key, made2?.key].filter(Boolean) });
   }
 
   // ---------------- 11 Dec 2026: Manage books, and the members' shelf of covers ----------------
