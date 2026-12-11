@@ -8,6 +8,7 @@ import { alertPermission, enableAlerts } from "@/lib/porch/alerts";
 import { listPeople, listThreads } from "@/lib/porch/api";
 import { myGroups, type PlainGroup } from "@/lib/porch/groups";
 import { myOfficeChats, type OfficeChat } from "@/lib/porch/offices";
+const DESK_STATUS = { sent: "Sent", seen: "Seen", confirmed: "Confirmed", answered: "Answered" } as const;
 import { formatWhen, type PublicProfile, type ThreadSummary } from "@/lib/porch/model";
 import { onlineState, usePorch } from "@/lib/porch/presence-store";
 import { PbAvatar, initialsOf } from "@/components/porch/pb-shell";
@@ -168,7 +169,7 @@ export function ChatList() {
     if (filter === "all" || filter === "offices") {
       for (const chat of offices) {
         if (!matches(`${chat.title} ${chat.officeName} ${chat.roomName} ${chat.lastBody}`)) continue;
-        list.push({ kind: "office", key: `o-${chat.officeKey}-${chat.room}-${chat.memberId}`, at: chat.lastAt, chat });
+        list.push({ kind: "office", key: `o-${chat.officeKey}-${chat.room}-${chat.memberId}-${chat.href ?? ""}`, at: chat.lastAt, chat });
       }
     }
     if (filter === "all" || filter === "groups") {
@@ -255,6 +256,31 @@ export function ChatList() {
                   {thread.unread > 0 ? <span className="pb-count">{thread.unread > 9 ? "9+" : thread.unread}</span> : null}
                 </span>
               </Link>
+            );
+          }
+          if (row.kind === "office" && row.chat.href) {
+            // 12 Dec 2026 (Part B): the new offices: my requests (with one status) and my team chats.
+            const chat = row.chat;
+            return (
+              <a key={row.key} href={chat.href} className="pb-chat-row">
+                <span className="pb-av tone-2" style={{ width: 48, height: 48, borderRadius: 24, fontSize: 17 }}>
+                  {initialsOf(chat.officeName.replace(/^(the )?office of (the )?/i, "Office "))}
+                </span>
+                <span className="pb-chat-words">
+                  <span className="pb-chat-name">
+                    <span className="pb-chat-title">{chat.title}</span>
+                    <span className={`pb-tag ${chat.team ? "is-accent" : "is-green"}`}>{chat.team ? "Team" : "Office"}</span>
+                  </span>
+                  <span className={`pb-chat-last${chat.waiting ? " is-unread" : ""}`}>
+                    {chat.team ? "" : `${chat.roomName}: `}
+                    {chat.lastBody}
+                  </span>
+                </span>
+                <span className="pb-chat-side">
+                  {chat.lastAt ? <time dateTime={chat.lastAt}>{formatWhen(chat.lastAt)}</time> : null}
+                  {chat.deskStatus ? <span className={`pb-tag ${chat.deskStatus === "sent" ? "is-quiet" : "is-green"}`}>{DESK_STATUS[chat.deskStatus]}</span> : null}
+                </span>
+              </a>
             );
           }
           if (row.kind === "office") {

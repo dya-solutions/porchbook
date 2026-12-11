@@ -27,7 +27,7 @@ const require = createRequire(join(ROOT, "package.json"));
 const { chromium } = require("playwright");
 
 /** Areas already made private (Stage 3 adds to this list, one area at a time). */
-const AREAS_DONE = ["branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings"];
+const AREAS_DONE = ["branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional"];
 
 const PORT = 8090;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -523,13 +523,13 @@ try {
   record("sanity", "offices", "Ann (A's admin) creates Porch A's Office of the Pastor", annMakes?.ok === true && annMakes?.key === "pastor");
   const annHead = await ann.call("lib/porch/offices.ts", "setOfficeHead", { key: "pastor", userId: ann.userId });
   record("sanity", "offices", "Ann (Porch A's admin) makes herself head of A's pastor's office", annHead?.ok === true);
-  const abeNote = await abe.call("lib/porch/offices.ts", "sendOfficeNote", { key: "pastor", room: "chat", body: "Office note in Porch A" });
-  record("sanity", "offices", "Abe can write to Porch A's pastor's office", abeNote?.ok === true);
-  const annOffice = await ann.call("lib/porch/offices.ts", "openOffice", { key: "pastor", room: "chat" });
-  record("sanity", "offices", "Ann (the head) sees Abe's note", has(annOffice, "Abe Member"));
-  const annBook = await ann.call("lib/porch/office-book.ts", "saveOfficeBook", { key: "pastor", title: "A book", body: "A secret office book" });
-  record("sanity", "offices", "Ann can write Porch A's office book", annBook?.ok === true);
-
+  // 12 Dec 2026 (Part B): members write through the new offices (office-desk.ts); Ann (the head) is on its team.
+  const abeNote = await abe.call("lib/porch/office-desk.ts", "deskSend", { key: "pastor", room: "chat", body: "Office note in Porch A" });
+  record("sanity", "offices", "Abe can write to Porch A's pastor's office", abeNote?.ok === true, JSON.stringify(abeNote));
+  const annOffice = await ann.call("lib/porch/office-desk.ts", "deskInbox", { key: "pastor", filter: "open" });
+  record("sanity", "offices", "Ann (the head) sees Abe's note in the office's inbox", has(annOffice, "Abe Member"));
+  const annTeamSays = await ann.call("lib/porch/office-desk.ts", "deskTeamChat", { key: "pastor", body: "A secret office team message" });
+  record("sanity", "offices", "Ann can write in Porch A's office team chat", annTeamSays?.ok === true);
   // Porch B makes its own offices; none of them may appear in Porch A.
   await ben.call("lib/porch/offices.ts", "createOffice", { name: "Office of the Pastor", actions: ["thanks", "chat", "appoint", "calendar", "account", "official"] });
   await ben.call("lib/porch/offices.ts", "createOffice", { name: "Missions", actions: ["chat"] });
@@ -539,10 +539,6 @@ try {
   const abeAfterB = await abe.call("lib/porch/offices.ts", "listOffices");
   record("isolation", "offices", "Offices created by Porch B don't appear in Porch A (Ann's list)", !has(annAfterB, "Youth Desk B") && (annAfterB?.offices ?? []).length === 1);
   record("isolation", "offices", "Offices created by Porch B don't appear in Porch A (Abe's list)", !has(abeAfterB, "Youth Desk B") && !has(abeAfterB, "Missions"));
-  const abeOpensB = await abe.call("lib/porch/offices.ts", "openOffice", { key: "youth-desk-b" });
-  record("isolation", "offices", "Abe can't open Porch B's office by its name", abeOpensB?.ok === false);
-  const abeWritesB = await abe.call("lib/porch/offices.ts", "sendOfficeNote", { key: "youth-desk-b", room: "chat", body: "Sneaking into B" });
-  record("isolation", "offices", "Abe can't write to Porch B's office", abeWritesB?.ok === false);
   const annRenamesB = await ann.call("lib/porch/offices.ts", "updateOffice", { key: "youth-desk-b", name: "Taken over", actions: ["chat"] });
   const annRemovesB = await ann.call("lib/porch/offices.ts", "removeOffice", { key: "youth-desk-b" });
   const benStill = await ben.call("lib/porch/offices.ts", "listOffices");
@@ -562,64 +558,51 @@ try {
   const benHeadsAnn = await ben.call("lib/porch/offices.ts", "setOfficeHead", { key: "pastor", userId: ann.userId });
   record("isolation", "offices", "Ben is refused when he makes Ann (Porch A) a head", benHeadsAnn?.ok === false);
   await ben.call("lib/porch/offices.ts", "setOfficeHead", { key: "pastor", userId: ben.userId });
-  const benOffice = await ben.call("lib/porch/offices.ts", "openOffice", { key: "pastor", room: "chat" });
-  record("isolation", "offices", "Ben, head of B's pastor's office, sees none of Porch A's office notes", !has(benOffice, "Abe Member") && !has(benOffice, "Office note in Porch A"));
-  const benReadsBook = await ben.call("lib/porch/office-book.ts", "loadOfficeBook", { key: "pastor" });
-  record("isolation", "offices", "Ben can't read Porch A's office book", !has(benReadsBook, "A secret office book"));
-  // 7 Dec 2026 (A03): the H.O.O board is Phaneroo's alone, so Porch B is refused.
-  const benHoo = await ben.call("lib/porch/hoo-reports.ts", "loadHooBoard").then((r) => r).catch((e) => ({ refused: String(e) }));
-  record("isolation", "offices", "The H.O.O board is refused to Porch B (Phaneroo only) and shows nothing of Porch A", has(benHoo, "only for Phaneroo") && !has(benHoo, "Ann Admin") && !has(benHoo, "Abe Member"));
-  await ben.call("lib/porch/offices.ts", "saveCalendar", { key: "pastor", body: "Porch B calendar" });
-  const annCalendar = await ann.call("lib/porch/offices.ts", "openOffice", { key: "pastor", room: "calendar" });
-  record("isolation", "offices", "Ben's office calendar doesn't change Porch A's", !has(annCalendar, "Porch B calendar"));
   const annStillHead = await ann.call("lib/porch/offices.ts", "listOffices");
   record("isolation", "offices", "Ben choosing B's head doesn't change A's head", has(annStillHead, "Ann Admin") && !has(annStillHead, "Ben Other"));
+  const abeOpensB = await abe.call("lib/porch/office-desk.ts", "deskOffice", { key: "youth-desk-b" });
+  record("isolation", "offices", "Abe can't open Porch B's office by its name", abeOpensB?.ok === false);
+  const abeWritesB = await abe.call("lib/porch/office-desk.ts", "deskSend", { key: "youth-desk-b", room: "chat", body: "Sneaking into B" });
+  record("isolation", "offices", "Abe can't write to Porch B's office", abeWritesB?.ok === false);
+  const benOffice = await ben.call("lib/porch/office-desk.ts", "deskInbox", { key: "pastor", filter: "open" });
+  record("isolation", "offices", "Ben, head of B's pastor's office, sees none of Porch A's office notes", benOffice?.ok === true && !has(benOffice, "Abe Member") && !has(benOffice, "Office note in Porch A"), JSON.stringify(benOffice));
+  const benReadsBook = await ben.call("lib/porch/office-desk.ts", "deskTeamChat", { key: "pastor" });
+  record("isolation", "offices", "Ben's office team chat shows nothing of Porch A's", !has(benReadsBook, "A secret office team message"));
+  const benHoo = await ben.call("lib/porch/hoo-reports.ts", "loadHooBoard").then((r) => r).catch((e) => ({ refused: String(e) }));
+  record("isolation", "offices", "The old H.O.O board is refused to Porch B and shows nothing of Porch A", (benHoo?.ok === false || has(benHoo, "refused")) && !has(benHoo, "Ann Admin") && !has(benHoo, "Abe Member"));
+  await ben.call("lib/porch/office-desk.ts", "deskSettings", { key: "pastor", programme: "Porch B calendar" });
+  const annCalendar = await ann.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  record("isolation", "offices", "Ben's office weekly programme doesn't change Porch A's", !has(annCalendar, "Porch B calendar"));
 
-  // ---- Request status: Sent, Confirmed, Answered ----
-  const abeSent = await abe.call("lib/porch/offices.ts", "listOffices");
-  const abeRequest = (abeSent?.requests ?? []).find((r) => r.officeKey === "pastor" && r.room === "chat");
-  record("sanity", "offices", "Abe sees his request to the office as Sent", abeRequest?.status === "open");
-  const benMarksAbe = await ben.call("lib/porch/offices.ts", "setPrayerStatus", { key: "pastor", room: "chat", memberId: abe.userId, status: "received" });
-  record("isolation", "offices", "Ben (head of B's pastor's office) can't mark Abe's Porch A request", benMarksAbe?.ok === false);
-  const abeMarksOwn = await abe.call("lib/porch/offices.ts", "setPrayerStatus", { key: "pastor", room: "chat", memberId: abe.userId, status: "received" });
-  record("sanity", "offices", "Abe can't mark his own request Confirmed", abeMarksOwn?.ok === false);
-  const annConfirms = await ann.call("lib/porch/offices.ts", "setPrayerStatus", { key: "pastor", room: "chat", memberId: abe.userId, status: "received" });
-  const abeConfirmed = await abe.call("lib/porch/offices.ts", "listOffices");
-  record("sanity", "offices", "Ann (the head) marks it Confirmed and Abe sees Confirmed", annConfirms?.ok === true && (abeConfirmed?.requests ?? []).some((r) => r.officeKey === "pastor" && r.status === "received"));
-  await ann.call("lib/porch/offices.ts", "sendOfficeNote", { key: "pastor", room: "chat", memberId: abe.userId, body: "Ann's reply" });
-  const abeAnswered = await abe.call("lib/porch/offices.ts", "listOffices");
-  record("sanity", "offices", "When the office replies, Abe sees Answered", (abeAnswered?.requests ?? []).some((r) => r.officeKey === "pastor" && r.room === "chat" && r.status === "answered"));
-  const benRequests = await ben.call("lib/porch/offices.ts", "listOffices");
-  record("isolation", "offices", "Ben's requests list has none of Porch A's requests", !has(benRequests?.requests, "Office note in Porch A") && !has(benRequests?.requests, "Ann's reply"));
+  // ---- Request status: Sent, Seen, Confirmed / Answered (12 Dec: the new offices) ----
+  const abeSent = await abe.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  const abeRequest = (abeSent?.myRequests ?? []).find((r) => r.room === "chat");
+  record("sanity", "offices", "Abe sees his request to the office as Sent", abeRequest?.status === "sent", JSON.stringify(abeRequest));
+  const benMarksAbe = await ben.call("lib/porch/office-desk.ts", "deskAnswer", { key: "pastor", id: abeRequest?.id ?? 0, how: "reply", body: "Ben answering A" });
+  record("isolation", "offices", "Ben (head of B's pastor's office) can't answer Abe's Porch A request", benMarksAbe?.ok === false);
+  const abeMarksOwn = await abe.call("lib/porch/office-desk.ts", "deskAnswer", { key: "pastor", id: abeRequest?.id ?? 0, how: "reply", body: "Abe answering himself" });
+  record("sanity", "offices", "Abe can't answer his own request", abeMarksOwn?.ok === false);
+  await ann.call("lib/porch/office-desk.ts", "deskRequest", { key: "pastor", id: abeRequest?.id ?? 0 });
+  const abeSeen = await abe.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  record("sanity", "offices", "Ann (the head) opens it and Abe sees Seen", (abeSeen?.myRequests ?? []).some((r) => r.room === "chat" && r.status === "seen"));
+  await ann.call("lib/porch/office-desk.ts", "deskAnswer", { key: "pastor", id: abeRequest?.id ?? 0, how: "reply", body: "Ann's reply" });
+  const abeAnswered = await abe.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  record("sanity", "offices", "When the office replies, Abe sees Answered", (abeAnswered?.myRequests ?? []).some((r) => r.room === "chat" && r.status === "answered"));
+  const benRequests = await ben.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  record("isolation", "offices", "Ben's office page has none of Porch A's requests", !has(benRequests, "Office note in Porch A") && !has(benRequests, "Ann's reply"));
 
-  // ---- Office announcements (pinned at the top of My porch) ----
-  const abeAnnounces = await abe.call("lib/porch/offices.ts", "postAnnouncement", { key: "pastor", body: "Abe pretending" });
-  record("sanity", "offices", "A member who isn't the head can't post an office announcement", abeAnnounces?.ok === false);
+  // ---- Office announcements: switched off with the old offices (12 Dec) ----
   const annAnnounces = await ann.call("lib/porch/offices.ts", "postAnnouncement", { key: "pastor", body: "A pinned word for Porch A" });
   const abeSees = await abe.call("lib/porch/offices.ts", "listAnnouncements");
-  record("sanity", "offices", "Ann (the head) posts an announcement and Abe sees it", annAnnounces?.ok === true && has(abeSees, "A pinned word for Porch A") && has(abeSees, "Office of the Pastor"));
-  await ben.call("lib/porch/offices.ts", "postAnnouncement", { key: "pastor", body: "A pinned word for Porch B" });
-  const benSeesNotes = await ben.call("lib/porch/offices.ts", "listAnnouncements");
-  const abeSeesAgain = await abe.call("lib/porch/offices.ts", "listAnnouncements");
-  record("isolation", "offices", "Porch A's announcement doesn't show in Porch B", !has(benSeesNotes, "A pinned word for Porch A") && has(benSeesNotes, "A pinned word for Porch B"));
-  record("isolation", "offices", "Porch B's announcement doesn't show in Porch A", !has(abeSeesAgain, "A pinned word for Porch B"));
-  const oliveSees = await olive.call("lib/porch/offices.ts", "listAnnouncements");
-  record("isolation", "offices", "Phaneroo sees neither church's announcement", !has(oliveSees, "Porch A") && !has(oliveSees, "Porch B"));
-  const annAnnouncement = (abeSees ?? [])[0];
-  const benRemovesA = await ben.call("lib/porch/offices.ts", "removeAnnouncement", { id: annAnnouncement?.id ?? 0 });
-  const abeStillSees = await abe.call("lib/porch/offices.ts", "listAnnouncements");
-  record("isolation", "offices", "Ben can't remove Porch A's announcement", benRemovesA?.ok === false && has(abeStillSees, "A pinned word for Porch A"));
-  await ann.call("lib/porch/offices.ts", "postAnnouncement", { key: "pastor", body: "A newer word for Porch A" });
-  const abeNewest = await abe.call("lib/porch/offices.ts", "listAnnouncements");
-  record("sanity", "offices", "A new announcement replaces the office's last one", has(abeNewest, "A newer word for Porch A") && !has(abeNewest, "A pinned word for Porch A"));
+  record("sanity", "offices", "Office announcements are switched off (part of the old offices)", annAnnounces?.ok === false && !has(abeSees, "A pinned word for Porch A"));
 
-  // ---- Office conversations in Chat (Stage 4c) ----
+  // ---- Office conversations in Chat ----
   const abeChats = await abe.call("lib/porch/offices.ts", "myOfficeChats");
-  record("sanity", "chat", "Abe's Chat list shows his conversation with A's Office of the Pastor", Array.isArray(abeChats) && abeChats.some((c) => c.officeKey === "pastor" && c.lastBody === "Ann's reply" && c.waiting === true));
+  record("sanity", "chat", "Abe's Chat list shows his conversation with A's Office of the Pastor", Array.isArray(abeChats) && abeChats.some((c) => c.officeKey === "pastor" && c.lastBody === "Ann's reply" && c.waiting === true), JSON.stringify(abeChats));
   const annChats = await ann.call("lib/porch/offices.ts", "myOfficeChats");
-  record("sanity", "chat", "Ann (the head) sees Abe's office conversation in her Chat list", Array.isArray(annChats) && annChats.some((c) => c.asHead && c.title === "Abe Member"));
+  record("sanity", "chat", "Ann (on the office team) sees the office's team chat in her Chat list", Array.isArray(annChats) && annChats.some((c) => c.team && c.officeKey === "pastor"));
   const benChats = await ben.call("lib/porch/offices.ts", "myOfficeChats");
-  record("isolation", "chat", "Ben's Chat list has none of Porch A's office conversations", !has(benChats, "Abe Member") && !has(benChats, "Ann's reply") && !has(benChats, "Office note in Porch A"));
+  record("isolation", "chat", "Ben's Chat list has none of Porch A's office conversations", !has(benChats, "Abe Member") && !has(benChats, "Ann's reply") && !has(benChats, "Office note in Porch A") && !has(benChats, "A secret office team message"));
 
   // ---- Porch settings: theme and Tour doors (Stage 4c) ----
   const abeTheme = await abe.call("lib/porch/porch-look.ts", "setPorchTheme", { theme: "royal-night" });
@@ -946,17 +929,17 @@ try {
       return Buffer.from(p.head + "0".repeat(p.pad) + p.tail, "latin1");
     };
     const smallOffice = officePdf(2000);
-    const officeUp = await ann.call("lib/porch/office-book.ts", "saveReportPdf", { key: "pastor", part: "Storage test", name: "report.pdf", file: smallOffice.toString("base64") });
+    const officeUp = await uploadAs(ann, "/api/office-doc", { base64: smallOffice.toString("base64"), name: "report.pdf", extra: { key: "pastor" } });
     const withOffice = await ann.call("lib/porch/church-storage.ts", "churchStorage");
-    const officeRow = (withOffice?.files ?? []).find((f) => f.kind === "office" && f.key === "pastor/Storage test");
-    const benOffice = (await ben.call("lib/porch/church-storage.ts", "churchStorage"))?.files?.some((f) => f.kind === "office" && f.key === "pastor/Storage test");
-    record("sanity", "storage", "Office PDFs count towards the church's allowance and are listed with the other files (\"Office PDF: <office> · <page>\"); another church doesn't see them", officeUp?.ok === true && officeRow?.bytes === smallOffice.length && /^Office PDF: .+ · Storage test$/.test(officeRow?.label ?? "") && withOffice.used === tightStore.used + smallOffice.length && benOffice === false, JSON.stringify({ officeUp, officeRow, used: withOffice?.used, before: tightStore?.used }));
-    const bigOffice = await ann.call("lib/porch/office-book.ts", "saveReportPdf", { key: "pastor", part: "Too big for the allowance", name: "big-report.pdf", file: officePdf(4 * 1048576).toString("base64") });
-    record("sanity", "storage", "…an office PDF that would go over the allowance is refused with the same clear message", bigOffice?.ok === false && /storage is full/.test(bigOffice.error ?? ""), JSON.stringify(bigOffice));
-    const officeDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "office", key: "pastor/Storage test" });
-    const officeGone = !((await ann.call("lib/porch/church-storage.ts", "churchStorage"))?.files ?? []).some((f) => f.kind === "office" && f.key === "pastor/Storage test");
-    const officeOpen = await ann.get(`/api/office-pdf?key=pastor&part=${encodeURIComponent("Storage test")}`);
-    record("sanity", "storage", "…and an admin can delete one there (the PDF is gone from the office page)", officeDelete?.ok === true && officeGone && officeOpen.status === 404, JSON.stringify({ officeDelete, officeGone, status: officeOpen.status }));
+    const officeRow = (withOffice?.files ?? []).find((f) => f.kind === "office" && f.key === `pastor/${officeUp?.part}`);
+    const benOffice = (await ben.call("lib/porch/church-storage.ts", "churchStorage"))?.files?.some((f) => f.kind === "office" && f.key === `pastor/${officeUp?.part}`);
+    record("sanity", "storage", "Office documents count towards the church's allowance and are listed with the other files; another church doesn't see them", officeUp?.ok === true && officeRow?.bytes === smallOffice.length && /^Office document/.test(officeRow?.label ?? "") && !benOffice, JSON.stringify({ officeUp, officeRow }));
+    const bigOffice = await uploadAs(ann, "/api/office-doc", { base64: officePdf(4 * 1048576).toString("base64"), name: "big-report.pdf", extra: { key: "pastor" } });
+    record("sanity", "storage", "…an office document that would go over the allowance is refused with the same clear message", bigOffice?.ok === false && /storage is full/.test(bigOffice.error ?? ""), JSON.stringify(bigOffice));
+    const officeDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "office", key: `pastor/${officeUp?.part}` });
+    const officeGone = !((await ann.call("lib/porch/church-storage.ts", "churchStorage"))?.files ?? []).some((f) => f.kind === "office" && f.key === `pastor/${officeUp?.part}`);
+    const officeOpen = await ann.get(`/api/office-doc?key=pastor&part=${encodeURIComponent(officeUp?.part ?? "")}`);
+    record("sanity", "storage", "…and an admin can delete one there (it's gone from the office's documents)", officeDelete?.ok === true && officeGone && officeOpen.status === 404, JSON.stringify({ officeDelete, officeGone, status: officeOpen.status }));
     const annDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "book", key });
     const afterDelete = await ann.call("lib/porch/church-storage.ts", "churchStorage");
     const goneForAbe = await abe.get(`/api/read-pdf?key=${key}`);
@@ -2401,6 +2384,266 @@ try {
     const faq = await mb.evaluate(() => document.body.innerText);
     record("sanity", "read", "Help and FAQ answers \"How do I add books for my members?\"", faq.includes("How do I add books for my members?"), "");
     await mb.close().catch(() => {});
+  }
+
+  // ---------------- 12 Dec 2026: Read (notebook, devotionals) and the new offices ----------------
+  console.log("\nMy notebook: saved on the phone, synced, both versions kept");
+  {
+    const NB = "lib/porch/notebook-sync.ts";
+    const made = await abe.call(NB, "notebookPush", { id: "local-test-1", base: 0, title: "Sunday sermon", body: "Grace upon grace\n{{L:h}}Points{{}}\n• Faith" });
+    const all1 = await abe.call(NB, "notebookAll");
+    const note = made?.note ?? {};
+    record("sanity", "notebook", "A note written on the phone is synced to the account (it gets its account id)", made?.ok === true && /^note-/.test(note?.id ?? "") && (all1?.notes ?? []).some((n) => n.id === note.id && n.title === "Sunday sermon"), JSON.stringify(made));
+    const benAll = await ben.call(NB, "notebookAll");
+    record("isolation", "notebook", "Another person (Ben, Porch B) never sees Abe's notes", !has(benAll, "Sunday sermon") && !has(benAll, "Grace upon grace"));
+    const edit1 = await abe.call(NB, "notebookPush", { id: note.id, base: note.ver, title: "Sunday sermon", body: "Grace upon grace, edited on the phone" });
+    record("sanity", "notebook", "An edit from the same version simply saves", edit1?.ok === true && edit1.note?.body === "Grace upon grace, edited on the phone" && !edit1.copy);
+    // The same note changed in two places: the tablet still has the first version.
+    const clash = await abe.call(NB, "notebookPush", { id: note.id, base: note.ver, title: "Sunday sermon", body: "Grace upon grace, edited offline on the tablet" });
+    const all2 = await abe.call(NB, "notebookAll");
+    record("sanity", "notebook", "Changed in two places: BOTH versions are kept (the tablet's becomes \"(copy from this phone)\")", clash?.ok === true && Boolean(clash.copy) && (all2?.notes ?? []).some((n) => n.body === "Grace upon grace, edited on the phone") && (all2?.notes ?? []).some((n) => n.body === "Grace upon grace, edited offline on the tablet" && /copy from this phone/.test(n.title)), JSON.stringify(clash));
+    const lateDelete = await abe.call(NB, "notebookPush", { id: note.id, base: note.ver, title: "Sunday sermon", body: "old words", deleted: true });
+    const all3 = await abe.call(NB, "notebookAll");
+    record("sanity", "notebook", "A delete made on a phone that hadn't seen a later edit doesn't lose that edit", lateDelete?.ok === true && lateDelete.keptNewer === true && (all3?.notes ?? []).some((n) => n.id === note.id));
+    const pin = await abe.call(NB, "notebookPush", { id: note.id, base: edit1?.note?.ver ?? 0, title: "Sunday sermon", body: "Grace upon grace, edited on the phone", pinned: true });
+    record("sanity", "notebook", "Pinning a note keeps its words and date", pin?.ok === true && pin.note?.pinned === true && pin.note?.ver === edit1?.note?.ver);
+    const benTakes = await ben.call(NB, "notebookPush", { id: note.id, base: 0, title: "Ben's", body: "taking over" });
+    const abeStill = await abe.call(NB, "notebookAll");
+    record("isolation", "notebook", "Ben can't change or delete Abe's note by its id", (abeStill?.notes ?? []).some((n) => n.id === note.id && n.body === "Grace upon grace, edited on the phone") && benTakes?.note?.id !== note.id);
+    // On the phone, with no data.
+    const nbPage = abe.page;
+    await nbPage.goto(`${BASE}/read?open=notebook`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await nbPage.waitForSelector(".nbk-row", { timeout: 60000 }).catch(() => {});
+    await nbPage.waitForSelector(".nbk-status.is-synced", { timeout: 30000 }).catch(() => {});
+    const listed = await nbPage.evaluate(() => document.body.innerText);
+    record("sanity", "notebook", "The new notebook lists notes with their title, first line and date, pinned first", listed.includes("My notebook") && /pinned/i.test(listed) && listed.includes("Sunday sermon") && /Synced/.test(listed), listed.slice(0, 400).replace(/\s+/g, " "));
+    await abe.context.setOffline(true);
+    await nbPage.evaluate(() => window.dispatchEvent(new Event("offline")));
+    await nbPage.getByRole("button", { name: "New note" }).click().catch(() => {});
+    await nbPage.fill(".nbk-title", "Written with no data").catch(() => {});
+    await nbPage.click(".nbk-body").catch(() => {});
+    await nbPage.keyboard.type("Saved on this phone first").catch(() => {});
+    await wait(1200);
+    const offlineText = await nbPage.evaluate(() => document.body.innerText);
+    const onPhone = await nbPage.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("pb-notebook-v2:")).map((k) => localStorage.getItem(k)).join(""));
+    record("sanity", "notebook", "With no data, a new note is written and saved on the phone (\"Offline · saved on this phone\")", offlineText.includes("Offline · saved on this phone") && onPhone.includes("Written with no data"), offlineText.slice(0, 200));
+    await nbPage.getByRole("button", { name: "Back to my notes" }).click().catch(() => {});
+    await wait(600);
+    const offlineList = await nbPage.evaluate(() => document.body.innerText);
+    record("sanity", "notebook", "…and it's in the list, and the other notes still open, all with no data", offlineList.includes("Written with no data") && offlineList.includes("Sunday sermon"));
+    await abe.context.setOffline(false);
+    await nbPage.evaluate(() => window.dispatchEvent(new Event("online")));
+    await wait(6000);
+    const syncedText = await nbPage.evaluate(() => document.body.innerText);
+    const server = await abe.call(NB, "notebookAll");
+    record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\"", /Synced/.test(syncedText) && (server?.notes ?? []).some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first")), syncedText.slice(0, 200));
+  }
+
+  console.log("\nDevotionals: written ahead, shown on their day, Previous days");
+  {
+    const DV = "lib/porch/devotionals.ts";
+    const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    const today = day(0);
+    const t1 = await ann.call(DV, "saveDevotional", { day: today, title: "Abiding in the Vine", verse: "I am the vine; you are the branches.", reference: "John 15:5", message: "Stay close to Him today.", prayer: "Lord, keep me close." });
+    const t0 = await ann.call(DV, "saveDevotional", { day: day(-1), title: "Yesterday's word", message: "Yesterday's message." });
+    const t2 = await ann.call(DV, "saveDevotional", { day: day(2), title: "A word for later", message: "Not yet." });
+    record("sanity", "devotional", "An admin writes today's devotional, one for yesterday, and one ahead of time", Boolean(t1?.ok && t0?.ok && t2?.ok), JSON.stringify([t1, t0, t2]));
+    const twice = await ann.call(DV, "saveDevotional", { day: today, title: "Another today", message: "x" });
+    record("sanity", "devotional", "Only one devotional per day (a clear message)", twice?.ok === false && /already a devotional on that day/.test(twice.error ?? ""));
+    const abeToday = await abe.call(DV, "devotionalToday", { today });
+    record("sanity", "devotional", "A member sees today's devotional (verse, reference, message, prayer) and \"Previous days\"", abeToday?.devotional?.title === "Abiding in the Vine" && abeToday.devotional.reference === "John 15:5" && abeToday.devotional.prayer === "Lord, keep me close." && (abeToday.previous ?? []).some((p) => p.title === "Yesterday's word") && abeToday.canWrite === false, JSON.stringify(abeToday));
+    record("sanity", "devotional", "A devotional written for a later day doesn't show before its day", !has(abeToday, "A word for later"));
+    const abePeeks = await abe.call(DV, "openDevotional", { id: t2?.id ?? 0, today });
+    record("isolation", "devotional", "A member can't open a future devotional early", abePeeks?.ok === false);
+    const abeWrites = await abe.call(DV, "saveDevotional", { day: today, title: "Abe's", message: "x" });
+    const abeDeletes = await abe.call(DV, "deleteDevotional", { id: t1?.id ?? 0 });
+    record("isolation", "devotional", "A member can't write, edit or delete devotionals", abeWrites?.ok === false && abeDeletes?.ok === false);
+    const benToday = await ben.call(DV, "devotionalToday", { today });
+    const benDeletes = await ben.call(DV, "deleteDevotional", { id: t1?.id ?? 0 });
+    record("isolation", "devotional", "Porch B sees none of Porch A's devotionals and can't delete them", !has(benToday, "Abiding in the Vine") && !has(benToday, "Yesterday's word") && benDeletes?.ok === false);
+    const edit = await ann.call(DV, "saveDevotional", { id: t0?.id ?? 0, day: day(-1), title: "Yesterday's word (edited)", message: "Edited." });
+    const del = await ann.call(DV, "deleteDevotional", { id: t0?.id ?? 0 });
+    const list = await ann.call(DV, "listDevotionals", { today });
+    record("sanity", "devotional", "An admin edits and deletes past devotionals (Manage → Settings → Devotional lists them)", Boolean(edit?.ok && del?.ok && list?.ok) && (list.devotionals ?? []).length === 2 && !has(list, "Yesterday's word"), JSON.stringify(list?.devotionals?.map((d) => d.title)));
+    const shelf = await abe.call("lib/porch/read.ts", "loadReadShelf");
+    record("sanity", "devotional", "Writing devotionals makes \"Our own\" the church's devotional (Read shows today's title)", shelf?.devotion?.source === "own" && shelf.devotion.title === "Abiding in the Vine", JSON.stringify(shelf?.devotion));
+  }
+
+  console.log("\nOffices (12 Dec): front desk, team positions, inbox, notes, documents, team chat");
+  {
+    const DK = "lib/porch/office-desk.ts";
+    const hana = await person("Hana Head", "hana@two-church.test");
+    const dan = await person("Dan Deputy", "dan@two-church.test");
+    const sue = await person("Sue Secretary", "sue@two-church.test");
+    const max = await person("Max Teammember", "max@two-church.test");
+    const rob = await person("Rob Requester", "rob@two-church.test");
+    for (const p of [hana, dan, sue, max, rob]) {
+      await verify(p);
+      await helper("joinPorch", { email: p.email, porchId: porchA });
+    }
+    const abeMakes = await abe.call(DK, "deskCreate", { template: "counselling", name: "Counselling A", actions: ["chat"] });
+    record("isolation", "offices", "A member can't create an office", abeMakes?.ok === false);
+    const made = await ann.call(DK, "deskCreate", { template: "counselling", name: "Counselling A", description: "Private, confidential counselling", actions: ["chat", "appoint", "letter", "calendar"], head: hana.userId });
+    const key = made?.key ?? "";
+    record("sanity", "offices", "A Lead admin creates an office from a template (Counselling) and chooses its head", made?.ok === true && key === "counselling-a", JSON.stringify(made));
+    const robHome = await rob.call(DK, "deskHome");
+    const card = (robHome?.offices ?? []).find((o) => o.key === key);
+    record("sanity", "offices", "Members see it on the Offices tab with its one line and its head's name", card?.description === "Private, confidential counselling" && card?.headName === "Hana Head" && card?.myPosition === "" && card?.openCount === null, JSON.stringify(card));
+    const benHome = await ben.call(DK, "deskHome");
+    record("isolation", "offices", "Porch B doesn't see Porch A's office", !has(benHome, "Counselling A"));
+    const adds = [];
+    adds.push(await hana.call(DK, "deskSetTeam", { key, userId: dan.userId, position: "deputy" }));
+    adds.push(await hana.call(DK, "deskSetTeam", { key, userId: sue.userId, position: "secretary" }));
+    adds.push(await hana.call(DK, "deskSetTeam", { key, userId: max.userId, position: "member" }));
+    const page = await rob.call(DK, "deskOffice", { key });
+    record("sanity", "offices", "The head adds people with positions; the office page lists the team, head first", adds.every((r) => r?.ok) && (page?.team ?? []).map((t) => t.name).join(",") === "Hana Head,Dan Deputy,Sue Secretary,Max Teammember" && (page?.team ?? [])[1]?.positionName === "Deputy", JSON.stringify([adds, page?.team]));
+    const tryAdd = [];
+    for (const p of [dan, sue, max, rob]) tryAdd.push(await p.call(DK, "deskSetTeam", { key, userId: abe.userId, position: "member" }));
+    record("isolation", "offices", "Only the head (or a Lead admin) changes the team: the deputy, secretary, a member and a requester can't", tryAdd.every((r) => r?.ok === false));
+    const moTries = await mo.call(DK, "deskSetTeam", { key, userId: abe.userId, position: "member" });
+    const annSets = await ann.call(DK, "deskSetTeam", { key, userId: max.userId, position: "member" });
+    record("sanity", "offices", "A Lead admin can set an office's team; another admin level can't", annSets?.ok === true && moTries?.ok === false, JSON.stringify([annSets, moTries]));
+    const benAdds = await ben.call(DK, "deskSetTeam", { key, userId: ben.userId, position: "head" });
+    const hanaAddsBen = await hana.call(DK, "deskSetTeam", { key, userId: ben.userId, position: "member" });
+    record("isolation", "offices", "Nobody from Porch B can join or change Porch A's office team", benAdds?.ok === false && hanaAddsBen?.ok === false);
+    // A member's requests and one status.
+    const appt = await rob.call(DK, "deskSend", { key, room: "appoint", prefTime: "Friday 10:00", subject: "Marriage counselling", body: "We'd like to talk." });
+    const robPage = await rob.call(DK, "deskOffice", { key });
+    record("sanity", "offices", "A member books an appointment (day, time, reason): status Sent", appt?.ok === true && (robPage?.myRequests ?? []).some((r) => r.room === "appoint" && r.status === "sent"), JSON.stringify([appt, robPage?.myRequests]));
+    const noTime = await rob.call(DK, "deskSend", { key, room: "appoint", subject: "x" });
+    const notOffered = await rob.call(DK, "deskSend", { key, room: "thanks", body: "x" });
+    record("sanity", "offices", "An appointment needs a preferred time, and an action the office doesn't offer is refused", noTime?.ok === false && notOffered?.ok === false);
+    const inboxes = [];
+    for (const p of [hana, dan, sue, max]) inboxes.push(await p.call(DK, "deskInbox", { key, filter: "new" }));
+    record("sanity", "offices", "Everyone on the team sees the request in the shared inbox (New)", inboxes.every((r) => r?.ok && (r.requests ?? []).some((q) => q.memberName === "Rob Requester" && q.subject === "Marriage counselling")), JSON.stringify(inboxes[0]));
+    const outsiders = [];
+    for (const p of [ann, abe, rob, mo, ben, olive]) outsiders.push(await p.call(DK, "deskInbox", { key, filter: "open" }));
+    record("isolation", "offices", "Outside the team nobody sees the inbox: not a Lead admin, a member, the requester, another admin, Porch B or the platform owner", outsiders.every((r) => r?.ok === false && !has(r, "Marriage counselling")));
+    const annOpensReq = await ann.call(DK, "deskRequest", { key, id: appt?.id ?? 0 });
+    record("isolation", "offices", "…nor open the request itself", annOpensReq?.ok === false && !has(annOpensReq, "like to talk"));
+    await hana.call(DK, "deskRequest", { key, id: appt?.id ?? 0 });
+    const seen = await rob.call(DK, "deskOffice", { key });
+    record("sanity", "offices", "When the team opens it, the member sees Seen", (seen?.myRequests ?? []).some((r) => r.id === appt?.id && r.status === "seen"));
+    const maxReplies = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "reply", body: "Max answering" });
+    const maxNotes = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "note", body: "Max noting" });
+    record("isolation", "offices", "A team Member can read requests but not answer one that isn't assigned to them", maxReplies?.ok === false && maxNotes?.ok === false);
+    const sueAssigns = await sue.call(DK, "deskAssign", { key, id: appt?.id ?? 0, to: max.userId });
+    const danAssigns = await dan.call(DK, "deskAssign", { key, id: appt?.id ?? 0, to: max.userId });
+    const maxMine = await max.call(DK, "deskInbox", { key, filter: "mine" });
+    const hanaNew = await hana.call(DK, "deskInbox", { key, filter: "new" });
+    const hanaOpen = await hana.call(DK, "deskInbox", { key, filter: "open" });
+    record("sanity", "offices", "The deputy assigns it (\"Max is handling this\"); the secretary can't assign", sueAssigns?.ok === false && danAssigns?.ok === true && (maxMine?.requests ?? []).some((r) => r.id === appt?.id) && !(hanaNew?.requests ?? []).some((r) => r.id === appt?.id) && (hanaOpen?.requests ?? []).some((r) => r.id === appt?.id && r.assignedName === "Max Teammember"));
+    const benAssigns = await ben.call(DK, "deskAssign", { key, id: appt?.id ?? 0, to: ben.userId });
+    const toOutsider = await hana.call(DK, "deskAssign", { key, id: appt?.id ?? 0, to: abe.userId });
+    record("isolation", "offices", "Assigning to someone outside the team (or from Porch B) is refused", benAssigns?.ok === false && toOutsider?.ok === false);
+    const note = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "note", body: "Internal: checked the diary, Friday is full" });
+    const robSeesNote = await rob.call(DK, "deskMine", { key, id: appt?.id ?? 0 });
+    const robChatsNote = await rob.call("lib/porch/offices.ts", "myOfficeChats");
+    const robOfficeNote = await rob.call(DK, "deskOffice", { key });
+    const hanaSeesNote = await hana.call(DK, "deskRequest", { key, id: appt?.id ?? 0 });
+    record("isolation", "offices", "The assigned Member writes an internal note: the team sees it, the member never does (request, office page or Chat)", note?.ok === true && !has(robSeesNote, "checked the diary") && !has(robChatsNote, "checked the diary") && !has(robOfficeNote, "checked the diary") && (hanaSeesNote?.messages ?? []).some((m) => m.internal && m.body.includes("checked the diary")));
+    const suggest = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "suggest", time: "Saturday 11:00" });
+    const robSuggested = await rob.call(DK, "deskMine", { key, id: appt?.id ?? 0 });
+    record("sanity", "offices", "The office suggests another time: the member sees it (Answered)", suggest?.ok === true && robSuggested?.request?.offerTime === "Saturday 11:00" && robSuggested.request.status === "answered");
+    const benAccepts = await ben.call(DK, "deskAcceptTime", { key, id: appt?.id ?? 0 });
+    const accept = await rob.call(DK, "deskAcceptTime", { key, id: appt?.id ?? 0 });
+    const robConfirmed = await rob.call(DK, "deskMine", { key, id: appt?.id ?? 0 });
+    record("sanity", "offices", "The member accepts it: Confirmed (and nobody else can accept for them)", benAccepts?.ok === false && accept?.ok === true && robConfirmed?.request?.status === "confirmed" && robConfirmed.request.prefTime === "Saturday 11:00");
+    const letter = await rob.call(DK, "deskSend", { key, room: "letter", subject: "Membership letter" });
+    const sueConfirms = await sue.call(DK, "deskAnswer", { key, id: letter?.id ?? 0, how: "confirm" });
+    const robLetter = await rob.call(DK, "deskMine", { key, id: letter?.id ?? 0 });
+    record("sanity", "offices", "Request a letter: the secretary confirms it, the member sees Confirmed", Boolean(letter?.ok && sueConfirms?.ok) && robLetter?.request?.status === "confirmed");
+    const msg = await rob.call(DK, "deskSend", { key, room: "chat", body: "A private message from Rob" });
+    const reply = await hana.call(DK, "deskAnswer", { key, id: msg?.id ?? 0, how: "reply", body: "Hana's reply to Rob" });
+    const robMsg = await rob.call(DK, "deskMine", { key, id: msg?.id ?? 0 });
+    const robChats = await rob.call("lib/porch/offices.ts", "myOfficeChats");
+    record("sanity", "offices", "Send a message: the head replies, the member sees Answered, and it's in Chat → Offices", Boolean(reply?.ok) && robMsg?.request?.status === "answered" && has(robMsg, "Hana's reply to Rob") && (robChats ?? []).some((c) => c.officeKey === key && c.deskStatus === "answered" && c.lastBody === "Hana's reply to Rob"), JSON.stringify(robChats));
+    const abeMsg = await abe.call(DK, "deskSend", { key, room: "chat", body: "Abe's own counselling note" });
+    const robPeeks = await rob.call(DK, "deskMine", { key, id: abeMsg?.id ?? 0 });
+    const robPage2 = await rob.call(DK, "deskOffice", { key });
+    record("isolation", "offices", "Members only see their own requests (Rob can't open Abe's)", Boolean(abeMsg?.ok) && robPeeks?.ok === false && !has(robPage2, "Abe's own counselling note"));
+    const done = await hana.call(DK, "deskInbox", { key, filter: "done" });
+    record("sanity", "offices", "Done lists the confirmed and answered requests", (done?.requests ?? []).length >= 3);
+    // Documents.
+    const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n" + "x".repeat(2000), "latin1").toString("base64");
+    const docx = Buffer.from("PK\u0003\u0004" + "y".repeat(1500), "latin1").toString("base64");
+    const up = await uploadAs(hana, "/api/office-doc", { base64: pdf, name: "Counselling policy.pdf", extra: { key } });
+    const up2 = await uploadAs(dan, "/api/office-doc", { base64: docx, name: "Rota.docx", extra: { key } });
+    const up3 = await uploadAs(sue, "/api/office-doc", { base64: pdf, name: "Minutes.pdf", extra: { key } });
+    record("sanity", "offices", "Head, Deputy and Secretary upload documents (PDF and Word)", up?.ok === true && up2?.ok === true && up3?.ok === true, JSON.stringify([up, up2, up3]));
+    const refusedUp = [];
+    for (const p of [max, abe, ann, ben]) refusedUp.push(await uploadAs(p, "/api/office-doc", { base64: pdf, name: "Sneaky.pdf", extra: { key } }));
+    record("isolation", "offices", "A team Member, a church member, a Lead admin outside the team and Porch B can't upload", refusedUp.every((r) => r?.ok !== true), JSON.stringify(refusedUp.map((r) => r?.error)));
+    const fake = await uploadAs(hana, "/api/office-doc", { base64: Buffer.from("not really a pdf").toString("base64"), name: "fake.pdf", extra: { key } });
+    record("sanity", "offices", "A file that isn't what its name says is refused", fake?.ok !== true);
+    const maxDocs = await max.call(DK, "deskDocs", { key });
+    const part = (maxDocs?.docs ?? []).find((d) => d.name === "Counselling policy.pdf")?.part ?? "";
+    record("sanity", "offices", "The whole team sees the documents folder (including a team Member)", (maxDocs?.docs ?? []).length === 3 && maxDocs.canUpload === false, JSON.stringify(maxDocs));
+    const docOut = [];
+    for (const p of [ann, abe, rob, ben, olive]) docOut.push(await p.call(DK, "deskDocs", { key }));
+    record("isolation", "offices", "Nobody outside the team sees the documents list", docOut.every((r) => r?.ok === false && !has(r, "Counselling policy")));
+    const opens = [];
+    for (const p of [max, ann, abe, ben]) opens.push(await p.get(`/api/office-doc?key=${key}&part=${encodeURIComponent(part)}`));
+    record("isolation", "offices", "Only the team can open a document (a Lead admin, a member and Porch B get \"no\")", opens[0].status === 200 && opens[0].text.startsWith("%PDF") && opens.slice(1).every((r) => r.status === 403 && !r.text.includes("%PDF")), JSON.stringify(opens.map((o) => o.status)));
+    const oldRoute = await ann.get(`/api/office-pdf?key=${key}&part=${encodeURIComponent(part)}`);
+    record("isolation", "offices", "…the old office PDF address doesn't open it for an admin either", oldRoute.status === 403 || oldRoute.status === 404, String(oldRoute.status));
+    const comment = await max.call(DK, "deskComments", { key, part, body: "Looks good to me" });
+    const abeComment = await abe.call(DK, "deskComments", { key, part, body: "Abe sneaking" });
+    record("sanity", "offices", "The team comments on a document; outsiders can't read or comment", Boolean(comment?.ok) && has(comment, "Looks good to me") && abeComment?.ok === false);
+    const danDeletesHana = await dan.call(DK, "deskDocDelete", { key, part });
+    const maxDeletes = await max.call(DK, "deskDocDelete", { key, part });
+    const rotaPart = (maxDocs?.docs ?? []).find((d) => d.name === "Rota.docx")?.part ?? "";
+    const danDeletesOwn = await dan.call(DK, "deskDocDelete", { key, part: rotaPart });
+    record("sanity", "offices", "The deputy deletes only their own upload; a Member can't delete", danDeletesHana?.ok === false && maxDeletes?.ok === false && danDeletesOwn?.ok === true);
+    const storage = await ann.call("lib/porch/church-storage.ts", "churchStorage");
+    const docRows = (storage?.files ?? []).filter((f) => f.kind === "office" && f.key.startsWith(`${key}/`));
+    record("sanity", "offices", "Office documents count in the church's storage, listed without their names (\"Office document (private to the team of Counselling A)\")", docRows.length === 2 && docRows.every((f) => f.label === "Office document (private to the team of Counselling A)" && f.bytes > 1000) && !has(storage, "Counselling policy"), JSON.stringify(docRows));
+    const benStorage = await ben.call("lib/porch/church-storage.ts", "churchStorage");
+    record("isolation", "offices", "…and not in another church's storage", !has(benStorage, "Counselling A"));
+    // Team chat.
+    const hello = await max.call(DK, "deskTeamChat", { key, body: "Team hello from Max" });
+    const danChat = await dan.call(DK, "deskTeamChat", { key });
+    const chatOut = [];
+    for (const p of [ann, abe, rob, ben]) chatOut.push(await p.call(DK, "deskTeamChat", { key }));
+    record("sanity", "offices", "The team has a private team chat", Boolean(hello?.ok) && has(danChat, "Team hello from Max"));
+    record("isolation", "offices", "Nobody outside the team can read or write the team chat", chatOut.every((r) => r?.ok === false && !has(r, "Team hello")));
+    const maxChats = await max.call("lib/porch/offices.ts", "myOfficeChats");
+    const robChats2 = await rob.call("lib/porch/offices.ts", "myOfficeChats");
+    const annChats = await ann.call("lib/porch/offices.ts", "myOfficeChats");
+    record("sanity", "offices", "Chat → Offices shows the team chat marked Team (to the team only)", (maxChats ?? []).some((c) => c.team && c.officeKey === key && c.lastBody === "Team hello from Max") && !(robChats2 ?? []).some((c) => c.team) && !(annChats ?? []).some((c) => c.team && c.officeKey === key));
+    // Settings.
+    const settings = await hana.call(DK, "deskSettings", { key, positionNames: { member: "Counsellor" }, programme: "Tuesdays 2 pm to 5 pm" });
+    const danSettings = await dan.call(DK, "deskSettings", { key, programme: "Dan's programme" });
+    const annSettings = await ann.call(DK, "deskSettings", { key, programme: "Ann's programme" });
+    const robSees = await rob.call(DK, "deskOffice", { key });
+    record("sanity", "offices", "The head renames positions and writes the weekly programme; members read it", Boolean(settings?.ok) && robSees?.programme === "Tuesdays 2 pm to 5 pm" && (robSees?.team ?? []).some((t) => t.name === "Max Teammember" && t.positionName === "Counsellor"));
+    record("isolation", "offices", "The deputy and a Lead admin outside the team can't change the office's settings", danSettings?.ok === false && annSettings?.ok === false);
+    // Admins at a glance.
+    const glance = await ann.call(DK, "deskAdmin");
+    const row = (glance?.offices ?? []).find((o) => o.key === key);
+    record("sanity", "offices", "Manage → Offices shows each office's team and open requests at a glance (counts, not the requests)", Boolean(glance?.ok) && typeof row?.open === "number" && (row?.team ?? []).length === 4 && !has(glance, "Marriage counselling") && !has(glance, "Abe's own counselling note"), JSON.stringify(row));
+    const benGlance = await ben.call(DK, "deskAdmin");
+    record("isolation", "offices", "Porch B's Manage → Offices shows none of Porch A's", !has(benGlance, "Counselling A") && !has(benGlance, "Hana Head"));
+    const abeGlance = await abe.call(DK, "deskAdmin");
+    record("isolation", "offices", "A member gets no Manage → Offices", abeGlance?.ok === false);
+    const before = ((await ann.call(DK, "deskAdmin"))?.offices ?? []).map((o) => o.key);
+    const moves = await ann.call(DK, "deskMove", { key, up: true });
+    const order = ((await ann.call(DK, "deskAdmin"))?.offices ?? []).map((o) => o.key);
+    record("sanity", "offices", "An admin reorders offices", Boolean(moves?.ok) && order.indexOf(key) === Math.max(0, before.indexOf(key) - 1), order.join(","));
+    // The head stays until replaced.
+    const hanaLeaves = await hana.call(DK, "deskSetTeam", { key, userId: hana.userId, remove: true });
+    const newHead = await hana.call(DK, "deskSetTeam", { key, userId: dan.userId, position: "head" });
+    const after = await rob.call(DK, "deskOffice", { key });
+    record("sanity", "offices", "An office always keeps its head: making Dan head turns Hana into Deputy", hanaLeaves?.ok === false && Boolean(newHead?.ok) && (after?.team ?? [])[0]?.name === "Dan Deputy" && (after?.team ?? []).find((t) => t.name === "Hana Head")?.position === "deputy");
+    const leadRemoves = await ann.call(DK, "deskSetTeam", { key, userId: max.userId, remove: true });
+    const maxAfter = await max.call(DK, "deskInbox", { key, filter: "open" });
+    record("isolation", "offices", "Someone taken off the team loses the inbox straight away", Boolean(leadRemoves?.ok) && maxAfter?.ok === false);
+    // The old office functions are switched off (their data kept).
+    const oldOpen = await ann.call("lib/porch/offices.ts", "openOffice", { key, room: "chat" });
+    const oldAnn = await abe.call("lib/porch/offices.ts", "listAnnouncements");
+    const oldHoo = await olive.call("lib/porch/hoo-reports.ts", "loadHooBoard").catch((e) => ({ refused: String(e) }));
+    record("isolation", "offices", "The old office functions are switched off (an admin can't read every conversation through them)", oldOpen?.ok === false && !has(oldOpen, "Marriage counselling") && oldAnn?.ok === false && !has(oldHoo, "folders"));
+    for (const p of [hana, dan, sue, max, rob]) await p.context.close().catch(() => {});
   }
 
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------

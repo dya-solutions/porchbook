@@ -56,6 +56,7 @@ import { Route as ApiLineRelayRouteImport } from './routes/api/line-relay'
 import { Route as ApiLocalBlobRouteImport } from './routes/api/local-blob'
 import { Route as ApiNotePictureRouteImport } from './routes/api/note-picture'
 import { Route as ApiNuggetWorkerRouteImport } from './routes/api/nugget-worker'
+import { Route as ApiOfficeDocRouteImport } from './routes/api/office-doc'
 import { Route as ApiOfficePdfRouteImport } from './routes/api/office-pdf'
 import { Route as ApiPorchPostsRouteImport } from './routes/api/porch-posts'
 import { Route as ApiPorchTestRouteImport } from './routes/api/porch-test'
@@ -318,6 +319,11 @@ const ApiNuggetWorkerRoute = ApiNuggetWorkerRouteImport.update({
   path: '/api/nugget-worker',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOfficeDocRoute = ApiOfficeDocRouteImport.update({
+  id: '/api/office-doc',
+  path: '/api/office-doc',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOfficePdfRoute = ApiOfficePdfRouteImport.update({
   id: '/api/office-pdf',
   path: '/api/office-pdf',
@@ -497,6 +503,7 @@ export interface FileRoutesByFullPath {
   '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/nugget-worker': typeof ApiNuggetWorkerRoute
+  '/api/office-doc': typeof ApiOfficeDocRoute
   '/api/office-pdf': typeof ApiOfficePdfRoute
   '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
@@ -572,6 +579,7 @@ export interface FileRoutesByTo {
   '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/nugget-worker': typeof ApiNuggetWorkerRoute
+  '/api/office-doc': typeof ApiOfficeDocRoute
   '/api/office-pdf': typeof ApiOfficePdfRoute
   '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
@@ -648,6 +656,7 @@ export interface FileRoutesById {
   '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/nugget-worker': typeof ApiNuggetWorkerRoute
+  '/api/office-doc': typeof ApiOfficeDocRoute
   '/api/office-pdf': typeof ApiOfficePdfRoute
   '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
@@ -725,6 +734,7 @@ export interface FileRouteTypes {
     | '/api/local-blob'
     | '/api/note-picture'
     | '/api/nugget-worker'
+    | '/api/office-doc'
     | '/api/office-pdf'
     | '/api/porch-posts'
     | '/api/porch-test'
@@ -800,6 +810,7 @@ export interface FileRouteTypes {
     | '/api/local-blob'
     | '/api/note-picture'
     | '/api/nugget-worker'
+    | '/api/office-doc'
     | '/api/office-pdf'
     | '/api/porch-posts'
     | '/api/porch-test'
@@ -875,6 +886,7 @@ export interface FileRouteTypes {
     | '/api/local-blob'
     | '/api/note-picture'
     | '/api/nugget-worker'
+    | '/api/office-doc'
     | '/api/office-pdf'
     | '/api/porch-posts'
     | '/api/porch-test'
@@ -951,6 +963,7 @@ export interface RootRouteChildren {
   ApiLocalBlobRoute: typeof ApiLocalBlobRoute
   ApiNotePictureRoute: typeof ApiNotePictureRoute
   ApiNuggetWorkerRoute: typeof ApiNuggetWorkerRoute
+  ApiOfficeDocRoute: typeof ApiOfficeDocRoute
   ApiOfficePdfRoute: typeof ApiOfficePdfRoute
   ApiPorchPostsRoute: typeof ApiPorchPostsRoute
   ApiPorchTestRoute: typeof ApiPorchTestRoute
@@ -1310,6 +1323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNuggetWorkerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/office-doc': {
+      id: '/api/office-doc'
+      path: '/api/office-doc'
+      fullPath: '/api/office-doc'
+      preLoaderRoute: typeof ApiOfficeDocRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/office-pdf': {
       id: '/api/office-pdf'
       path: '/api/office-pdf'
@@ -1543,6 +1563,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLocalBlobRoute: ApiLocalBlobRoute,
   ApiNotePictureRoute: ApiNotePictureRoute,
   ApiNuggetWorkerRoute: ApiNuggetWorkerRoute,
+  ApiOfficeDocRoute: ApiOfficeDocRoute,
   ApiOfficePdfRoute: ApiOfficePdfRoute,
   ApiPorchPostsRoute: ApiPorchPostsRoute,
   ApiPorchTestRoute: ApiPorchTestRoute,

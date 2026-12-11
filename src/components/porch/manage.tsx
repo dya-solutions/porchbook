@@ -20,8 +20,11 @@ import { PbAvatar, PbIcon, reloadPorchLook, usePorchLook } from "@/components/po
 import { PorchPublicDesk } from "@/components/porch/public-views";
 import { InviteView } from "@/components/porch/invite-view";
 import { OfficesList } from "@/components/porch/office-screens";
+import { ManageOffices } from "@/components/porch/office-desk-view";
+import { shown } from "@/lib/porch/on-hold";
 import { PorchSettings } from "@/components/porch/porch-settings";
 import { DevotionSetting } from "@/components/porch/devotion-setting";
+import { DevotionalList } from "@/components/porch/devotionals-view";
 import { AdminsPanel } from "@/components/porch/admins-panel";
 import { BranchesPanel } from "@/components/porch/branches-panel";
 import { ButtonSoundSetter } from "@/components/porch/button-sound";
@@ -733,7 +736,8 @@ function TourDoors() {
 
 /* ---------------- Offices ---------------- */
 function OfficesPart({ access }: { access: ManageAccess }) {
-  if (access.level === "lead") return <OfficesList inManage />;
+  // 12 Dec 2026 (Part B): the new Manage → Offices (templates, teams, open requests at a glance).
+  if (access.level === "lead") return shown("oldOffices") ? <OfficesList inManage /> : <ManageOffices />;
   return (
     <>
       <p className="pb-quiet mg-small mg-pad">The offices you head. Members' requests, announcements and the office's own settings are inside each one.</p>
@@ -1054,6 +1058,8 @@ function SettingsPart({ filter, access }: { filter: string; access: ManageAccess
         <>
           <p className="pb-quiet mg-small mg-pad">What members read as "Today's devotional" on the Read screen.</p>
           <DevotionSetting />
+          <h3 className="pb-ttl mg-h2" style={{ fontSize: 18, marginTop: 16 }}>Your devotionals</h3>
+          <DevotionalList />
         </>
       ) : null}
       {open.key === "admins" ? <AdminsPanel compact /> : null}

@@ -20,6 +20,10 @@ export const Route = createFileRoute("/api/office-pdf")({
         const founder = [true, 1, "1", "t", "true"].includes(me[0]?.is_founder as never);
         const allowed = founder || heads.some((row) => (row.key === key || row.key === "hoo") && row.head_user_id === session.user.id);
         if (!allowed) return new Response("That office is locked.", { status: 403 });
+        // 12 Dec 2026 (Part B): office documents are only for the office's team (/api/office-doc).
+        const { docAccess } = await import("@/lib/porch/office-desk");
+        const team = await docAccess(sql, session.user.id, key);
+        if (!team.team) return new Response("Only this office's team can open its documents.", { status: 403 });
         const rows = await sql.query<{ pdf: string | null; hoo_pdf: string | null }>(
           "select pdf, hoo_pdf from office_pdfs where office_key = $1 and part = $2 and porch_id = my_porch($3)",
           [key, part, session.user.id],

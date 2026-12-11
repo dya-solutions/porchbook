@@ -149,19 +149,25 @@ export function ReadHome({
           </span>
         </button>
       ) : admin ? (
-        <Link to="/manage" search={{ s: "settings", f: "devotional" } as never} className="pb-card read-today">
+        <button type="button" className="pb-card read-today" onClick={() => onOpen("devotion-write")}>
           <span className="read-today-art" aria-hidden="true">
             <Icon name="sun" size={26} />
           </span>
           <span className="ofc-words">
-            <span className="ofc-name">Set up a devotional</span>
-            <span className="ofc-hint">Write your own or link one, in Manage → Settings</span>
+            <span className="ofc-name">Write devotional</span>
+            <span className="ofc-hint">Write today&apos;s, or ahead for later days. Or link a website in Manage → Settings → Devotional</span>
           </span>
-        </Link>
+        </button>
       ) : (
         <p className="pb-card read-empty">Your church hasn&apos;t added a devotional yet.</p>
       )}
 
+      {/* 12 Dec 2026: admins of a church that writes its own devotionals: "Write devotional". */}
+      {hasDevotion && admin && devotion.source === "own" ? (
+        <button type="button" className="pb-btn2 read-write-devo" onClick={() => onOpen("devotion-write")}>
+          Write devotional
+        </button>
+      ) : null}
       {/* 11 Dec 2026: admins get a clear "Manage books" button (its own page); members a tidy shelf of covers. */}
       <div className="read-sec-row">
         <p className="ofc-sec read-sec">Church books</p>

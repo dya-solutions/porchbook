@@ -784,6 +784,11 @@ export function AppFrame({
   useEffect(() => {
     appHydrated = true;
     setHydrated(true);
+    // 12 Dec 2026: the bottom menu hides while typing on a phone (typing-watch.ts).
+    void import("@/lib/porch/typing-watch").then((mod) => mod.watchTyping());
+    // 12 Dec 2026: the app's pages are kept on the phone (public/sw.js) for everyone, not only people
+    // with alerts on, so Read and My notebook open with no data.
+    if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => undefined);
   }, []);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });

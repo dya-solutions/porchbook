@@ -1,4 +1,5 @@
 import { PeepHole } from "@/components/porch/peep-hole";
+import { DeskHome } from "@/components/porch/office-desk-view";
 import { W, WHint, useWord, useWordsState } from "@/components/porch/words";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -1010,7 +1011,7 @@ function MyTwenty() {
       {mode === "offices" ? (
         <TourSlot>
           <div className="tour-sheet glass-edge w-full rounded-2xl bg-black p-4">
-            <OfficesHome />
+            {shown("oldOffices") ? <OfficesHome /> : <DeskHome />}
           </div>
         </TourSlot>
       ) : null}

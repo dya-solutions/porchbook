@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { shown, OLD_OFFICES_OFF } from "@/lib/porch/on-hold";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
@@ -70,8 +71,10 @@ export type OfficeKey = string;
  * Phaneroo's Office of the Pastor offers all six; its other offices offer "Contact the office".
  */
 export const OFFICE_ACTIONS = [
-  { key: "thanks", name: "Thank God with me", hint: "Share a testimony or prayer request" },
-  { key: "chat", name: "Contact the office", hint: "Send a private message" },
+  { key: "thanks", name: "Share a testimony", hint: "Thank God with the office" },
+  { key: "chat", name: "Send a message", hint: "A private conversation with the office" },
+  // 12 Dec 2026 (Part B): "Request a letter or document" (office-desk.ts).
+  { key: "letter", name: "Request a letter or document", hint: "For example a recommendation or membership letter" },
   { key: "appoint", name: "Book an appointment", hint: "Ask for a time to meet" },
   { key: "calendar", name: "Weekly programme", hint: "Services and meetings this week" },
   { key: "account", name: "Accountability", hint: "Report back on an assignment" },
@@ -177,6 +180,11 @@ function threadRoom(actions: OfficeAction[], room: PastorRoom | ""): string {
 
 // Set-up (tables, seeds, one-off tidying) runs as the database owner: it works across churches
 // on purpose and never answers a person. The database lock applies to everything else.
+/** 12 Dec 2026: the new offices (office-desk.ts) build on these tables. */
+export async function officesReady(sql: Sql, userId: string) {
+  await ensureOffices(sql, userId);
+}
+
 async function ensureOffices(sql: Sql, userId: string) {
   const { asOwner } = await import("@/lib/db");
   return asOwner(() => setUpOffices(sql, userId));
@@ -237,6 +245,8 @@ async function setUpOffices(sql: Sql, userId: string) {
   await sql`alter table office_messages add column if not exists official boolean not null default false`;
   // A closed door: the person's messages are held (they see "Not sent") until the head opens it.
   await sql`alter table office_messages add column if not exists held boolean not null default false`;
+  // 12 Dec 2026: an office team's internal note on a request (office-desk.ts): never shown to the member.
+  await sql`alter table office_messages add column if not exists internal boolean not null default false`;
   await sql`
     create table if not exists office_doors (
       office_key text not null,
@@ -368,7 +378,7 @@ export const listOffices = createServerFn({ method: "POST" })
        from office_threads t
        join offices o on o.key = t.office_key and o.porch_id = t.porch_id and o.removed_at is null
        join lateral (
-         select body, created_at from office_messages where thread_id = t.id order by created_at desc, id desc limit 1
+         select body, created_at from office_messages where thread_id = t.id and not internal order by created_at desc, id desc limit 1
        ) last on true
        where t.member_id = $1 and t.porch_id = my_porch($1) and t.room <> 'official' and o.head_user_id is distinct from $1
        order by last.created_at desc
@@ -424,6 +434,7 @@ export const openOffice = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key) return { ok: false as const, error: "That office is not here." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -645,6 +656,7 @@ export const sendOfficeNote = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.body) return { ok: false as const, error: "Write a note first." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -758,6 +770,7 @@ export const setPrayerStatus = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.memberId || !data.status) return { ok: false as const, error: "Choose a mark." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -793,6 +806,7 @@ export const saveCalendar = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     await ensureOffices(sql, context.userId);
@@ -816,6 +830,7 @@ export const listOfficeHolders = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
     await ensureOffices(sql, context.userId);
@@ -847,6 +862,7 @@ export const sendOfficial = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.body) return { ok: false as const, error: "Write the message first." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -897,6 +913,7 @@ export const setOfficeDoor = createServerFn({ method: "POST" })
     return { key: parseKey(raw.key), memberId: typeof raw.memberId === "string" ? raw.memberId : "", open: raw.open === true };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.memberId) return { ok: false as const, error: "Choose the person first." };
     const sql = await getSql();
     await ensureOffices(sql, context.userId);
@@ -1039,6 +1056,7 @@ export type OfficeAnnouncement = {
 export const listAnnouncements = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     const sql = await getSql();
     await ensureOffices(sql, context.userId);
     const isFounder = await founderFlag(sql, context.userId);
@@ -1069,6 +1087,7 @@ export const postAnnouncement = createServerFn({ method: "POST" })
     return { key: parseKey(raw.key), body: typeof raw.body === "string" ? clip(raw.body.trim(), 600) : "" };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key) return { ok: false as const, error: "That office is not here." };
     if (!data.body) return { ok: false as const, error: "Write the announcement first." };
     const sql = await getSql();
@@ -1092,6 +1111,7 @@ export const removeAnnouncement = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => ({ id: Number(asRecord(input).id) || 0 }))
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     const sql = await getSql();
     await ensureOffices(sql, context.userId);
     const rows = await sql<{ head_user_id: string | null }>`
@@ -1122,12 +1142,24 @@ export type OfficeChat = {
   /** True when the other side wrote last (the conversation is waiting for you). */
   waiting: boolean;
   asHead: boolean;
+  /** 12 Dec 2026 (Part B): an office team's private chat (marked "Team"). */
+  team?: boolean;
+  /** Where the row opens (the new offices). */
+  href?: string;
+  /** Sent, Seen, Confirmed or Answered (the new offices). */
+  deskStatus?: "sent" | "seen" | "confirmed" | "answered" | "";
 };
 
 /** Office conversations for the Chat list (Stage 4c): your own, and those sent to offices you head. */
 export const myOfficeChats = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    // 12 Dec 2026 (Part B): my own requests and my office team chats (office-desk.ts).
+    if (!shown("oldOffices")) {
+      const sql = await getSql();
+      const { deskChats } = await import("@/lib/porch/office-desk");
+      return (await deskChats(sql, context.userId)).map((chat) => ({ ...chat, status: (chat.status === "confirmed" ? "received" : chat.status === "answered" ? "answered" : "open") as PrayerStatus, deskStatus: chat.status }));
+    }
     const sql = await getSql();
     await ensureOffices(sql, context.userId);
     const rows = await sql.query<{

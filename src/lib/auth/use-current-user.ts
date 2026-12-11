@@ -82,7 +82,26 @@ function rememberedUser(): AppUser | null {
   }
 }
 
+// 12 Dec 2026: who was signed in on this phone, kept so the app (My notebook) still opens with no
+// data. Used only while the phone is offline; signing out (which needs data) clears it.
+const LAST = "porch-who-last";
+function offlineUser(): AppUser | null {
+  if (typeof window === "undefined" || navigator.onLine !== false) return null;
+  try {
+    const row = JSON.parse(localStorage.getItem(LAST) ?? "null") as Partial<AppUser> | null;
+    return row?.id ? { id: row.id, displayName: row.displayName ?? null, primaryEmail: row.primaryEmail ?? null, profileImageUrl: row.profileImageUrl ?? null, isDevFallback: false } : null;
+  } catch {
+    return null;
+  }
+}
+
 function remember(user: AppUser | null) {
+  try {
+    if (!user) localStorage.removeItem(LAST);
+    else localStorage.setItem(LAST, JSON.stringify({ id: user.id, displayName: user.displayName, primaryEmail: null, profileImageUrl: user.profileImageUrl }));
+  } catch {
+    /* storage refused */
+  }
   try {
     if (!user) sessionStorage.removeItem(WHO);
     else
@@ -126,6 +145,8 @@ export function useCurrentUserState(): CurrentUserState {
       return;
     }
     if (!isPending) {
+      // No data: that isn't signing out.
+      if (navigator.onLine === false) return;
       remember(null);
       setHeld(null);
       return;
@@ -138,6 +159,8 @@ export function useCurrentUserState(): CurrentUserState {
   }
   if (isPending && held) return { user: held, isPending: false };
   if (isPending && !pendingTooLong()) return { user: null, isPending: true };
+  const away = offlineUser();
+  if (away) return { user: away, isPending: false };
   return { user: null, isPending: false };
 }
 

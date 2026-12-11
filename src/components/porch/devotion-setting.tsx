@@ -31,7 +31,7 @@ export function DevotionSetting() {
 
   const choices: { key: DevotionSource; name: string; hint: string }[] = [
     { key: "none", name: "No devotional", hint: "The Read screen doesn't show one" },
-    { key: "own", name: "Our own", hint: "Type today's devotional here in the app" },
+    { key: "own", name: "Our own", hint: "Written by your admins, one for each day" },
     { key: "link", name: "A website", hint: "Your church's devotional page on the internet" },
   ];
   if (loaded.canFollowPhaneroo) choices.unshift({ key: "phaneroo", name: "Phaneroo's daily devotional", hint: "From phaneroo.org. It changes by itself each morning" });
@@ -74,6 +74,9 @@ export function DevotionSetting() {
         </label>
       ) : null}
       {source === "own" ? (
+        <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>Write your devotionals in the list below, one for each day (writing one chooses "Our own" by itself).</p>
+      ) : null}
+      {false ? (
         <>
           <label className="ofc-lbl">
             Today's title

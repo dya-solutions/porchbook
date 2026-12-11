@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { shown, OLD_OFFICES_OFF } from "@/lib/porch/on-hold";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { touchProfile } from "@/lib/porch/api";
@@ -81,6 +82,7 @@ export const loadOfficeBook = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), key: parseKey(raw.key) };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key) return { ok: false as const, error: "That office is not here." };
     const sql = await getSql();
     const porch = await myPorchId(sql, context.userId);
@@ -104,6 +106,7 @@ export const saveOfficeBook = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key) return { ok: false as const, error: "That office is not here." };
     if (!data.title) return { ok: false as const, error: "Write the title on the cover." };
     const sql = await getSql();
@@ -191,6 +194,7 @@ export const loadOfficeFile = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), key: parseKey(raw.key), part: typeof raw.part === "string" ? clip(raw.part, 80) : "", snapshot: raw.snapshot === true };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.part) return { ok: false as const, error: "That file is not here." };
     const sql = await getSql();
     const porch = await myPorchId(sql, context.userId);
@@ -264,6 +268,7 @@ export const saveOfficeFile = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.part) return { ok: false as const, error: "That file is not here." };
     if (!data.title) return { ok: false as const, error: "Write the title." };
     const sql = await getSql();
@@ -287,6 +292,7 @@ export const clearOfficeFile = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.part) return { ok: false as const, error: "That file is not here." };
     const sql = await getSql();
     const porch = await myPorchId(sql, context.userId);
@@ -318,6 +324,7 @@ export const dropOfficeFiles = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), key: parseKey(raw.key), parts: parts.slice(0, 40) };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.parts.length) return { ok: false as const, error: "Choose a file." };
     const sql = await getSql();
     const porch = await myPorchId(sql, context.userId);
@@ -353,6 +360,7 @@ export const saveReportPdf = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.part) return { ok: false as const, error: "That book is not here." };
     if (!data.file) return { ok: false as const, error: "That file is empty." };
     const kind = data.name.split(".").pop()?.toLowerCase() ?? "";
@@ -414,6 +422,7 @@ export const addOfficeBook = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), key: parseKey(raw.key), name: typeof raw.name === "string" ? clip(raw.name, 60) : "" };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.name) return { ok: false as const, error: "Name the cover." };
     const sql = await getSql();
     const porch = await myPorchId(sql, context.userId);
@@ -444,6 +453,7 @@ export const renameOfficeFile = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key || !data.from || !data.to) return { ok: false as const, error: "Name the cover." };
     if (data.from === data.to) return { ok: true as const };
     const sql = await getSql();
@@ -503,6 +513,7 @@ export const listOfficeBooks = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), key: parseKey(raw.key) };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     if (!data.key) return { ok: false as const, error: "That office is not here.", books: [] as string[], removed: [] as string[] };
     const sql = await getSql();
     const porch = await myPorchId(sql, context.userId);
@@ -532,6 +543,7 @@ export const loadDeskReading = createServerFn({ method: "POST" })
     return { seed: parseSeed(raw), desk: DESK_OFFICE[desk] ? desk : "" };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     const key = DESK_OFFICE[data.desk];
     if (!key) return { ok: true as const, books: [] as { title: string; body: string; edited: boolean; hasPdf: boolean }[] };
     const sql = await getSql();

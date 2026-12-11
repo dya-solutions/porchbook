@@ -115,6 +115,8 @@ async function prepare(sql: Awaited<ReturnType<typeof getSql>>) {
   // 11 Dec 2026 (Manage books): an optional cover picture per book, and when it last changed.
   await sql`alter table read_docs add column if not exists cover text not null default ''`;
   await sql`alter table read_docs add column if not exists cover_at timestamptz`;
+  // 12 Dec 2026: a cover made automatically from the PDF's first page (an admin's own cover is never replaced by one).
+  await sql`alter table read_docs add column if not exists cover_auto boolean not null default false`;
   // Stage 4d: each porch chooses its devotional. New churches start with none; Phaneroo keeps
   // following phaneroo.org ("phaneroo"). The others: "own" (typed in the app) or "link" (a website).
   await sql`alter table porch_settings add column if not exists devotion_source text not null default 'none'`;
@@ -206,6 +208,11 @@ async function ready(sql: Awaited<ReturnType<typeof getSql>>) {
     });
   }
   await preparing;
+}
+
+/** 12 Dec 2026: the new notebook (notebook-sync.ts) makes sure the notes table is ready the same way. */
+export async function readTablesReady(sql: Awaited<ReturnType<typeof getSql>>) {
+  await ready(sql);
 }
 
 async function founder(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
@@ -366,7 +373,12 @@ export const loadReadShelf = createServerFn({ method: "POST" })
       ),
     ]);
     const source = await devotionSource(sql, porch);
-    const own = source === "own" ? ownDevotion(rows.find((row) => row.key === "devotion") ? (await sql.query<{ body: string }>("select body from read_docs where key = 'devotion' and porch_id = $1", [porch]))[0]?.body ?? "" : "") : null;
+    let own = source === "own" ? ownDevotion(rows.find((row) => row.key === "devotion") ? (await sql.query<{ body: string }>("select body from read_docs where key = 'devotion' and porch_id = $1", [porch]))[0]?.body ?? "" : "") : null;
+    // 12 Dec 2026: today's dated devotional (devotionals.ts) gives the card its title.
+    if (source === "own") {
+      const dated = await sql.query<{ title: string }>("select title from church_devotionals where porch_id = $1 and day <= current_date order by day desc limit 1", [porch]).catch(() => []);
+      if (dated[0]) own = { title: dated[0].title, text: "" };
+    }
     return {
       ok: true as const,
       isFounder,
@@ -644,6 +656,8 @@ export const setReadCover = createServerFn({ method: "POST" })
     return {
       key: typeof raw.key === "string" ? clip(raw.key, 40) : "",
       picture: picture.length > 700_000 ? "too-big" : picture,
+      // 12 Dec 2026: made from the PDF's first page after an upload (it never replaces the admin's own cover).
+      auto: raw.auto === true,
     };
   })
   .handler(async ({ context, data }) => {
@@ -654,8 +668,9 @@ export const setReadCover = createServerFn({ method: "POST" })
     await ready(sql);
     if (!(await founder(sql, context.userId))) return { ok: false as const, error: "Only an admin can change a cover." };
     const porch = await myPorchId(sql, context.userId);
-    const old = await sql.query<{ cover: string }>("select cover from read_docs where key = $1 and porch_id = $2", [data.key, porch]);
+    const old = await sql.query<{ cover: string; cover_auto: boolean }>("select cover, cover_auto from read_docs where key = $1 and porch_id = $2", [data.key, porch]);
     if (!old.length) return { ok: false as const, error: "That book is not here." };
+    if (data.auto && (!data.picture || (old[0].cover && !boolish(old[0].cover_auto)))) return { ok: true as const, kept: true };
     if (data.picture) {
       // 12 Dec 2026: the church's storage allowance (church-storage.server.ts); the old cover stops counting.
       const { roomFor } = await import("@/lib/porch/church-storage.server");
@@ -664,7 +679,7 @@ export const setReadCover = createServerFn({ method: "POST" })
     }
     const { storeDataUrl, deleteStored } = await import("@/lib/porch/stored-file.server");
     const stored = data.picture ? await storeDataUrl(`read-covers/p${porch}`, data.picture) : "";
-    await sql`update read_docs set cover = ${stored}, cover_at = now() where key = ${data.key} and porch_id = ${porch}`;
+    await sql`update read_docs set cover = ${stored}, cover_at = now(), cover_auto = ${Boolean(stored) && data.auto} where key = ${data.key} and porch_id = ${porch}`;
     if (old[0].cover && old[0].cover !== stored) await deleteStored(old[0].cover).catch(() => undefined);
     return { ok: true as const };
   });
@@ -719,7 +734,7 @@ export const saveDevotionSetting = createServerFn({ method: "POST" })
     const porch = await shelfPorch(sql, context.userId);
     if (data.source === "phaneroo" && porch !== 1) return { ok: false as const, error: "Choose your own devotional or a website." };
     if (data.source === "link" && !data.link) return { ok: false as const, error: "Type the website address. It must begin with https://" };
-    if (data.source === "own" && (!data.title || !data.text)) return { ok: false as const, error: "Give today's devotional a title and its words." };
+    // 12 Dec 2026: "Our own" devotionals are written one per day (devotionals.ts), not here.
     await sql.query(
       `insert into porch_settings (porch_id, devotion_source, updated_at) values ($1, $2, now())
        on conflict (porch_id) do update set devotion_source = excluded.devotion_source, updated_at = now()`,
@@ -728,7 +743,7 @@ export const saveDevotionSetting = createServerFn({ method: "POST" })
     if (data.source === "link") {
       await sql`update read_docs set link = ${data.link}, link_set_at = now() where key = 'devotion' and porch_id = ${porch}`;
     }
-    if (data.source === "own") {
+    if (data.source === "own" && data.title && data.text) {
       await sql`update read_docs set body = ${data.title + "\n" + data.text}, link = '' where key = 'devotion' and porch_id = ${porch}`;
     }
     if (data.source === "none") {

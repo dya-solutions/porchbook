@@ -85,6 +85,20 @@ export const ON_HOLD = {
    * never agreed. Off: every problem report now goes straight to the church.
    */
   aiHelp: true,
+  /**
+   * 12 Dec 2026: the old My notebook (notebook-page.tsx: fonts, highlighter pens, Strong's study,
+   * dictation, import), replaced by the new branded notebook that works fully offline
+   * (notebook-view.tsx). Same notes table: every old note opens in the new notebook.
+   */
+  oldNotebook: true,
+  /**
+   * 12 Dec 2026 (JT, Part B, OFFICES.md): the old office functions, replaced by one clear office
+   * experience (office-desk.ts): the old office page with its rooms, "Accountability" and "Official"
+   * (office-holder messages), closed doors, office announcements on My porch, the office book
+   * shelves with saved head-of-office copies, the H.O.O reports board and the hard-coded weekly
+   * programme. Their saved data is kept in the database; switch this to false to bring them back.
+   */
+  oldOffices: true,
   /** The Porchbook Manual (its card on My porch and the book). Replaced by the FAQ on 21 Nov (decision 23). */
   manual: true,
 } as const;
@@ -95,3 +109,6 @@ export type OnHoldFeature = keyof typeof ON_HOLD;
 export function shown(feature: OnHoldFeature): boolean {
   return !ON_HOLD[feature];
 }
+
+/** What an old office function answers while it's switched off (oldOffices). */
+export const OLD_OFFICES_OFF = "This part of Offices has moved. Open Offices again.";

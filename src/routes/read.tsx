@@ -40,7 +40,9 @@ import { BibleView } from "@/components/porch/bible-view";
 import { ReadingFullButton } from "@/components/porch/reading-full";
 import { DevotionTools } from "@/components/porch/devotion-tools";
 import { CompressLine, CompressRefusal } from "@/components/porch/compress-help";
+import { OwnDevotional } from "@/components/porch/devotionals-view";
 const BibleReader = lazy(() => import("@/components/porch/bible-reader").then((mod) => ({ default: mod.BibleReader })));
+const NewNotebook = lazy(() => import("@/components/porch/notebook-view").then((mod) => ({ default: mod.Notebook })));
 const NotebookList = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookList })));
 const NotebookPage = lazy(() => import("@/components/porch/notebook-page").then((mod) => ({ default: mod.NotebookPage })));
 const ReportBook = lazy(() => import("@/components/porch/report-book").then((mod) => ({ default: mod.ReportBook })));
@@ -521,6 +523,9 @@ function ReadPage() {
   const [adjusting, setAdjusting] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [sheets, setSheets] = useState<{ name: string; html: string }[] | null>(null);
+  /** 12 Dec 2026: the church writes its own devotionals (one per day): OwnDevotional shows them. */
+  const [ownDevo, setOwnDevo] = useState(false);
+  const [devoWrite, setDevoWrite] = useState(false);
   const [bookPages, setBookPages] = useState<LibraryPages | null>(null);
   const [bookMeta, setBookMeta] = useState<BookMeta>({ author: "", summary: "", cover: "" });
   const [scan, setScan] = useState("");
@@ -531,7 +536,12 @@ function ReadPage() {
   };
 
   // Notes saved without data upload by themselves when it returns.
-  useEffect(() => watchNotesSync(), []);
+  // 12 Dec 2026: the new notebook syncs itself (notebook-store.ts); the old one's sync only while it's on.
+  useEffect(() => (shown("oldNotebook") ? watchNotesSync() : undefined), []);
+  // 12 Dec 2026: fetch the notebook's screen now (while there's data), so it's kept on the phone and opens offline.
+  useEffect(() => {
+    if (!shown("oldNotebook")) void import("@/components/porch/notebook-view").catch(() => undefined);
+  }, []);
   useEffect(() => {
     setWaitingNotes(waitingCount());
     const synced = (event: Event) => {
@@ -645,6 +655,8 @@ function ReadPage() {
     if (key === "notebook") {
       setOpen("notebook");
       setNote("");
+      // 12 Dec 2026: the new notebook keeps its notes on the phone and loads them itself.
+      if (!shown("oldNotebook")) return;
       const listed = await notesList(seed).catch(() => null);
       if (listed) {
         setNotes(listed.notes);
@@ -652,8 +664,29 @@ function ReadPage() {
       } else setNote("Couldn't open the notebook.");
       return;
     }
+    // 12 Dec 2026: "Write devotional" (admins) opens the devotional straight at the form.
+    if (key === "devotion-write") {
+      setPastDay("");
+      setDevoWrite(true);
+      setOwnDevo(true);
+      setNote("");
+      setWaiting(false);
+      setOpen("devotion");
+      return;
+    }
     if (key === "devotion") {
       setPastDay("");
+      setDevoWrite(false);
+      setOwnDevo(false);
+      // 12 Dec 2026: a church that writes its own devotionals (or hasn't chosen one yet: admins see
+      // "Write devotional" there) opens the dated devotionals (devotionals-view.tsx).
+      if (devotion.source === "own" || devotion.source === "none") {
+        setOwnDevo(true);
+        setNote("");
+        setWaiting(false);
+        setOpen("devotion");
+        return;
+      }
       const kept = devotion.source === "phaneroo" || devotion.source === "link" ? storedDevotion() : null;
       if (kept) {
         // Instant: the copy kept on the phone. A quiet check follows.
@@ -697,8 +730,8 @@ function ReadPage() {
     }
     if (key === "devotion") {
       if ("source" in result && result.source === "own") {
-        // The porch's own devotional, typed in Porch settings.
-        setSheets([{ name: "English", html: ownDevotionHtml(result.title, result.body) }]);
+        // The porch's own devotionals (12 Dec 2026: dated, one per day).
+        setOwnDevo(true);
         setLink("");
         return;
       }
@@ -884,6 +917,8 @@ function ReadPage() {
     setScan("");
     setPdfVersion((value) => value + 1);
     setBooks((currentBooks) => currentBooks.map((book) => (book.key === open ? { ...book, hasPdf: kind === "pdf" } : book)));
+    // 12 Dec 2026: the PDF's first page becomes the cover (unless an admin chose their own).
+    if (kind === "pdf") void import("@/lib/porch/pdf-cover").then((mod) => mod.autoCover(open, file));
     setNote("");
   }
 
@@ -998,9 +1033,10 @@ function ReadPage() {
         ? createPortal(
             <div className="pc-book fixed inset-0 z-[80] flex flex-col bg-[#07140c]">
               <DevotionTools title={devotion.title} />
-              <DevotionDays day={pastDay} onDay={setPastDay} />
-              {pastDay || !shown("devotionVoice") ? null : <DevotionListen />}
-              {founder && devotion.source !== "own" && (!link || changeLink) ? (
+              {ownDevo ? <OwnDevotional startWriting={devoWrite} /> : null}
+              {ownDevo ? null : <DevotionDays day={pastDay} onDay={setPastDay} />}
+              {ownDevo || pastDay || !shown("devotionVoice") ? null : <DevotionListen />}
+              {ownDevo ? null : founder && devotion.source !== "own" && (!link || changeLink) ? (
                 <form
                   className="flex gap-2 px-3 py-2"
                   onSubmit={(event) => {
@@ -1014,12 +1050,12 @@ function ReadPage() {
                   </button>
                 </form>
               ) : null}
-              {founder && link && !changeLink ? (
+              {!ownDevo && founder && link && !changeLink ? (
                 <button type="button" className="px-3 py-2 text-left text-sm font-semibold text-[var(--pb-main)]" onClick={() => setChangeLink(true)}>
                   Change the page
                 </button>
               ) : null}
-              {pastDay ? (
+              {ownDevo ? null : pastDay ? (
                 <DevotionRead key={pastDay} sheets={[{ name: "English", html: keptDays().find((d) => d.day === pastDay)?.html ?? "" }]} link={keptDays().find((d) => d.day === pastDay)?.link ?? ""} founder={false} seed={seed} />
               ) : sheets ? (
                 <DevotionRead sheets={sheets} link={link} founder={founder} seed={seed} />
@@ -1036,7 +1072,15 @@ function ReadPage() {
           )
         : null}
       {shared ? createPortal(<SharedNoteCard shared={shared} onAdd={() => void addShared()} onSkip={() => setShared(null)} />, document.body) : null}
-      {open === "notebook"
+      {open === "notebook" && !shown("oldNotebook") && user?.id
+        ? createPortal(
+            <Suspense fallback={<Opening label="Opening the notebook…" onBack={() => setOpen(null)} />}>
+              <NewNotebook userId={user.id} onBack={() => setOpen(null)} />
+            </Suspense>,
+            document.body,
+          )
+        : null}
+      {open === "notebook" && shown("oldNotebook")
         ? createPortal(
             <Suspense fallback={<Opening label="Opening the notebook…" onBack={() => setOpen(null)} />}>
             <NotebookList

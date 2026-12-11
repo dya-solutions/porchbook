@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { shown, OLD_OFFICES_OFF } from "@/lib/porch/on-hold";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
@@ -125,6 +126,7 @@ export const loadHooBoard = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: unknown) => parseSeed(input))
   .handler(async ({ context, data: seed }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
@@ -164,6 +166,7 @@ export const setFamilyWriter = createServerFn({ method: "POST" })
     return { userId: typeof raw.userId === "string" ? raw.userId : "", seed: parseSeed(raw) };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     await requirePhaneroo(context.userId);
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
@@ -189,6 +192,7 @@ export const loadHooFolder = createServerFn({ method: "POST" })
     return { desk: deskOf(raw.desk), folder: folderOf(raw.folder), seed: parseSeed(raw) };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     await requirePhaneroo(context.userId);
     if (!data.desk || !data.folder) return { ok: false as const, error: "That folder is not here." };
     const sql = await getSql();
@@ -261,6 +265,7 @@ export const saveHooNote = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     await requirePhaneroo(context.userId);
     if (!data.desk || !data.folder || !data.body) return { ok: false as const, error: "Write the note first." };
     const sql = await getSql();
@@ -295,6 +300,7 @@ export const saveHooPages = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     await requirePhaneroo(context.userId);
     if (!data.desk || !data.folder) return { ok: false as const, error: "That folder is not here." };
     const sql = await getSql();
@@ -331,6 +337,7 @@ export const decideHooNote = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ context, data }) => {
+    if (!shown("oldOffices")) return { ok: false as const, error: OLD_OFFICES_OFF } as never;
     await requirePhaneroo(context.userId);
     if (!Number.isInteger(data.reportId) || (data.decision !== "yes" && data.decision !== "notyet")) {
       return { ok: false as const, error: "That note is not here." };

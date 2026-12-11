@@ -1,3 +1,4 @@
+import { shown } from "@/lib/porch/on-hold";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAccount } from "@/components/porch/account-screens";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -38,7 +39,8 @@ function Home() {
           <div className="pb-body">
             <WaitingToJoinCard />
             <PresenceLine />
-            <OfficeAnnouncements />
+            {/* 12 Dec 2026: office announcements are part of the old offices (on-hold.ts: oldOffices). */}
+            {shown("oldOffices") ? <OfficeAnnouncements /> : null}
             <FeedView filter={room} onMeta={onMeta} />
           </div>
         )}

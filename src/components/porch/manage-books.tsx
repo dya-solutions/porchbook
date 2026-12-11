@@ -48,7 +48,13 @@ async function uploadBookFile(key: string, file: File): Promise<{ error: string;
   if (file.size > BOOK_MAX) return { error: "That file is too large: 25 MB at most.", tooBig: kind === "pdf" };
   // 12 Dec 2026: straight to storage, so files over 4.5 MB work online too.
   const result = await uploadDirect("/api/read-pdf", file, { key });
-  return result.ok ? null : { error: result.error ?? "Couldn't put that file in the book.", tooBig: kind === "pdf" && result.tooBig === true };
+  if (!result.ok) return { error: result.error ?? "Couldn't put that file in the book.", tooBig: kind === "pdf" && result.tooBig === true };
+  // 12 Dec 2026: the PDF's first page becomes the cover (unless the admin chose their own).
+  if (kind === "pdf") {
+    const { autoCover } = await import("@/lib/porch/pdf-cover");
+    await autoCover(key, file);
+  }
+  return null;
 }
 
 function kindOf(book: ReadBook) {
