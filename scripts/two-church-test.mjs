@@ -940,6 +940,23 @@ try {
     const fullUp = await uploadPdf(ann, parts, "second.pdf", made2?.key ?? "");
     fullWatch.stop();
     record("sanity", "storage", "An upload that would go over the church's allowance is refused before anything is sent, with a clear message", fullUp?.ok === false && fullUp.full === true && fullUp.tooBig === true && /storage is full/.test(fullUp.error ?? "") && new RegExp(`of ${tight} MB`).test(fullUp.error ?? "") && /Manage → Settings → Storage/.test(fullUp.error ?? "") && !fullWatch.seen.some((r) => r.path.startsWith("/api/local-blob")), JSON.stringify({ fullUp, seen: fullWatch.seen }));
+    // 12 Dec 2026 (JT): office PDFs count towards the allowance too, and are listed with the other files.
+    const officePdf = (pad) => {
+      const p = pdfParts("An office report. In the beginning was the Word, and the Word was with God.", pad);
+      return Buffer.from(p.head + "0".repeat(p.pad) + p.tail, "latin1");
+    };
+    const smallOffice = officePdf(2000);
+    const officeUp = await ann.call("lib/porch/office-book.ts", "saveReportPdf", { key: "pastor", part: "Storage test", name: "report.pdf", file: smallOffice.toString("base64") });
+    const withOffice = await ann.call("lib/porch/church-storage.ts", "churchStorage");
+    const officeRow = (withOffice?.files ?? []).find((f) => f.kind === "office" && f.key === "pastor/Storage test");
+    const benOffice = (await ben.call("lib/porch/church-storage.ts", "churchStorage"))?.files?.some((f) => f.kind === "office" && f.key === "pastor/Storage test");
+    record("sanity", "storage", "Office PDFs count towards the church's allowance and are listed with the other files (\"Office PDF: <office> · <page>\"); another church doesn't see them", officeUp?.ok === true && officeRow?.bytes === smallOffice.length && /^Office PDF: .+ · Storage test$/.test(officeRow?.label ?? "") && withOffice.used === tightStore.used + smallOffice.length && benOffice === false, JSON.stringify({ officeUp, officeRow, used: withOffice?.used, before: tightStore?.used }));
+    const bigOffice = await ann.call("lib/porch/office-book.ts", "saveReportPdf", { key: "pastor", part: "Too big for the allowance", name: "big-report.pdf", file: officePdf(4 * 1048576).toString("base64") });
+    record("sanity", "storage", "…an office PDF that would go over the allowance is refused with the same clear message", bigOffice?.ok === false && /storage is full/.test(bigOffice.error ?? ""), JSON.stringify(bigOffice));
+    const officeDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "office", key: "pastor/Storage test" });
+    const officeGone = !((await ann.call("lib/porch/church-storage.ts", "churchStorage"))?.files ?? []).some((f) => f.kind === "office" && f.key === "pastor/Storage test");
+    const officeOpen = await ann.get(`/api/office-pdf?key=pastor&part=${encodeURIComponent("Storage test")}`);
+    record("sanity", "storage", "…and an admin can delete one there (the PDF is gone from the office page)", officeDelete?.ok === true && officeGone && officeOpen.status === 404, JSON.stringify({ officeDelete, officeGone, status: officeOpen.status }));
     const annDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "book", key });
     const afterDelete = await ann.call("lib/porch/church-storage.ts", "churchStorage");
     const goneForAbe = await abe.get(`/api/read-pdf?key=${key}`);

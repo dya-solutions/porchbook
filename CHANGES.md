@@ -1687,6 +1687,14 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
   - the Storage page, the compress line under every PDF button, and the compress button on a size refusal all show.
 - **Not tested here:** real Vercel Blob (the measuring, the pieces and the total online). The first big book opened on the live site is the proof.
 
+### 46. Office PDFs count in the church's storage allowance (12 Dec 2026)
+
+- JT approved the storage allowance (#45) and asked for office PDFs to count too.
+- **Counted and listed:** an office book page's PDF is now counted in the church's 150 MB allowance and listed in Manage → Settings → Storage with the other files, as "Office PDF: <office> · <page>". When an office holder replaces a PDF, the old one is kept as the saved head-of-office copy. That copy counts too, listed as "Office PDF (saved copy): …", but only when it is a different file (the same file is never counted twice).
+- **Refused when full:** an office PDF that would go over the allowance is refused with the same clear message as other uploads.
+- **Delete:** takes the PDF off the office page. The saved copy goes too only when it is the very same file.
+- **Tested:** two-church test 499 passed, 0 failed. An office PDF is counted with its exact size and listed, and the other church doesn't see it. A big one is refused when the allowance is full. Deleting it frees the space, and the PDF is gone from the office page.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

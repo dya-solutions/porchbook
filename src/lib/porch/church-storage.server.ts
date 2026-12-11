@@ -6,7 +6,8 @@
 // How big each file is: a file in Blob is asked about once and the answer is kept next to it (in a
 // "<column>_size" column holding "<bytes> <reference>", so a replaced file is measured again). A file
 // still in the database is measured from its own length. Personal files (profile pictures, chat
-// photos, note pictures) and office PDFs aren't counted: they aren't the church's uploads.
+// photos, note pictures) aren't counted: they aren't the church's uploads. Office PDFs count too (JT,
+// 12 Dec 2026): an office book page's PDF, and its saved head-of-office copy when that is a different file.
 import type { Sql } from "@/lib/db";
 import { isStoredInBlob, storedSize } from "@/lib/porch/stored-file.server";
 
@@ -15,7 +16,7 @@ export const DEFAULT_ALLOWANCE_MB = 150;
 /** Vercel Blob's free plan. */
 export const FREE_PLAN_BYTES = 1024 * MB;
 
-export type FileKind = "book" | "cover" | "prayer" | "photo" | "flyer" | "church";
+export type FileKind = "book" | "cover" | "prayer" | "photo" | "flyer" | "church" | "office" | "office-copy";
 
 type Place = {
   kind: FileKind;
@@ -27,6 +28,8 @@ type Place = {
   label: string;
   /** Takes the file off its row ($1 = church, $2 = key). */
   clear: string;
+  /** Only rows where this holds (e.g. a copy that isn't the same file as the original). */
+  where?: string;
 };
 
 const PLACES: Place[] = [
@@ -35,6 +38,10 @@ const PLACES: Place[] = [
   { kind: "prayer", table: "prayer_track", key: "id", column: "audio_file", label: "'Prayer music: ' || coalesce(nullif(audio_name, ''), 'uploaded song')", clear: "update prayer_track set audio_file = null, audio_name = null where porch_id = $1 and id::text = $2" },
   { kind: "photo", table: "posts", key: "id", column: "photo", label: "'Post photo: ' || coalesce(nullif(left(regexp_replace(body, '\\s+', ' ', 'g'), 40), ''), 'a post')", clear: "update posts set photo = '', photo_mime = '' where porch_id = $1 and id::text = $2" },
   { kind: "flyer", table: "pb_events", key: "id", column: "flyer", label: "'Event flyer: ' || coalesce(nullif(title, ''), 'an event')", clear: "update pb_events set flyer = '' where porch_id = $1 and id::text = $2" },
+  // An office book page's PDF ("Office PDF: <office> · <page>"). Deleting it takes the PDF off the
+  // page; the saved copy goes too when it is the very same file.
+  { kind: "office", table: "office_pdfs", key: "office_key || '/' || part", column: "pdf", label: "'Office PDF: ' || coalesce((select o.name from offices o where o.key = office_pdfs.office_key and o.porch_id = office_pdfs.porch_id), office_key) || ' · ' || part", clear: "update office_pdfs set hoo_pdf = case when hoo_pdf = pdf then null else hoo_pdf end, pdf = '', book = '' where porch_id = $1 and office_key || '/' || part = $2" },
+  { kind: "office-copy", table: "office_pdfs", key: "office_key || '/' || part", column: "hoo_pdf", label: "'Office PDF (saved copy): ' || coalesce((select o.name from offices o where o.key = office_pdfs.office_key and o.porch_id = office_pdfs.porch_id), office_key) || ' · ' || part", where: "hoo_pdf is distinct from pdf", clear: "update office_pdfs set hoo_pdf = null where porch_id = $1 and office_key || '/' || part = $2 and hoo_pdf is distinct from pdf" },
   { kind: "church", table: "porch_photos", key: "porch_id", column: "data", label: "'Church photo'", clear: "delete from porch_photos where porch_id = $1 and porch_id::text = $2" },
 ];
 
@@ -73,7 +80,7 @@ export async function churchFiles(sql: Sql, porchId: number): Promise<ChurchFile
               case when ${place.column} like 'blob:%' then null
                    else (octet_length(regexp_replace(${place.column}, '^data:[^,]*,', '')) * 3 / 4)::bigint end as dbbytes,
               ${place.column}_size as size
-         from ${place.table} where porch_id = $1 and coalesce(${place.column}, '') <> ''`,
+         from ${place.table} where porch_id = $1 and coalesce(${place.column}, '') <> ''${place.where ? ` and ${place.where}` : ""}`,
       [porchId],
     );
     for (const row of rows) {
@@ -143,7 +150,7 @@ export async function roomFor(sql: Sql, porchId: number, incoming: number, repla
 export async function clearChurchFile(sql: Sql, porchId: number, kind: FileKind, key: string): Promise<string | null> {
   const place = PLACES.find((p) => p.kind === kind);
   if (!place || !(await placeReady(sql, place))) return null;
-  const rows = await sql.query<{ value: string | null }>(`select ${place.column} as value from ${place.table} where porch_id = $1 and ${place.key}::text = $2`, [porchId, key]);
+  const rows = await sql.query<{ value: string | null }>(`select ${place.column} as value from ${place.table} where porch_id = $1 and ${place.key}::text = $2${place.where ? ` and ${place.where}` : ""}`, [porchId, key]);
   const value = rows[0]?.value;
   if (!value) return null;
   await sql.query(place.clear, [porchId, key]);

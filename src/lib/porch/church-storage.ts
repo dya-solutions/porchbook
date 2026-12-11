@@ -17,7 +17,7 @@ async function isOwner(sql: Sql, userId: string) {
   return yes(rows[0]?.ok);
 }
 
-const KINDS = ["book", "cover", "prayer", "photo", "flyer", "church"] as const;
+const KINDS = ["book", "cover", "prayer", "photo", "flyer", "church", "office", "office-copy"] as const;
 
 /** Manage → Settings → Storage: what the church uses, and its biggest files. */
 export const churchStorage = createServerFn({ method: "POST" })

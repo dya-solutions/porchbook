@@ -375,6 +375,10 @@ export const saveReportPdf = createServerFn({ method: "POST" })
     if (!who.head) return { ok: false as const, error: "Only the office holder can put a PDF in this book." };
     // "Ready for real members": the PDF itself goes to Blob storage; the office keeps a reference.
     if (isPdf && storedPdf) {
+      // 12 Dec 2026: office PDFs count towards the church's storage allowance (church-storage.server.ts).
+      const { roomFor } = await import("@/lib/porch/church-storage.server");
+      const full = await roomFor(sql, porch, Math.floor((data.file.length * 3) / 4));
+      if (full) return { ok: false as const, error: full };
       const { storeFile } = await import("@/lib/porch/stored-file.server");
       storedPdf = await storeFile(`office/p${porch}`, new Uint8Array(Buffer.from(data.file, "base64")), "application/pdf");
     }

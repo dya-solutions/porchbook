@@ -50,7 +50,7 @@ export function ChurchStorage() {
         <span style={{ width: `${Math.min(100, Math.round(share * 100))}%` }} />
       </span>
       <p className="pb-quiet mg-small" style={{ margin: 0 }}>
-        Books, prayer music, photos and flyers your church has uploaded. When it&apos;s full, new uploads are refused until you delete something.
+        Books, prayer music, photos, flyers and office PDFs your church has uploaded. When it&apos;s full, new uploads are refused until you delete something.
         {share >= 0.8 ? " It's nearly full." : ""}
       </p>
       {note ? (
