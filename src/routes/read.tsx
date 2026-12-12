@@ -560,6 +560,19 @@ function ReadPage() {
     return loadReadShelf({ data: seed }).then((result) => {
       setFounder(result.isFounder);
       setBooks(result.books);
+      // 13 Dec 2026 (JT): books uploaded without a cover get one from their first page, made quietly on
+      // an admin's phone (only the first page's part of the PDF is downloaded).
+      if (result.needCovers?.length) {
+        const later = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1500));
+        later(() => {
+          void import("@/lib/porch/pdf-cover")
+            .then((mod) => mod.fillMissingCovers(result.needCovers))
+            .then((made) => {
+              if (made) void loadReadShelf({ data: seed }).then((again) => setBooks(again.books));
+            })
+            .catch(() => undefined);
+        });
+      }
       setDevotion(result.devotion);
       try {
         localStorage.setItem("porch-devotion-source", JSON.stringify(result.devotion));

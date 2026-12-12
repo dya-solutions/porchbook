@@ -18,7 +18,10 @@ import {
   POSITION_NAMES,
   STATUS_NAMES,
   TEMPLATES,
+  apptTime,
   deskAcceptTime,
+  deskCounterTime,
+  requestTitle,
   deskAdmin,
   deskAnswer,
   deskAssign,
@@ -58,17 +61,45 @@ const sizeOf = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 102
 export function DeskStatusTag({ status }: { status: DeskStatus }) {
   return <span className={`pb-tag ${status === "sent" ? "is-quiet" : "is-green"}`}>{STATUS_NAMES[status]}</span>;
 }
-function DeskSteps({ status }: { status: DeskStatus }) {
-  const last = status === "confirmed" ? "Confirmed" : status === "answered" ? "Answered" : "Confirmed / Answered";
-  const reached = status === "sent" ? 1 : status === "seen" ? 2 : 3;
+/** Sent → Seen → Confirmed (appointments and letters) or Answered: finished steps filled, the current
+ *  one highlighted, the ones still to come outlined. */
+function DeskSteps({ status, room }: { status: DeskStatus; room: string }) {
+  const last = room === "appoint" || room === "letter" ? "Confirmed" : "Answered";
+  const at = status === "sent" ? 0 : status === "seen" ? 1 : 2;
   return (
     <ol className="dsk-steps" aria-label={`Status: ${STATUS_NAMES[status]}`}>
       {["Sent", "Seen", last].map((step, index) => (
-        <li key={step} className={index < reached ? "is-done" : ""}>
+        <li key={step} className={index < at ? "is-done" : index === at ? (index === 2 ? "is-done is-now" : "is-now") : "is-next"} aria-current={index === at ? "step" : undefined}>
+          {index < at || index === 2 && at === 2 ? "✓ " : ""}
           {step}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The phone's own date and time pickers; gives "YYYY-MM-DDTHH:MM" once both are chosen. */
+function TimePick({ value, onChange, dayLabel = "Day", timeLabel = "Time" }: { value: string; onChange: (value: string) => void; dayLabel?: string; timeLabel?: string }) {
+  const [day, setDay] = useState(value.slice(0, 10));
+  const [time, setTime] = useState(value.slice(11, 16));
+  const today = new Date();
+  const min = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const set = (d: string, t: string) => {
+    setDay(d);
+    setTime(t);
+    onChange(d && t ? `${d}T${t}` : "");
+  };
+  return (
+    <span className="dsk-row2">
+      <label className="ofc-lbl">
+        {dayLabel}
+        <input className="ofc-input" type="date" required value={day} min={min} onChange={(e) => set(e.target.value, time)} />
+      </label>
+      <label className="ofc-lbl">
+        {timeLabel}
+        <input className="ofc-input" type="time" required value={time} step={300} onChange={(e) => set(day, e.target.value)} />
+      </label>
+    </span>
   );
 }
 
@@ -303,16 +334,15 @@ function ActionForm({ page, room, back, onSent }: { page: Page; room: string; ba
   const action = DESK_ACTIONS.find((a) => a.key === room);
   const [body, setBody] = useState("");
   const [subject, setSubject] = useState("");
-  const [day, setDay] = useState("");
-  const [time, setTime] = useState("");
+  const [prefTime, setPrefTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useConversationOpen(true);
   async function send(event: React.FormEvent) {
     event.preventDefault();
+    if (room === "appoint" && !prefTime) return setError("Choose a preferred day and time.");
     setBusy(true);
     setError("");
-    const prefTime = room === "appoint" && day ? `${new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${time ? ` at ${time}` : ""}` : "";
     const result = await deskSend({ data: { key: page.office.key, room, body, subject, prefTime } }).catch(() => null);
     setBusy(false);
     if (!result?.ok) return setError(result?.error ?? "That didn't send. Check the connection and try again.");
@@ -324,16 +354,7 @@ function ActionForm({ page, room, back, onSent }: { page: Page; room: string; ba
       <form className="pb-card dsk-form" onSubmit={(event) => void send(event)}>
         {room === "appoint" ? (
           <>
-            <span className="dsk-row2">
-              <label className="ofc-lbl">
-                Preferred day
-                <input className="ofc-input" type="date" required value={day} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDay(e.target.value)} />
-              </label>
-              <label className="ofc-lbl">
-                Preferred time
-                <input className="ofc-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-              </label>
-            </span>
+            <TimePick value={prefTime} onChange={setPrefTime} dayLabel="Preferred day" timeLabel="Preferred time" />
             <label className="ofc-lbl">
               Reason
               <input className="ofc-input" required maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="What would you like to talk about?" />
@@ -381,6 +402,7 @@ function MyRequest({ officeKey, id, back, said }: { officeKey: string; id: numbe
   const [error, setError] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const [counter, setCounter] = useState<null | { time: string; note: string }>(null);
   useConversationOpen(true);
   const load = useCallback(() => deskMine({ data: { key: officeKey, id } }).then((r) => (r.ok ? setData(r) : setError(r.error))).catch(() => setError("Couldn't open it.")), [officeKey, id]);
   useEffect(() => {
@@ -397,35 +419,76 @@ function MyRequest({ officeKey, id, back, said }: { officeKey: string; id: numbe
     setBody("");
     void load();
   }
+  async function sendCounter() {
+    if (!counter?.time) return setError("Choose a day and time.");
+    setBusy(true);
+    const result = await deskCounterTime({ data: { key: officeKey, id, time: counter.time, body: counter.note } }).catch(() => null);
+    setBusy(false);
+    if (!result?.ok) return setError(result?.error ?? "That didn't send.");
+    setCounter(null);
+    setError("");
+    void load();
+  }
+  const isAppt = r.room === "appoint";
   return (
-    <Shell title={r.roomName} back={back}>
+    <Shell title={requestTitle(r.room)} back={back}>
       <p className="dsk-desc">
         {data.officeName}
         {r.subject ? ` · ${r.subject}` : ""}
       </p>
-      <DeskSteps status={r.status} />
+      <DeskSteps status={r.status} room={r.room} />
+      {isAppt && r.status === "confirmed" ? (
+        <p className="pb-card dsk-confirmed" role="status">
+          Confirmed: <b>{apptTime(r.prefTime)}</b>
+        </p>
+      ) : null}
+      {isAppt && r.status !== "confirmed" && !r.offerTime && r.prefTime ? <p className="pb-quiet dsk-small">You asked for {apptTime(r.prefTime)}. The office will confirm it or suggest another time.</p> : null}
       {said ? (
         <p className="dvo-note" role="status">
           {said}
         </p>
       ) : null}
-      {r.room === "appoint" && r.offerTime && r.status !== "confirmed" ? (
+      {isAppt && r.offerTime && r.status !== "confirmed" ? (
         <div className="pb-card dsk-offer">
           <p>
-            The office suggests: <b>{r.offerTime}</b>
+            The office suggests: <b>{apptTime(r.offerTime)}</b>
           </p>
-          <button
-            type="button"
-            className="pb-btn"
-            onClick={() =>
-              void deskAcceptTime({ data: { key: officeKey, id } }).then((res) => {
-                if (res.ok) void load();
-                else setError(res.error);
-              })
-            }
-          >
-            That time works
-          </button>
+          {counter ? (
+            <>
+              <TimePick value={counter.time} onChange={(time) => setCounter({ ...counter, time })} />
+              <label className="ofc-lbl">
+                Note (optional)
+                <input className="ofc-input" maxLength={300} value={counter.note} onChange={(e) => setCounter({ ...counter, note: e.target.value })} />
+              </label>
+              <span className="dsk-keys">
+                <button type="button" className="pb-btn" disabled={busy || !counter.time} onClick={() => void sendCounter()}>
+                  Suggest this time
+                </button>
+                <button type="button" className="pb-btn2" onClick={() => setCounter(null)}>
+                  Cancel
+                </button>
+              </span>
+            </>
+          ) : (
+            <span className="dsk-keys">
+              <button
+                type="button"
+                className="pb-btn"
+                disabled={busy}
+                onClick={() =>
+                  void deskAcceptTime({ data: { key: officeKey, id } }).then((res) => {
+                    if (res.ok) void load();
+                    else setError(res.error);
+                  })
+                }
+              >
+                That time works
+              </button>
+              <button type="button" className="pb-btn2" onClick={() => setCounter({ time: "", note: "" })}>
+                Suggest another
+              </button>
+            </span>
+          )}
         </div>
       ) : null}
       <Messages messages={data.messages} />
@@ -481,7 +544,7 @@ function TeamInbox({ officeKey, onOpen }: { officeKey: string; onOpen: (id: numb
           <span className="dsk-req-mid">
             {r.roomName}
             {r.subject ? ` · ${r.subject}` : ""}
-            {r.prefTime ? ` · ${r.prefTime}` : ""}
+            {r.prefTime ? ` · ${apptTime(r.prefTime)}` : ""}
           </span>
           <span className="dsk-req-low">
             <span className="dsk-req-last">{r.lastBody}</span>
@@ -499,6 +562,7 @@ function TeamRequest({ officeKey, id, back }: { officeKey: string; id: number; b
   const [error, setError] = useState("");
   const [body, setBody] = useState("");
   const [time, setTime] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   useConversationOpen(true);
@@ -516,6 +580,7 @@ function TeamRequest({ officeKey, id, back }: { officeKey: string; id: number; b
     if (!result?.ok) return setError(result?.error ?? "That didn't go through.");
     setBody("");
     setTime("");
+    setSuggesting(false);
     setNote(how === "note" ? "Note added: only the team sees it." : how === "confirm" ? "Confirmed. The member is told." : how === "suggest" ? "Suggested. The member can accept it." : "Sent to the member.");
     void load();
   }
@@ -523,11 +588,29 @@ function TeamRequest({ officeKey, id, back }: { officeKey: string; id: number; b
   return (
     <Shell title={r.memberName} back={back}>
       <p className="dsk-desc">
-        {r.roomName}
+        {requestTitle(r.room)}
         {r.subject ? ` · ${r.subject}` : ""}
-        {r.prefTime ? ` · asks for ${r.prefTime}` : ""}
       </p>
-      <DeskSteps status={r.status} />
+      <DeskSteps status={r.status} room={r.room} />
+      {r.room === "appoint" ? (
+        r.status === "confirmed" ? (
+          <p className="pb-card dsk-confirmed" role="status">
+            Confirmed: <b>{apptTime(r.prefTime)}</b>
+          </p>
+        ) : r.offerTime ? (
+          <p className="pb-card dsk-confirmed" role="status">
+            <span>
+              You suggested <b>{apptTime(r.offerTime)}</b>. Waiting for {r.memberName.split(" ")[0]} to answer.
+            </span>
+          </p>
+        ) : (
+          <p className="pb-card dsk-confirmed" role="status">
+            <span>
+              {r.memberName.split(" ")[0]} asks for <b>{apptTime(r.prefTime)}</b>.
+            </span>
+          </p>
+        )
+      ) : null}
       <div className="pb-card dsk-assign">
         {data.can.assign ? (
           <label className="ofc-lbl">
@@ -562,27 +645,33 @@ function TeamRequest({ officeKey, id, back }: { officeKey: string; id: number; b
       <Messages messages={data.messages.map((m) => ({ ...m, mine: false }))} />
       {data.can.answer ? (
         <div className="pb-card dsk-reply">
-          <textarea className="ofc-input dvo-area is-short" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a reply, or a note for the team…" aria-label="Your answer" />
-          {r.room === "appoint" ? (
-            <label className="ofc-lbl">
-              Suggest another time (optional)
-              <input className="ofc-input" maxLength={80} value={time} onChange={(e) => setTime(e.target.value)} placeholder="For example: Thursday 3 pm" />
-            </label>
-          ) : null}
+          <textarea className="ofc-input dvo-area is-short" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={suggesting ? "Note for the member (optional)…" : "Write a reply, or a note for the team…"} aria-label="Your answer" />
+          {suggesting ? <TimePick value={time} onChange={setTime} dayLabel="Suggested day" timeLabel="Suggested time" /> : null}
           <Problem text={error} />
           <span className="dsk-keys">
             <button type="button" className="pb-btn" disabled={busy || !body.trim()} onClick={() => void answer("reply")}>
               Reply to {r.memberName.split(" ")[0]}
             </button>
-            {r.room === "appoint" || r.room === "letter" ? (
+            {r.status !== "confirmed" && !suggesting && (r.room === "letter" || (r.room === "appoint" && !r.offerTime)) ? (
               <button type="button" className="pb-btn" disabled={busy} onClick={() => void answer("confirm")}>
-                {r.room === "appoint" ? "Confirm this time" : "Confirm"}
+                {r.room === "appoint" ? `Confirm ${apptTime(r.prefTime)}` : "Confirm"}
               </button>
             ) : null}
-            {r.room === "appoint" ? (
-              <button type="button" className="pb-btn2" disabled={busy || !time.trim()} onClick={() => void answer("suggest")}>
-                Suggest this time
-              </button>
+            {r.room === "appoint" && r.status !== "confirmed" && !r.offerTime ? (
+              suggesting ? (
+                <>
+                  <button type="button" className="pb-btn" disabled={busy || !time} onClick={() => void answer("suggest")}>
+                    Suggest this time
+                  </button>
+                  <button type="button" className="pb-btn2" onClick={() => (setSuggesting(false), setTime(""))}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="pb-btn2" disabled={busy} onClick={() => setSuggesting(true)}>
+                  Suggest another time
+                </button>
+              )
             ) : null}
             <button type="button" className="pb-btn2" disabled={busy || !body.trim()} onClick={() => void answer("note")}>
               Add internal note

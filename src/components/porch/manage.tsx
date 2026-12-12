@@ -1,3 +1,4 @@
+import { forgetShared, shared } from "@/lib/porch/shared-call";
 // The Manage dashboard (9 Dec 2026): everything for running a porch in one place, in the brand look.
 // Overview · Members (Followers for a ministry) · Tour · Offices · Public page · Invite · Settings ·
 // Reports · Admin team (ministry). Each admin sees only the sections their level allows: the server
@@ -193,7 +194,7 @@ function Overview({ access }: { access: ManageAccess }) {
   useEffect(() => {
     let cancel = false;
     const load = () =>
-      manageOverview()
+      shared("manageOverview", () => manageOverview())
         .then((value) => !cancel && setData(value))
         .catch(() => undefined);
     void load();
@@ -1244,7 +1245,7 @@ export function useManageWaiting(access: ManageAccess | null) {
     if (!access.sections.includes("members") && !access.sections.includes("reports")) return;
     let cancel = false;
     const load = () =>
-      manageOverview()
+      shared("manageOverview", () => manageOverview())
         .then((value) => !cancel && setCount((value.waiting ?? 0) + (value.newReports ?? 0)))
         .catch(() => undefined);
     void load();

@@ -6,16 +6,27 @@ import { BrandLogo } from "@/components/porch/brand-logo";
 
 /** The invite code waiting on this phone (from a typed code or an invite link) until the account exists. */
 export const JOIN_CODE_KEY = "porch-join-code";
+// 13 Dec 2026 (JT): a saved invite is kept with the time it was saved and forgotten after 7 days.
+// One saved the old way (just the code, with no time) is forgotten straight away: that's how invites
+// got stuck, for example after scanning a church's QR code while already a member.
+const KEEP_DAYS = 7;
 export function keptJoinCode() {
   try {
-    return localStorage.getItem(JOIN_CODE_KEY) ?? "";
+    const raw = localStorage.getItem(JOIN_CODE_KEY) ?? "";
+    if (!raw) return "";
+    const saved = raw.startsWith("{") ? (JSON.parse(raw) as { code?: string; at?: number }) : null;
+    if (!saved?.code || !saved.at || Date.now() - saved.at > KEEP_DAYS * 86400000) {
+      localStorage.removeItem(JOIN_CODE_KEY);
+      return "";
+    }
+    return saved.code;
   } catch {
     return "";
   }
 }
 export function keepJoinCode(code: string) {
   try {
-    if (code) localStorage.setItem(JOIN_CODE_KEY, code);
+    if (code) localStorage.setItem(JOIN_CODE_KEY, JSON.stringify({ code, at: Date.now() }));
     else localStorage.removeItem(JOIN_CODE_KEY);
   } catch {
     /* fine */
@@ -97,6 +108,17 @@ export function WelcomeScreen({ account }: { account?: (mode: "join" | "enter", 
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>
               You're invited to join <b>{porch.name}</b>. Create your account (or log in), then send your request.
             </p>
+            <button
+              type="button"
+              className="pb-link"
+              style={{ alignSelf: "flex-end", padding: 0, minHeight: 32 }}
+              onClick={() => {
+                keepJoinCode("");
+                setPorch(null);
+              }}
+            >
+              Not now
+            </button>
           </div>
         ) : null}
         <div className="pb-card welcome-card">

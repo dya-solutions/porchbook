@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { forgetShared, shared } from "@/lib/porch/shared-call";
 import { isLite } from "@/lib/porch/lite";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getRhema, setRhema } from "@/lib/porch/rhema";
@@ -39,6 +40,9 @@ function markSeen(stamp: string) {
   window.dispatchEvent(new Event("porch-rhema-seen"));
 }
 
+// 13 Dec 2026: a changed Rhema setting is fetched fresh (registered before any screen listens).
+if (typeof window !== "undefined") window.addEventListener("porch-rhema", () => forgetShared("getRhema"));
+
 export function RhemaChip({
   className = "inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-ink",
   near = false,
@@ -56,7 +60,7 @@ export function RhemaChip({
     if (!seed.id) return;
     let cancel = false;
     const load = () => {
-      getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } })
+      shared(`getRhema:${seed.id}`, () => getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } }))
         .then((result) => {
           if (cancel) return;
           setVideoId(result.videoId);
@@ -114,7 +118,7 @@ export function RhemaSetter() {
   useEffect(() => {
     if (!seed.id) return;
     let cancel = false;
-    getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } })
+    shared(`getRhema:${seed.id}`, () => getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } }))
       .then((result) => {
         if (!cancel) setFounder(result.founder);
       })
@@ -213,7 +217,7 @@ export function useRhemaPlay() {
     if (!seed.id) return;
     let cancel = false;
     const load = () => {
-      getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } })
+      shared(`getRhema:${seed.id}`, () => getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } }))
         .then((result) => {
           if (cancel) return;
           setVideoId(result.videoId);

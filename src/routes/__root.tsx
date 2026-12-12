@@ -55,8 +55,7 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", href: "/app-icon-180.png?v=6" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://www.youtube-nocookie.com" },
-      { rel: "preconnect", href: "https://www.youtube.com" },
+      // 13 Dec 2026: no early connections to YouTube on every open (they slowed the first screen on phone data).
     ],
   }),
   component: () => (

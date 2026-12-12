@@ -238,13 +238,14 @@ export function Notebook({ userId, onBack }: { userId: string; onBack: () => voi
           <button
             type="button"
             className="pb-btn nbk-new"
+            aria-label="New note"
             onClick={() => {
               const note = newLocalNote(userId);
               setFresh(note);
               setOpenId(note.id);
             }}
           >
-            <Plus size={18} aria-hidden="true" /> New note
+            <Plus size={18} aria-hidden="true" /> New<span className="nbk-new-word"> note</span>
           </button>
         </div>
         {book.both ? (

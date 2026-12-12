@@ -2386,6 +2386,278 @@ try {
     await mb.close().catch(() => {});
   }
 
+  // ---------------- 13 Dec 2026: the bottom menu while typing, the way a real Android phone behaves ----------------
+  // The phone's screen stays 412 x 915; the on-screen keyboard shrinks only the visible area (as Chrome on
+  // Android does), so the menu, fixed to the bottom, would ride up above the keyboard unless it hides.
+  console.log("\nBottom menu while typing, like a real phone (13 Dec)");
+  {
+    const SCREEN = { width: 412, height: 915 };
+    const phone = async (who) => {
+      // A clean phone: signed in, but nothing remembered from the earlier tests (an open note, a place).
+      const signedIn = { ...(await who.context.storageState()), origins: [] };
+      const ctx = await browser.newContext({ storageState: signedIn, viewport: SCREEN, deviceScaleFactor: 2.6, isMobile: true, hasTouch: true });
+      const pg = await ctx.newPage();
+      const cdp = await ctx.newCDPSession(pg);
+      const view = async (width, height, landscape = false) => {
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+          width,
+          height,
+          deviceScaleFactor: 2.6,
+          mobile: true,
+          screenWidth: landscape ? SCREEN.height : SCREEN.width,
+          screenHeight: landscape ? SCREEN.width : SCREEN.height,
+          screenOrientation: landscape ? { type: "landscapePrimary", angle: 90 } : { type: "portraitPrimary", angle: 0 },
+        });
+        await wait(900);
+      };
+      return { ctx, pg, view };
+    };
+    // What the person sees: is the menu showing anywhere but the very bottom of the screen?
+    const menu = (pg) =>
+      pg.evaluate(() => {
+        const nav = document.querySelector(".pb-nav");
+        if (!nav) return { shown: false, typing: document.body.classList.contains("pb-typing") };
+        const box = nav.getBoundingClientRect();
+        const shown = getComputedStyle(nav).display !== "none" && box.height > 0;
+        const visible = (window.visualViewport?.height ?? innerHeight) + (window.visualViewport?.offsetTop ?? 0);
+        return { shown, bottom: Math.round(box.bottom), visible: Math.round(visible), typing: document.body.classList.contains("pb-typing") };
+      });
+    // Keyboard open: the menu must be hidden (shown, it would sit on top of the keyboard). Keyboard closed:
+    // back at the very bottom, on screens that have the menu at all (an office form doesn't).
+    let hasMenu = true;
+    const okNow = (m, keyboard) => (keyboard ? m.shown === false : hasMenu ? m.shown === true && Math.abs(m.bottom - m.visible) <= 2 : m.shown === false || Math.abs(m.bottom - m.visible) <= 2);
+    const steps = [];
+    const run = async (label, who, path, find, prepare) => {
+      const { ctx, pg, view } = await phone(who);
+      const errors = [];
+      pg.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
+      pg.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 300)));
+      try {
+        await pg.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+        await wait(3500);
+        if (prepare) await prepare(pg).catch(() => {});
+        const field = pg.locator(find).first();
+        await field.waitFor({ timeout: 20000 });
+        const look = async (name, keyboard) => {
+          const m = await menu(pg);
+          steps.push({ label, name, ok: okNow(m, keyboard), m });
+        };
+        hasMenu = (await menu(pg)).shown;
+        // A finger tap; the book's page-turn layers can stop a simulated tap, so then put the cursor in directly.
+        const tapField = async () => {
+          await field.tap({ force: true, timeout: 5000 }).catch(() => {});
+          if (!(await field.evaluate((el) => el === document.activeElement || el.contains(document.activeElement)).catch(() => false))) await field.focus().catch(() => {});
+        };
+        await look("before typing", false);
+        await tapField();
+        await view(412, 520); // the keyboard opens
+        await look("keyboard open", true);
+        await pg.keyboard.type("Hello ").catch(() => {});
+        await view(412, 915); // Back button closes the keyboard; the field keeps focus
+        await look("keyboard closed with Back (field still focused)", false);
+        await tapField(); // tap the same field: the keyboard comes back with no new focus
+        await view(412, 520);
+        await look("keyboard reopened by tapping the field again", true);
+        await view(915, 160, true); // turn the phone while typing
+        await look("turned sideways while typing", true);
+        await view(915, 412, true); // keyboard closed, sideways
+        await look("sideways, keyboard closed", false);
+        await view(412, 520); // back upright, typing
+        await tapField();
+        await view(412, 520);
+        await look("upright again, typing", true);
+        // Switch to another app and back: Android closes the keyboard; focus may stay.
+        await pg.evaluate(() => {
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await view(412, 915);
+        await pg.evaluate(() => {
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await wait(900);
+        await look("back from another app (keyboard closed)", false);
+        await pg.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+        await wait(700);
+        await look("finished typing", false);
+      } catch (error) {
+        await pg.screenshot({ path: `C:/Users/LEN/Desktop/Porchbook/porchbook-code/menu-fail-${label.replace(/[^a-z]+/gi, "-")}.png` }).catch(() => {});
+        steps.push({ label, name: "could not run", ok: false, m: String(error).slice(0, 200), url: pg.url(), errors: errors.slice(0, 5), text: (await pg.evaluate(() => document.body.innerText.slice(0, 300)).catch(() => "")) });
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    };
+    await run("My notebook", abe, "/read?open=notebook", ".nbk-body", async (pg) => {
+      // If the link left Abe on the shelf, open My notebook the way a person would.
+      if (!(await pg.getByRole("button", { name: "New note" }).isVisible().catch(() => false))) {
+        await pg.getByText("My notebook").last().click().catch(() => {});
+        await wait(2500);
+      }
+      await pg.getByRole("button", { name: "New note" }).click();
+      await wait(1500);
+      if (!(await pg.locator(".nbk-body").first().isVisible())) {
+        await pg.getByRole("button", { name: "New note" }).click();
+        await wait(1500);
+      }
+    });
+    await run("Writing a devotional", ann, "/read?open=devotion-write", "textarea");
+    await run("An office message", abe, "/offices", "textarea", async (pg) => {
+      await pg.locator(".dsk-tile, .ofc-row").first().click();
+      await wait(2000);
+      await pg.locator(".dsk-action").first().click();
+      await wait(1500);
+    });
+    await run("A new post", abe, "/", "textarea", async (pg) => {
+      await pg.getByText("Share with your porch").first().click();
+      await wait(1200);
+    });
+    const book = (await ann.call("lib/porch/read.ts", "addReadBook", { title: "Menu Test Book" }))?.key;
+    await run("Writing a book's pages", ann, `/read?open=${book}`, ".pc-book textarea", async (pg) => {
+      // A new book opens at its cover; its first page to write is next.
+      await pg.getByRole("button", { name: "Next" }).click();
+      await wait(1500);
+    });
+    if (book) await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [book] });
+    const bad = steps.filter((s) => !s.ok);
+    for (const where of ["My notebook", "Writing a devotional", "An office message", "A new post", "Writing a book's pages"]) {
+      const mine = steps.filter((s) => s.label === where);
+      record("sanity", "read", `The bottom menu never rides up on a phone: ${where} (keyboard open and closed, reopened, turned sideways, back from another app)`, mine.length >= 8 && mine.every((s) => s.ok), JSON.stringify(mine.filter((s) => !s.ok)));
+    }
+    if (bad.length) console.log("    menu steps that failed:", JSON.stringify(bad).slice(0, 1500));
+  }
+
+  // ---------------- 13 Dec 2026: a saved invite never gets stuck ----------------
+  console.log("\nSaved invites (13 Dec)");
+  {
+    const KEY = "porch-join-code";
+    const outCtx = await browser.newContext();
+    const out = await outCtx.newPage();
+    await out.goto(`${BASE}/privacy`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    const look = async (value) => {
+      await out.evaluate(({ KEY, value }) => localStorage.setItem(KEY, value), { KEY, value });
+      await out.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await wait(3500);
+      return { text: await out.evaluate(() => document.body.innerText), kept: await out.evaluate((KEY) => localStorage.getItem(KEY), KEY) };
+    };
+    const oldStyle = await look(codeA);
+    record("sanity", "joining", "An invite saved the old way (how invites got stuck) is forgotten", !oldStyle.text.includes("You're invited to join") && oldStyle.kept === null);
+    const weekOld = await look(JSON.stringify({ code: codeA, at: Date.now() - 8 * 86400000 }));
+    record("sanity", "joining", "An invite saved more than 7 days ago is forgotten", !weekOld.text.includes("You're invited to join") && weekOld.kept === null);
+    const fresh = await look(JSON.stringify({ code: codeA, at: Date.now() }));
+    record("sanity", "joining", "A fresh invite still shows on the welcome screen", fresh.text.includes("You're invited to join"));
+    await out.getByRole("button", { name: "Not now" }).click().catch(() => {});
+    await wait(500);
+    const dismissed = { text: await out.evaluate(() => document.body.innerText), kept: await out.evaluate((KEY) => localStorage.getItem(KEY), KEY) };
+    record("sanity", "joining", "\"Not now\" dismisses it", !dismissed.text.includes("You're invited to join") && dismissed.kept === null);
+    await outCtx.close().catch(() => {});
+    // Already a member of a church: opening the app clears a saved invite.
+    await abe.page.evaluate(({ KEY, code }) => localStorage.setItem(KEY, JSON.stringify({ code, at: Date.now() })), { KEY, code: codeA });
+    await abe.page.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await wait(4000);
+    const abeKept = await abe.page.evaluate((KEY) => localStorage.getItem(KEY), KEY);
+    record("sanity", "joining", "Someone already in a church has a saved invite cleared when they open the app", abeKept === null, String(abeKept));
+  }
+
+  // ---------------- 13 Dec 2026: select, cut, copy and paste in every text box ----------------
+  console.log("\nSelecting and pasting text (13 Dec)");
+  {
+    await wait(1500);
+    const sel = await abe.page.evaluate(async () => {
+      const box = document.createElement("textarea");
+      const edit = document.createElement("div");
+      edit.contentEditable = "true";
+      const plain = document.createElement("p");
+      plain.textContent = "Plain words";
+      document.body.append(box, edit, plain);
+      const press = (el) => {
+        const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+        el.dispatchEvent(ev);
+        return ev.defaultPrevented;
+      };
+      const out = { textarea: press(box), editable: press(edit), plain: press(plain), selectable: getComputedStyle(box).userSelect, editSelectable: getComputedStyle(edit).userSelect };
+      // Paste: a Word / web copy with odd spaces, invisible characters and Windows line ends.
+      box.focus();
+      const data = new DataTransfer();
+      data.setData("text/plain", "First line\u00a0here\u200b\r\n\r\n\r\n\r\nSecond   \r\nThird\u2029Fourth");
+      data.setData("text/html", "<p style='color:red'><b>First line</b></p>");
+      box.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 100));
+      out.pasted = box.value;
+      box.remove();
+      edit.remove();
+      plain.remove();
+      return out;
+    });
+    record("sanity", "typing", "A long press inside any text box (and the book editor) is never blocked, so the phone's own select / cut / copy / paste menu appears", sel.textarea === false && sel.editable === false && /text|auto/.test(sel.selectable) && /text|auto/.test(sel.editSelectable), JSON.stringify(sel));
+    record("sanity", "typing", "Pasted text comes in clean: paragraphs kept, odd spaces, invisible characters and extra blank lines dropped", sel.pasted === "First line here\n\nSecond\nThird\nFourth", JSON.stringify(sel.pasted));
+  }
+
+  // ---------------- 13 Dec 2026: automatic covers really get made (new uploads and older books) ----------------
+  console.log("\nAutomatic PDF covers (13 Dec)");
+  {
+    // A real one-page PDF (an olive square and a line of text), padded so it's bigger than one piece.
+    const realPdf = (padKb) => {
+      const content = "0.33 0.42 0.19 rg 40 300 220 220 re f BT /F1 28 Tf 0 0 0 rg 40 250 Td (Cover test) Tj ET BT /F1 12 Tf 40 200 Td (In the beginning was the Word, and the Word was with God.) Tj 0 -16 Td (Grace and peace to you from God our Father and the Lord.) Tj 0 -16 Td (Abide in me, and I in you, so you will bear much fruit.) Tj ET";
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 600] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        `<< /Length ${padKb * 1024} >>\nstream\n${"x".repeat(padKb * 1024)}\nendstream`,
+      ];
+      let out = "%PDF-1.4\n";
+      const at = [];
+      objects.forEach((body, i) => {
+        at.push(out.length);
+        out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+      });
+      const xref = out.length;
+      out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}`;
+      out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+      return Buffer.from(out, "latin1").toString("base64");
+    };
+    const RD = "lib/porch/read.ts";
+    // 1. A book uploaded before automatic covers (no cover): an admin opening Read makes it.
+    const older = await ann.call(RD, "addReadBook", { title: "Cover Test Older" });
+    const upOld = await uploadAs(ann, "/api/read-pdf", { base64: realPdf(700), name: "older.pdf", extra: { key: older?.key } });
+    const shelf1 = await ann.call(RD, "loadReadShelf");
+    const abeShelf = await abe.call(RD, "loadReadShelf");
+    record("sanity", "read", "A PDF book with no cover is put on the admin's list to get one (members get no such list)", upOld?.ok === true && (shelf1?.needCovers ?? []).includes(older?.key) && (abeShelf?.needCovers ?? []).length === 0, JSON.stringify({ upOld, need: shelf1?.needCovers }));
+    const made = await ann.page.evaluate(async (key) => (await import("/src/lib/porch/pdf-cover.ts")).fillMissingCovers([key]), older?.key);
+    const shelf2 = await ann.call(RD, "loadReadShelf");
+    const olderBook = (shelf2?.books ?? []).find((b) => b.key === older?.key);
+    const picture = olderBook?.cover ? await abe.page.evaluate(async (url) => { const r = await fetch(url); return { status: r.status, type: r.headers.get("content-type"), size: (await r.arrayBuffer()).byteLength }; }, olderBook.cover) : null;
+    record("sanity", "read", "…its first page becomes its cover (fetched in pieces, a 700 KB book), and members see the picture", made === 1 && Boolean(olderBook?.cover) && picture?.status === 200 && /image\/jpeg/.test(picture?.type ?? "") && picture.size > 2000, JSON.stringify({ made, cover: olderBook?.cover, picture }));
+    const shelf3 = await ann.call(RD, "loadReadShelf");
+    record("sanity", "read", "…and it isn't asked for again", !(shelf3?.needCovers ?? []).includes(older?.key));
+    // 2. A new upload: the phone that uploads makes the cover straight away.
+    const fresh = await ann.call(RD, "addReadBook", { title: "Cover Test New" });
+    const auto = await ann.page.evaluate(
+      async ({ key, b64 }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const file = new File([bytes], "new.pdf", { type: "application/pdf" });
+        const up = await (await import("/src/lib/porch/direct-upload.ts")).uploadDirect("/api/read-pdf", file, { key });
+        const made = await (await import("/src/lib/porch/pdf-cover.ts")).autoCover(key, file);
+        return { up: up.ok, made };
+      },
+      { key: fresh?.key, b64: realPdf(1) },
+    );
+    const shelf4 = await ann.call(RD, "loadReadShelf");
+    record("sanity", "read", "A newly uploaded PDF book gets its first page as its cover", auto.up === true && auto.made === true && Boolean((shelf4?.books ?? []).find((b) => b.key === fresh?.key)?.cover), JSON.stringify(auto));
+    // 3. The admin's own cover always wins.
+    const own = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const setOwn = await ann.call(RD, "setReadCover", { key: fresh?.key, picture: own });
+    const autoAgain = await ann.page.evaluate(async ({ key, b64 }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      return (await import("/src/lib/porch/pdf-cover.ts")).autoCover(key, new File([bytes], "again.pdf"));
+    }, { key: fresh?.key, b64: realPdf(1) });
+    const shelf5 = await ann.call(RD, "loadReadShelf");
+    record("sanity", "read", "The admin's own cover always wins: an automatic one never replaces it, and it's never on the to-do list", setOwn?.ok === true && autoAgain === false && !(shelf5?.needCovers ?? []).includes(fresh?.key));
+    await ann.call(RD, "dropReadBooks", { keys: [older?.key, fresh?.key].filter(Boolean) });
+  }
+
   // ---------------- 12 Dec 2026: Read (notebook, devotionals) and the new offices ----------------
   console.log("\nMy notebook: saved on the phone, synced, both versions kept");
   {
@@ -2413,7 +2685,12 @@ try {
     // On the phone, with no data.
     const nbPage = abe.page;
     await nbPage.goto(`${BASE}/read?open=notebook`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await nbPage.waitForSelector(".nbk-row", { timeout: 60000 }).catch(() => {});
+    const nbErrors = [];
+    nbPage.on("pageerror", (e) => nbErrors.push(String(e).slice(0, 300)));
+    await nbPage.waitForSelector(".nbk-row", { timeout: 60000 }).catch(async () => {
+      await nbPage.screenshot({ path: "C:/Users/LEN/Desktop/Porchbook/porchbook-code/notebook-fail.png" }).catch(() => {});
+      console.log("    notebook did not open:", nbPage.url(), JSON.stringify(nbErrors));
+    });
     await nbPage.waitForSelector(".nbk-status.is-synced", { timeout: 30000 }).catch(() => {});
     const listed = await nbPage.evaluate(() => document.body.innerText);
     record("sanity", "notebook", "The new notebook lists notes with their title, first line and date, pinned first", listed.includes("My notebook") && /pinned/i.test(listed) && listed.includes("Sunday sermon") && /Synced/.test(listed), listed.slice(0, 400).replace(/\s+/g, " "));
@@ -2507,7 +2784,10 @@ try {
     const hanaAddsBen = await hana.call(DK, "deskSetTeam", { key, userId: ben.userId, position: "member" });
     record("isolation", "offices", "Nobody from Porch B can join or change Porch A's office team", benAdds?.ok === false && hanaAddsBen?.ok === false);
     // A member's requests and one status.
-    const appt = await rob.call(DK, "deskSend", { key, room: "appoint", prefTime: "Friday 10:00", subject: "Marriage counselling", body: "We'd like to talk." });
+    const inDays = (n, hh) => { const d = new Date(Date.now() + n * 86400000); return `${d.toISOString().slice(0, 10)}T${hh}`; };
+    const askFor = inDays(5, "10:00");
+    const offer = inDays(6, "15:00");
+    const appt = await rob.call(DK, "deskSend", { key, room: "appoint", prefTime: askFor, subject: "Marriage counselling", body: "We'd like to talk." });
     const robPage = await rob.call(DK, "deskOffice", { key });
     record("sanity", "offices", "A member books an appointment (day, time, reason): status Sent", appt?.ok === true && (robPage?.myRequests ?? []).some((r) => r.room === "appoint" && r.status === "sent"), JSON.stringify([appt, robPage?.myRequests]));
     const noTime = await rob.call(DK, "deskSend", { key, room: "appoint", subject: "x" });
@@ -2542,13 +2822,25 @@ try {
     const robOfficeNote = await rob.call(DK, "deskOffice", { key });
     const hanaSeesNote = await hana.call(DK, "deskRequest", { key, id: appt?.id ?? 0 });
     record("isolation", "offices", "The assigned Member writes an internal note: the team sees it, the member never does (request, office page or Chat)", note?.ok === true && !has(robSeesNote, "checked the diary") && !has(robChatsNote, "checked the diary") && !has(robOfficeNote, "checked the diary") && (hanaSeesNote?.messages ?? []).some((m) => m.internal && m.body.includes("checked the diary")));
-    const suggest = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "suggest", time: "Saturday 11:00" });
+    const freeText = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "suggest", time: "Saturday 11:00" });
+    record("sanity", "offices", "A suggested time must be picked (day and time), not free text", freeText?.ok === false);
+    const suggest = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "suggest", time: offer, body: "Pastor is away that morning" });
+    const confirmOld = await hana.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "confirm" });
+    record("sanity", "offices", "Once the office suggests another time it can't confirm the original any more (13 Dec bug)", suggest?.ok === true && confirmOld?.ok === false, JSON.stringify(confirmOld));
+    const counter = await rob.call(DK, "deskCounterTime", { key, id: appt?.id ?? 0, time: inDays(7, "09:30"), body: "Mornings are better" });
+    const afterCounter = await rob.call(DK, "deskMine", { key, id: appt?.id ?? 0 });
+    record("sanity", "offices", "The member can suggest another time instead: it goes back to the office as Sent", counter?.ok === true && afterCounter?.request?.status === "sent" && afterCounter.request.offerTime === "" && afterCounter.request.prefTime === inDays(7, "09:30"));
+    const suggest2 = await max.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "suggest", time: offer });
     const robSuggested = await rob.call(DK, "deskMine", { key, id: appt?.id ?? 0 });
-    record("sanity", "offices", "The office suggests another time: the member sees it (Answered)", suggest?.ok === true && robSuggested?.request?.offerTime === "Saturday 11:00" && robSuggested.request.status === "answered");
+    record("sanity", "offices", "The office suggests another time: the member sees it (still waiting for them, not Confirmed)", suggest2?.ok === true && robSuggested?.request?.offerTime === offer && robSuggested.request.status === "seen" && has(robSuggested, "Could we meet another time? Suggested: "), JSON.stringify(robSuggested?.request));
     const benAccepts = await ben.call(DK, "deskAcceptTime", { key, id: appt?.id ?? 0 });
     const accept = await rob.call(DK, "deskAcceptTime", { key, id: appt?.id ?? 0 });
     const robConfirmed = await rob.call(DK, "deskMine", { key, id: appt?.id ?? 0 });
-    record("sanity", "offices", "The member accepts it: Confirmed (and nobody else can accept for them)", benAccepts?.ok === false && accept?.ok === true && robConfirmed?.request?.status === "confirmed" && robConfirmed.request.prefTime === "Saturday 11:00");
+    record("sanity", "offices", "The member accepts it: Confirmed (and nobody else can accept for them)", benAccepts?.ok === false && accept?.ok === true && robConfirmed?.request?.status === "confirmed" && robConfirmed.request.prefTime === offer && robConfirmed.request.offerTime === "" && has(robConfirmed, "Confirmed: "));
+    const twice = await hana.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "confirm" });
+    const suggestAfter = await hana.call(DK, "deskAnswer", { key, id: appt?.id ?? 0, how: "suggest", time: inDays(8, "10:00") });
+    const counterAfter = await rob.call(DK, "deskCounterTime", { key, id: appt?.id ?? 0, time: inDays(8, "10:00") });
+    record("sanity", "offices", "Only one confirmed time can exist: after Confirmed nobody can confirm, suggest or change it again", twice?.ok === false && suggestAfter?.ok === false && counterAfter?.ok === false);
     const letter = await rob.call(DK, "deskSend", { key, room: "letter", subject: "Membership letter" });
     const sueConfirms = await sue.call(DK, "deskAnswer", { key, id: letter?.id ?? 0, how: "confirm" });
     const robLetter = await rob.call(DK, "deskMine", { key, id: letter?.id ?? 0 });

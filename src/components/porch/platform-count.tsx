@@ -1,3 +1,4 @@
+import { forgetShared, shared } from "@/lib/porch/shared-call";
 // 10 Dec 2026: for the bottom bar. Is this person a platform owner, and how many porches are waiting?
 // Counts again every 2 minutes, when the phone comes back to Porchbook, and after Approve/Decline.
 import { useEffect, useState } from "react";
@@ -11,19 +12,23 @@ export function usePlatformCount(userId: string | undefined) {
     if (!userId) return;
     let cancel = false;
     const load = () =>
-      platformCount()
+      shared("platformCount", () => platformCount())
         .then((r) => !cancel && setState({ owner: r.owner, waiting: r.waiting }))
         .catch(() => undefined);
     void load();
     const timer = window.setInterval(() => document.visibilityState === "visible" && load(), 120_000);
     const back = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", back);
-    window.addEventListener(PLATFORM_CHANGED, load);
+    const changed = () => {
+      forgetShared("platformCount");
+      void load();
+    };
+    window.addEventListener(PLATFORM_CHANGED, changed);
     return () => {
       cancel = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
-      window.removeEventListener(PLATFORM_CHANGED, load);
+      window.removeEventListener(PLATFORM_CHANGED, changed);
     };
   }, [userId]);
   return state;

@@ -1,4 +1,5 @@
 import { useBackLayer } from "@/lib/porch/back-stack";
+import { forgetShared, shared } from "@/lib/porch/shared-call";
 import { W, WHint, useWord } from "@/components/porch/words";
 import { useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -62,12 +63,13 @@ export function RideNews() {
   const [ride, setRide] = useState<MyRide | null>(null);
   useBackLayer(Boolean(ride), () => {
     setRide(null);
+    forgetShared("rideNews");
     void seenRideNews().catch(() => undefined);
   }, "ride-news");
   useEffect(() => {
     if (!user?.id) return;
     let cancel = false;
-    rideNews()
+    shared("rideNews", () => rideNews())
       .then((result) => {
         if (!cancel) setRide(result.ride);
       })
@@ -486,12 +488,13 @@ export function AskNews() {
   const [asks, setAsks] = useState<{ id: number; name: string }[]>([]);
   useBackLayer(asks.length > 0, () => {
     setAsks([]);
+    forgetShared("askNews");
     void seenAskNews().catch(() => undefined);
   }, "ask-news");
   useEffect(() => {
     if (!user?.id) return;
     let cancel = false;
-    askNews()
+    shared("askNews", () => askNews())
       .then((result) => {
         if (!cancel) setAsks(result.asks);
       })

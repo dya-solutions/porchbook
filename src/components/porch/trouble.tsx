@@ -1,4 +1,5 @@
 import { Heart, Wrench } from "lucide-react";
+import { forgetShared, shared } from "@/lib/porch/shared-call";
 import { shown as featureShown } from "@/lib/porch/on-hold";
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
@@ -241,7 +242,7 @@ export function TroubleBar() {
   useEffect(() => {
     if (!user?.id) return;
     let cancel = false;
-    loadTrouble({ data: { ...seed, reports: false } })
+    shared(`loadTrouble:${user.id}`, () => loadTrouble({ data: { ...seed, reports: false } }))
       .then((result) => {
         if (!cancel) setFounder(result.founder);
       })

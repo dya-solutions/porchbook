@@ -1,4 +1,5 @@
 import { AskNews, RideNews } from "@/components/porch/transport-team";
+import { forgetShared, shared } from "@/lib/porch/shared-call";
 import { canGoBack, useOpenLayers } from "@/lib/porch/back-stack";
 import { ThemesSheet } from "@/components/porch/themes";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
@@ -429,7 +430,13 @@ function useUnread(user: AppUser | null, pathname: string) {
     // A new sound from the founder reaches open phones within a few minutes.
     const freshen = window.setInterval(() => void refreshMessageSound({ displayName, email, imageUrl }, true).catch(() => undefined), 180_000);
     const timer = window.setTimeout(load, 800);
-    const pulse = window.setInterval(load, 5000);
+    // 13 Dec 2026 (speed): every 10 s on screen (was 5 s), once a minute in the background. New
+    // messages also arrive by alert, and an open chat pings this straight away (INBOX_EVENT).
+    let ticks = 0;
+    const pulse = window.setInterval(() => {
+      ticks += 1;
+      if (!document.hidden || ticks % 6 === 0) load();
+    }, 10_000);
     const onPing = () => load();
     window.addEventListener(INBOX_EVENT, onPing);
     return () => {
@@ -638,19 +645,20 @@ function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
     if (!user.id) return;
     let cancel = false;
     const load = () => {
-      founderDesk({ data: seed })
+      shared(`founderDesk:${user.id}`, () => founderDesk({ data: seed }))
         .then((result) => {
           if (!cancel) setLead(result.isFounder);
         })
         .catch(() => undefined);
-      myAdminLevel()
+      shared("myAdminLevel", () => myAdminLevel())
         .then((result) => {
           if (!cancel) setMembership(result.membership);
         })
         .catch(() => undefined);
     };
     load();
-    const timer = window.setInterval(load, 20000);
+    // 13 Dec 2026 (speed): once a minute while on screen (was every 20 s, even in the background).
+    const timer = window.setInterval(() => !document.hidden && load(), 60_000);
     return () => {
       cancel = true;
       window.clearInterval(timer);
@@ -778,6 +786,7 @@ export function AppFrame({
   rail?: ReactNode;
 }) {
   const { user, isPending } = useCurrentUserState();
+  const appRouter = useRouter();
   // The very first draw in the browser must match what the server drew (the loading screen), or
   // React reports a "hydration" error. After the first page, frames draw straight away.
   const [hydrated, setHydrated] = useState(appHydrated);
@@ -789,6 +798,35 @@ export function AppFrame({
     // 12 Dec 2026: the app's pages are kept on the phone (public/sw.js) for everyone, not only people
     // with alerts on, so Read and My notebook open with no data.
     if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => undefined);
+    // 13 Dec 2026: each screen is now its own small download. A phone still running the version before
+    // an update may ask for a screen file that's gone: reload once to get the new version.
+    const stale = (event: Event) => {
+      try {
+        if (sessionStorage.getItem("porch-stale-reload") === String(new Date().getHours())) return;
+        sessionStorage.setItem("porch-stale-reload", String(new Date().getHours()));
+      } catch {
+        /* still reload */
+      }
+      event.preventDefault();
+      window.location.reload();
+    };
+    window.addEventListener("vite:preloadError", stale);
+    // Once the first screen is up and the phone is quiet, fetch the main tabs' screens in the background:
+    // switching tabs is then instant, and they're kept for use without data.
+    const warm = window.setTimeout(() => {
+      for (const path of ["/", "/next", "/offices", "/read", "/messages", "/manage"] as const) {
+        const byPath = appRouter.routesByPath as unknown as Record<string, unknown>;
+        const route = byPath[path] ?? byPath[`${path}/`];
+        // Never the screen on show: loading its file again would start it afresh (an open book or note closed).
+        const showing = appRouter.state.matches.some((match) => match.routeId === (route as { id?: string } | undefined)?.id);
+        if (route && !showing) void Promise.resolve(appRouter.loadRouteChunk(route as never)).catch(() => undefined);
+      }
+    }, 4000);
+    return () => {
+      window.removeEventListener("vite:preloadError", stale);
+      window.clearTimeout(warm);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -851,7 +889,13 @@ export function AppFrame({
   }, [pathname]);
 
   useEffect(() => {
-    const block = (event: Event) => event.preventDefault();
+    // No long-press menu on pictures and posts. 13 Dec 2026 (JT): never inside a typing place: on
+    // Android that same menu is the one with Select, Cut, Copy and Paste.
+    const block = (event: Event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      event.preventDefault();
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "PrintScreen") return;
       const cover = document.createElement("div");
@@ -1177,7 +1221,9 @@ export function AppFrame({
             onClose={() => setActSheet(false)}
           />
         ) : null}
-        <IncomingCall />
+        {/* 13 Dec 2026 (speed): only when calls are switched on. It used to ask the server about calls
+            more than once a second on every phone, with calls switched off. */}
+        {featureShown("calls") ? <IncomingCall /> : null}
         <LiteOffer />
         {/* 9 Dec 2026 (UX walkthrough): asked on the Porch page only, not on top of every page. */}
       </HeadMeasure>
@@ -1332,14 +1378,14 @@ export function AccountCard({ user }: { user: AppUser }) {
   const seed = { displayName: user.displayName ?? "", email: user.primaryEmail ?? null, imageUrl: user.profileImageUrl ?? null };
   useEffect(() => {
     setAlerts(alertPermission());
-    myAdminLevel()
+    shared("myAdminLevel", () => myAdminLevel())
       .then((result) => {
         setPowers({ level: result.level, membership: result.membership, moderator: result.moderator });
         if (result.membership) void waitingJoinCount().then((r) => setWaitingCount(r.count)).catch(() => undefined);
         if (result.level === "lead") void branchRequestCount().then(setBranchAsks).catch(() => undefined);
       })
       .catch(() => undefined);
-    founderDesk({ data: seed })
+    shared(`founderDesk:${user.id}`, () => founderDesk({ data: seed }))
       .then((result) => {
         setAdmin(result.isFounder);
       })

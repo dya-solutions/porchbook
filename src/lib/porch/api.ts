@@ -112,8 +112,16 @@ async function inMyPorch(sql: Sql, what: "post" | "comment", userId: string, id:
   return boolish(rows[0]?.ok);
 }
 
+// 13 Dec 2026 (JT: "the app feels slow"): nearly every request starts here, and it used to cost two
+// database trips each time. A server that saw the same person with the same name, email and picture in
+// the last 5 minutes skips them (nothing would change).
+const touched = new Map<string, { at: number; same: string }>();
+
 export async function touchProfile(sql: Sql, userId: string, seed: Seed) {
   const email = seed.email?.trim().toLowerCase() ?? "";
+  const same = `${email}|${seed.displayName ?? ""}|${seed.imageUrl ?? ""}`;
+  const seen = touched.get(userId);
+  if (seen && seen.same === same && Date.now() - seen.at < 5 * 60_000) return;
   try {
     const blocked = await sql.query<{ user_id: string }>(
       `select user_id from removed_members
@@ -144,6 +152,8 @@ export async function touchProfile(sql: Sql, userId: string, seed: Seed) {
   if (saved[0]?.inserted) await placeNewProfile(sql, userId);
   // Old Porchbook (Grok) posts and notes waiting for this email come in once.
   if (email) await claimLegacy(sql, userId, email);
+  if (touched.size > 5000) touched.clear();
+  touched.set(userId, { at: Date.now(), same });
 }
 
 type ProfileRow = {

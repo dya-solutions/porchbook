@@ -2026,3 +2026,15 @@ html.pb-on.pb-dark .pray-music-key { color: var(--pb-text); }
 
 /* 13 Dec 2026: the Church leaders chat's mark in Chat → Groups. */
 .pb-tag.is-leaders { background: #7a4f12; color: #fff; }
+
+/* 13 Dec 2026: status pills show progress: done filled, current highlighted, still to come outlined. */
+.dsk-steps li.is-done { background: var(--pb-main); color: var(--pb-on-main); border: 2px solid var(--pb-main); }
+.dsk-steps li.is-now:not(.is-done) { background: var(--pb-main-soft); color: var(--pb-text); border: 2px solid var(--pb-main); }
+.dsk-steps li.is-next { background: transparent; color: var(--pb-quiet); border: 2px solid var(--pb-border); }
+.dsk-confirmed { margin: 10px 0; padding: 12px 14px; border-left: 4px solid var(--pb-main); font-size: 16px; }
+
+/* 13 Dec 2026: the notebook's search and "+ New" always fit, even on a 320-360 px phone. */
+.nbk-tools { min-width: 0; }
+.nbk-search { min-width: 0; }
+.nbk-new { flex: none; padding-left: 14px; padding-right: 16px; }
+@media (max-width: 400px) { .nbk-new-word { display: none; } }

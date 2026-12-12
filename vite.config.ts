@@ -173,11 +173,9 @@ export default defineConfig(({ command, isPreview }) => ({
     grokPwaPlugin(),
     tailwindcss(),
     tanstackStart({
-      router: {
-        codeSplittingOptions: {
-          defaultBehavior: [],
-        },
-      },
+      // 13 Dec 2026 (JT: "the app feels slow"): each screen is its own download again, so opening the
+      // app no longer fetches the feed, the PDF reader and the book tools all at once.
+      router: {},
       // Ship the design in the page itself. A separate stylesheet was not
       // applying on some phones, which left the feed as plain text and gray buttons.
       server: {

@@ -117,6 +117,8 @@ async function prepare(sql: Awaited<ReturnType<typeof getSql>>) {
   await sql`alter table read_docs add column if not exists cover_at timestamptz`;
   // 12 Dec 2026: a cover made automatically from the PDF's first page (an admin's own cover is never replaced by one).
   await sql`alter table read_docs add column if not exists cover_auto boolean not null default false`;
+  // 13 Dec 2026: when an admin's phone last tried to make a cover for a book uploaded without one.
+  await sql`alter table read_docs add column if not exists cover_tried_at timestamptz`;
   // Stage 4d: each porch chooses its devotional. New churches start with none; Phaneroo keeps
   // following phaneroo.org ("phaneroo"). The others: "own" (typed in the app) or "link" (a website).
   await sql`alter table porch_settings add column if not exists devotion_source text not null default 'none'`;
@@ -379,9 +381,22 @@ export const loadReadShelf = createServerFn({ method: "POST" })
       const dated = await sql.query<{ title: string }>("select title from church_devotionals where porch_id = $1 and day <= current_date order by day desc limit 1", [porch]).catch(() => []);
       if (dated[0]) own = { title: dated[0].title, text: "" };
     }
+    // 13 Dec 2026 (JT): books uploaded before automatic covers (or whose cover couldn't be made then)
+    // get one from an admin's phone: up to 3 at a time, each tried at most once a day.
+    let needCovers: string[] = [];
+    if (isFounder) {
+      const need = await sql.query<{ key: string }>(
+        `update read_docs set cover_tried_at = now() where porch_id = $1 and key in (
+           select key from read_docs where porch_id = $1 and pdf <> '' and cover = '' and (cover_tried_at is null or cover_tried_at < now() - interval '1 day') order by sort limit 3)
+         returning key`,
+        [porch],
+      ).catch(() => []);
+      needCovers = need.map((row) => row.key);
+    }
     return {
       ok: true as const,
       isFounder,
+      needCovers,
       books: rows.map((row) => ({ key: row.key, title: row.title, link: row.link, hasPdf: boolish(row.has_pdf), hasPages: boolish(row.has_pages), cover: coverUrl(row.key, row.cover_at) })) satisfies ReadBook[],
       devotion: { source, title: own?.title ?? "" },
     };

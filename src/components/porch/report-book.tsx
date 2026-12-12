@@ -157,9 +157,10 @@ export function ReportBook({
           <span className="w-16" />
         )}
       </div>
-      <div className="flex flex-1 items-center justify-center px-3 pb-4">
+      {/* 13 Dec 2026: the page fits the room between the app's bars, so Previous / Next never sit under the menu. */}
+      <div className="flex min-h-0 flex-1 items-center justify-center px-3 pb-4">
         <div
-          className="relative h-[min(78dvh,680px)] w-[min(92vw,420px)]"
+          className="relative h-full max-h-[min(78dvh,680px)] w-[min(92vw,420px)]"
           style={{ perspective: "1800px" }}
         >
           <div className="absolute inset-0 overflow-hidden rounded-md shadow-[12px_16px_30px_rgba(0,0,0,0.35)]">
@@ -172,12 +173,13 @@ export function ReportBook({
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3 px-4 pb-4 text-sm text-[#f6edd8]">
+      {/* 13 Dec 2026: Upload PDF and its note get their own row, so Previous / Next always stay in view. */}
+      {extra ? <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 text-sm text-[#f6edd8]" style={{ paddingRight: 80 }}>{extra}</div> : null}
+      <div className="flex items-center justify-between gap-3 px-4 pb-4 text-sm text-[#f6edd8]" style={{ paddingRight: 80 }}>
         <button type="button" className="min-h-12 font-semibold text-[var(--pb-main)] disabled:opacity-30" disabled={at <= 0} onClick={() => go("prev")}>
           Previous
         </button>
         <span className="min-w-0 flex-1 text-center">{note}</span>
-        {extra}
         {canEdit && at === count - 1 && pages.length < 8 ? (
           <button type="button" className="font-semibold text-[var(--pb-main)]" onClick={onAdd}>
             Another page

@@ -44,6 +44,8 @@ function loadAccount(seed?: { displayName: string; email: string | null }) {
   loading ??= accountState({ data: { displayName: seed?.displayName ?? "", email: seed?.email ?? null } })
     .then((value) => {
       account = value;
+      // 13 Dec 2026: already in a church, or already asked to join one: no saved invite is needed any more.
+      if (value.member || value.waiting) keepJoinCode("");
       watchers.forEach((fn) => fn(value));
       return value;
     })

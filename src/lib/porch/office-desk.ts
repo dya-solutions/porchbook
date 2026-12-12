@@ -58,6 +58,38 @@ function statusOf(status: string | null, seenAt: unknown): DeskStatus {
   return seenAt ? "seen" : "sent";
 }
 
+// ---- appointment times (13 Dec 2026) --------------------------------------------------------------
+// A time is chosen with the phone's date and time picker and kept as "YYYY-MM-DDTHH:MM" (the church's
+// own clock, no time zone). Older requests kept free text; those are shown as they were written.
+const WHEN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+export function isApptTime(value: string) {
+  const m = WHEN.exec(value);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
+  return d.getUTCMonth() === Number(m[2]) - 1 && Number(m[4]) < 24 && Number(m[5]) < 60;
+}
+/** "Fri 18 Dec, 3:00 PM" (or the old free text as it was). */
+export function apptTime(value: string) {
+  const m = WHEN.exec(value || "");
+  if (!m) return value || "";
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()];
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m[2]) - 1];
+  const hour = Number(m[4]);
+  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${m[5]} ${hour < 12 ? "AM" : "PM"}`;
+  return `${day} ${Number(m[3])} ${month}, ${clock}`;
+}
+/** Not in the past (a day's grace either way for time zones). */
+function soonEnough(value: string) {
+  const m = WHEN.exec(value);
+  if (!m) return false;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])) > Date.now() - 36 * 3600 * 1000;
+}
+/** What a request is called once it's been sent. */
+export function requestTitle(room: string) {
+  return room === "appoint" ? "Appointment request" : room === "letter" ? "Letter or document request" : room === "thanks" ? "Testimony" : "Message";
+}
+
 // ---- small helpers ----------------------------------------------------------------------------
 const rec = (input: unknown): Record<string, unknown> => (input && typeof input === "object" ? (input as Record<string, unknown>) : {});
 const yes = (value: unknown) => value === true || value === "t" || value === "true" || value === 1 || value === "1";
@@ -336,14 +368,15 @@ export const deskSend = createServerFn({ method: "POST" })
     const me = await access(sql, context.userId, data.key);
     if (!me.office) return { ok: false as const, error: "That office isn't in your church." };
     if (!data.room || !me.office.actions.includes(data.room)) return { ok: false as const, error: "This office doesn't offer that." };
-    if (data.room === "appoint" && !data.prefTime) return { ok: false as const, error: "Choose a preferred day and time." };
+    if (data.room === "appoint" && !isApptTime(data.prefTime)) return { ok: false as const, error: "Choose a preferred day and time." };
+    if (data.room === "appoint" && !soonEnough(data.prefTime)) return { ok: false as const, error: "Choose a day and time that hasn't passed." };
     if ((data.room === "appoint" || data.room === "letter") && !data.subject && !data.body) return { ok: false as const, error: "Say what it's about." };
     if (!data.body && !data.subject) return { ok: false as const, error: "Write your message first." };
     const team = await teamOf(sql, me.porch, me.office);
     if (!team.length) return { ok: false as const, error: "This office has no team yet, so nobody would read it. Please try again later." };
     const body =
       data.room === "appoint"
-        ? [`Appointment request: ${data.prefTime}`, data.subject ? `Reason: ${data.subject}` : "", data.body].filter(Boolean).join("\n")
+        ? [`Appointment request: ${apptTime(data.prefTime)}`, data.subject ? `Reason: ${data.subject}` : "", data.body].filter(Boolean).join("\n")
         : data.room === "letter"
           ? [`Letter or document requested: ${data.subject || "(see message)"}`, data.body].filter(Boolean).join("\n")
           : data.body || data.subject;
@@ -425,14 +458,40 @@ export const deskAcceptTime = createServerFn({ method: "POST" })
     const me = await access(sql, context.userId, data.key);
     if (!me.office) return { ok: false as const, error: "That office isn't in your church." };
     const done = await sql.query<{ id: number; offer_time: string; assigned_to: string | null }>(
-      `update office_threads set status = 'received', pref_time = offer_time where porch_id = $1 and office_key = $2 and member_id = $3 and id = $4 and room = 'appoint' and offer_time <> ''
-       returning id, offer_time, assigned_to`,
+      `update office_threads t set status = 'received', pref_time = t.offer_time, offer_time = ''
+       from (select id, offer_time as was from office_threads where porch_id = $1 and office_key = $2 and member_id = $3 and id = $4 and room = 'appoint' and offer_time <> '' and coalesce(status, 'open') <> 'received') old
+       where t.id = old.id and t.offer_time <> '' and coalesce(t.status, 'open') <> 'received'
+       returning t.id, old.was as offer_time, t.assigned_to`,
       [me.porch, data.key, context.userId, data.id],
     );
     if (!done[0]) return { ok: false as const, error: "There's no suggested time to accept." };
-    await sql.query("insert into office_messages (thread_id, author_id, body) values ($1, $2, $3)", [data.id, context.userId, `That time works for me: ${done[0].offer_time}`]);
+    await sql.query("insert into office_messages (thread_id, author_id, body) values ($1, $2, $3)", [data.id, context.userId, `That time works for me. Confirmed: ${apptTime(done[0].offer_time)}`]);
     const team = await teamOf(sql, me.porch, me.office);
-    await tell(sql, done[0].assigned_to ? [done[0].assigned_to] : team.filter((t) => t.position !== "member").map((t) => t.userId), me.office.name, `An appointment is confirmed: ${done[0].offer_time}`, `/offices/${data.key}?request=${data.id}`);
+    await tell(sql, done[0].assigned_to ? [done[0].assigned_to] : team.filter((t) => t.position !== "member").map((t) => t.userId), me.office.name, `An appointment is confirmed: ${apptTime(done[0].offer_time)}`, `/offices/${data.key}?request=${data.id}`);
+    return { ok: true as const };
+  });
+
+/** The member answers a suggested time with another one: back to the office (Sent). */
+export const deskCounterTime = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => ({ key: keyOf(rec(input).key), id: Math.trunc(Number(rec(input).id) || 0), time: text(rec(input).time, 20), body: text(rec(input).body, 2000) }))
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    await ensure(sql, context.userId);
+    const me = await access(sql, context.userId, data.key);
+    if (!me.office) return { ok: false as const, error: "That office isn't in your church." };
+    if (!isApptTime(data.time)) return { ok: false as const, error: "Choose a day and time." };
+    if (!soonEnough(data.time)) return { ok: false as const, error: "Choose a day and time that hasn't passed." };
+    const done = await sql.query<{ id: number; assigned_to: string | null }>(
+      `update office_threads set pref_time = $5, offer_time = '', status = 'open', seen_at = null
+       where porch_id = $1 and office_key = $2 and member_id = $3 and id = $4 and room = 'appoint' and coalesce(status, 'open') <> 'received'
+       returning id, assigned_to`,
+      [me.porch, data.key, context.userId, data.id, data.time],
+    );
+    if (!done[0]) return { ok: false as const, error: "This appointment is already confirmed." };
+    await sql.query("insert into office_messages (thread_id, author_id, body) values ($1, $2, $3)", [data.id, context.userId, [`Could we meet another time? I suggest: ${apptTime(data.time)}`, data.body].filter(Boolean).join("\n")]);
+    const team = await teamOf(sql, me.porch, me.office);
+    await tell(sql, done[0].assigned_to ? [done[0].assigned_to] : team.map((t) => t.userId), me.office.name, `Another time suggested: ${apptTime(data.time)}`, `/offices/${data.key}?request=${data.id}`);
     return { ok: true as const };
   });
 
@@ -541,7 +600,7 @@ export const deskAnswer = createServerFn({ method: "POST" })
       id: Math.trunc(Number(raw.id) || 0),
       body: text(raw.body, 2000),
       how: (["reply", "note", "confirm", "suggest"].includes(how) ? how : "reply") as "reply" | "note" | "confirm" | "suggest",
-      time: words(text(raw.time, 80)),
+      time: text(raw.time, 20),
     };
   })
   .handler(async ({ context, data }) => {
@@ -549,8 +608,8 @@ export const deskAnswer = createServerFn({ method: "POST" })
     await ensure(sql, context.userId);
     const me = await access(sql, context.userId, data.key);
     if (!me.office || !me.can.team) return refuse(context.userId, "Tried to answer an office request without being on its team.");
-    const rows = await sql.query<{ id: number; room: string; member_id: string; assigned_to: string | null; pref_time: string }>(
-      "select id, room, member_id, assigned_to, pref_time from office_threads where porch_id = $1 and office_key = $2 and id = $3 and room = any($4)",
+    const rows = await sql.query<{ id: number; room: string; member_id: string; assigned_to: string | null; pref_time: string; offer_time: string; status: string | null }>(
+      "select id, room, member_id, assigned_to, pref_time, offer_time, status from office_threads where porch_id = $1 and office_key = $2 and id = $3 and room = any($4)",
       [me.porch, data.key, data.id, REQUEST_ROOMS],
     );
     const row = rows[0];
@@ -565,22 +624,35 @@ export const deskAnswer = createServerFn({ method: "POST" })
       return { ok: true as const };
     }
     let body = data.body;
-    let status = "answered";
+    // Messages and testimonies are Answered by a reply. Appointments and letters keep their status on a
+    // plain reply: they move only when confirmed (or, for an appointment, when a time is agreed).
+    const keepsStatus = row.room === "appoint" || row.room === "letter";
+    let status = keepsStatus ? row.status || "open" : "answered";
+    const confirmed = row.status === "received";
     if (data.how === "confirm") {
-      if (row.room !== "appoint" && row.room !== "letter") return { ok: false as const, error: "Only appointments and letters are confirmed." };
+      if (!keepsStatus) return { ok: false as const, error: "Only appointments and letters are confirmed." };
+      if (confirmed) return { ok: false as const, error: "This is already confirmed." };
+      // 13 Dec 2026 (JT): once the office suggests another time, only that time remains: the member answers it.
+      if (row.room === "appoint" && row.offer_time) return { ok: false as const, error: `You suggested ${apptTime(row.offer_time)}. Wait for the member to answer it.` };
       status = "received";
-      body = [row.room === "appoint" ? `Confirmed: ${row.pref_time || "the time you asked for"}` : "Confirmed: your letter or document is being prepared.", data.body].filter(Boolean).join("\n");
+      // One statement decides it, so a confirm and a suggestion can never both happen.
+      const won = await sql.query("update office_threads set status = 'received', seen_at = coalesce(seen_at, now()) where id = $1 and coalesce(status, 'open') <> 'received' and (room <> 'appoint' or offer_time = '') returning id", [data.id]);
+      if (!won.length) return { ok: false as const, error: "This changed a moment ago. Open it again." };
+      body = [row.room === "appoint" ? `Confirmed: ${apptTime(row.pref_time) || "the time you asked for"}` : "Confirmed: your letter or document is being prepared.", data.body].filter(Boolean).join("\n");
     } else if (data.how === "suggest") {
       if (row.room !== "appoint") return { ok: false as const, error: "Only appointments get a suggested time." };
-      if (!data.time) return { ok: false as const, error: "Write the time you suggest." };
-      body = [`Could we meet another time? Suggested: ${data.time}`, data.body].filter(Boolean).join("\n");
-      await sql.query("update office_threads set offer_time = $2 where id = $1", [data.id, data.time]);
+      if (confirmed) return { ok: false as const, error: "This appointment is already confirmed." };
+      if (!isApptTime(data.time)) return { ok: false as const, error: "Choose the day and time you suggest." };
+      if (!soonEnough(data.time)) return { ok: false as const, error: "Choose a day and time that hasn't passed." };
+      body = [`Could we meet another time? Suggested: ${apptTime(data.time)}`, data.body].filter(Boolean).join("\n");
+      const won = await sql.query("update office_threads set offer_time = $2 where id = $1 and coalesce(status, 'open') <> 'received' returning id", [data.id, data.time]);
+      if (!won.length) return { ok: false as const, error: "This appointment is already confirmed." };
     } else if (!body) {
       return { ok: false as const, error: "Write your reply first." };
     }
     await sql.query("insert into office_messages (thread_id, author_id, body) values ($1, $2, $3)", [data.id, context.userId, body.slice(0, 2000)]);
     await sql.query("update office_threads set status = $2, seen_at = coalesce(seen_at, now()) where id = $1", [data.id, status]);
-    await tell(sql, [row.member_id], me.office.name, status === "received" ? "Your request is confirmed" : `${me.office.name} answered you`, `/offices/${data.key}?mine=${data.id}`);
+    await tell(sql, [row.member_id], me.office.name, status === "received" ? (row.room === "appoint" ? `Confirmed: ${apptTime(row.pref_time)}` : "Your request is confirmed") : data.how === "suggest" ? `Another time suggested: ${apptTime(data.time)}` : `${me.office.name} answered you`, `/offices/${data.key}?mine=${data.id}`);
     return { ok: true as const };
   });
 

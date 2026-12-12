@@ -45,7 +45,8 @@ export function IncomingCall() {
         .catch(() => undefined);
     };
     const first = window.setTimeout(load, 300);
-    const timer = window.setInterval(load, 800);
+    // 13 Dec 2026 (speed): every 2.5 s while Porchbook is on screen (was 0.8 s, always).
+    const timer = window.setInterval(() => !document.hidden && load(), 2500);
     return () => {
       cancel = true;
       window.clearTimeout(first);
