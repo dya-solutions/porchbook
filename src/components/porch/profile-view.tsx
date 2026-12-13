@@ -6,13 +6,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Mail } from "lucide-react";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getPerson, updateMe } from "@/lib/porch/api";
-import { amIFounder, founderResetPassword } from "@/lib/porch/password-reset";
 import { ROOM_META, clipWords, formatWhen, wordCount, type PersonPage, type Profile } from "@/lib/porch/model";
 import { FacePicker, FounderRemoveFace } from "@/components/porch/face-picker";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { AccountCard } from "@/components/porch/frame";
-import { Avatar, CallLink, LinkText, PostWindow, KeptPhoto, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
-import { shown as featureShown } from "@/lib/porch/on-hold";
+import { Avatar, CallLink, LinkText, PostWindow, KeptPhoto, fieldClass, quietButtonClass } from "@/components/porch/bits";
 
 export function ProfileView({ userId }: { userId: string }) {
   const user = useCurrentUser();
@@ -112,7 +110,6 @@ export function ProfileView({ userId }: { userId: string }) {
             Message
           </Link>
         )}
-        {!page.isSelf && featureShown("memberPasswordReset") ? <FounderReset userId={profile.userId} name={profile.displayName} /> : null}
         {!page.isSelf && profile.imageUrl ? <FounderRemoveFace userId={profile.userId} onRemoved={() => setTick((value) => value + 1)} /> : null}
         {page.isSelf && editing ? (
           <EditForm
@@ -241,121 +238,8 @@ function Field({
   );
 }
 
-const PASSWORD_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
 
-function suggestPassword(): string {
-  const bytes = new Uint8Array(10);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => PASSWORD_CHARS[b % PASSWORD_CHARS.length]).join("");
-}
 
-/** Founder-only: set a temporary password for a member who forgot theirs. */
-function FounderReset({ userId, name }: { userId: string; name: string }) {
-  const [founder, setFounder] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
-
-  useEffect(() => {
-    let cancel = false;
-    amIFounder()
-      .then((result) => {
-        if (!cancel) setFounder(result.founder);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancel = true;
-    };
-  }, []);
-
-  if (!founder) return null;
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError("");
-    setDone("");
-    try {
-      const result = await founderResetPassword({ data: { userId, password } });
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setDone(password);
-      setPassword("");
-    } catch {
-      setError("That didn't work. Try again.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className={`${quietButtonClass} mt-3 block px-0`}
-        onClick={() => {
-          setOpen(true);
-          setPassword(suggestPassword());
-          setError("");
-          setDone("");
-        }}
-      >
-        Reset password
-      </button>
-    );
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="mt-4 grid gap-2 rounded-2xl glass-edge bg-paper p-4">
-      <p className="text-sm font-semibold text-ink">Reset {name}'s password</p>
-      {done ? (
-        <>
-          <p className="text-sm text-muted">
-            Done. Tell {name} to sign in with this password. Any old sign-ins on their phones end within 5 minutes.
-          </p>
-          <p className="select-all rounded-lg bg-card px-3 py-2 font-mono text-lg text-ink">{done}</p>
-          <button type="button" className={`${quietButtonClass} px-0`} onClick={() => setOpen(false)}>
-            Close
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-muted">
-            Give them a temporary password in person or on WhatsApp. At least 8 characters.
-          </p>
-          <label className="text-sm text-muted" htmlFor={`reset-${userId}`}>
-            New password
-          </label>
-          <input
-            id={`reset-${userId}`}
-            className={`${fieldClass} font-mono`}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            minLength={8}
-            maxLength={128}
-            required
-          />
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
-          <div className="flex gap-2">
-            <button type="submit" className={primaryButtonClass} disabled={pending}>
-              {pending ? "Saving…" : "Set password"}
-            </button>
-            <button type="button" className={quietButtonClass} onClick={() => setOpen(false)}>
-              Cancel
-            </button>
-          </div>
-        </>
-      )}
-    </form>
-  );
-}
 
 /** Someone's profile photo: a tap opens it big, in a Porchbook window. */
 function ProfileFace({ name, imageUrl, userId }: { name: string; imageUrl: string | null; userId: string }) {

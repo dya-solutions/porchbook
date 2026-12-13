@@ -269,51 +269,8 @@ export function layPages(pages: LibraryPages, fit: PageFit = "normal"): LibraryP
   return kept.length ? kept : pages;
 }
 
-export function writtenPages(pages: string[]): LibraryPages {
-  const blocks: BookBlock[] = [];
-  for (const page of pages) {
-    for (const chunk of page.split(/\n+/)) {
-      const text = chunk.replace(/[ \t]+/g, " ").trim();
-      if (text) blocks.push({ kind: "text", text, fresh: true });
-    }
-  }
-  if (!blocks.length) return [];
-  return layPages([blocks]);
-}
 
-export function layChapter(name: string, chapter: number, verses: string[], fit: PageFit = "normal"): LibraryPages {
-  const budget = FITS[fit];
-  const room = Math.max(7, budget.lines - 4);
-  const title = `${name} ${chapter}`;
-  const sheets: LibraryPages = [];
-  let sheet: BookBlock[] = [{ kind: "heading", text: title }];
-  let used = headingLines(title, false, budget.words);
-  const ship = () => {
-    if (!sheet.some((block) => block.verse || block.kind === "text")) return;
-    sheets.push(sheet);
-    sheet = [];
-    used = 0;
-  };
-  verses.forEach((verse, index) => {
-    const text = verse.replace(/\s+/g, " ").trim();
-    if (!text) return;
-    const lines = lineCount(text, budget.words);
-    if (sheet.some((block) => block.verse) && used + lines > room) ship();
-    sheet.push({ kind: "text", text, verse: index + 1 });
-    used += lines;
-  });
-  ship();
-  const kept = keepTogether(sheets.length ? sheets : [[{ kind: "heading", text: title }]], budget.words, room);
-  return kept.length ? kept : [[{ kind: "heading", text: title }]];
-}
 
-export function pageOfVerse(pages: LibraryPages | DisplayPage[], verse: number) {
-  const index = pages.findIndex((sheet) => {
-    const blocks = Array.isArray(sheet) ? sheet : sheet.blocks;
-    return blocks.some((block) => block.verse === verse);
-  });
-  return index < 0 ? 0 : index;
-}
 
 export type PageFace = "cover" | "title" | "copyright" | "dedication" | "contents" | "preface" | "chapter" | "text" | "back" | "rear";
 
@@ -422,71 +379,8 @@ export function dressBook(pages: LibraryPages, fit: PageFit, meta: { title: stri
   return pagesOut;
 }
 
-export function biblePages(name: string, chapter: number, verses: string[], fit: PageFit = "normal"): DisplayPage[] {
-  const laid = layChapter(name, chapter, verses, fit);
-  const tone = clothOf(name);
-  return laid.map((blocks, index) => {
-    const opener = chapter === 1 && index === 0;
-    const next = blocks.filter((block) => block.kind !== "heading");
-    if (opener) next.unshift({ kind: "heading", text: name, role: "chapter" });
-    else if (index === 0) next.unshift({ kind: "heading", text: String(chapter), role: "numeral" });
-    return {
-      face: opener ? "chapter" : "text",
-      blocks: next,
-      number: opener ? null : index + 1,
-      running: !opener,
-      bookTitle: name,
-      author: "",
-      summary: "",
-      tone,
-      cover: "",
-      entries: [],
-    };
-  });
-}
 
-export function htmlBlocks(html: string): BookBlock[] {
-  const blocks: BookBlock[] = [];
-  for (const match of html.matchAll(/<(h1|h2|h3|p|blockquote|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-    const text = decodeEntities(match[2].replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " "))
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!text) continue;
-    const tag = match[1].toLowerCase();
-    if (tag === "h1") blocks.push({ kind: "heading", text, role: "chapter" });
-    else if (tag === "h2" || tag === "h3") blocks.push({ kind: "heading", text, sub: true, role: "section" });
-    else blocks.push({ kind: "text", text, fresh: true, quote: tag === "blockquote", italic: /<(em|i)\b/i.test(match[2]) && tag !== "blockquote" });
-  }
-  if (!blocks.length) {
-    const text = decodeEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    if (text) blocks.push({ kind: "text", text, fresh: true });
-  }
-  return blocks;
-}
 
-export function dayPages(html: string, dateLabel: string, fit: PageFit = "normal"): DisplayPage[] {
-  const blocks = htmlBlocks(html);
-  const titleBlock = blocks.find((block) => block.kind === "heading" && block.role === "chapter");
-  const title = titleBlock?.text || "Devotional";
-  const rest = blocks.filter((block) => block !== titleBlock);
-  const laid = layPages([[{ kind: "heading", text: dateLabel, role: "kicker", sub: true }, { kind: "heading", text: title, role: "chapter" }, ...rest]], fit);
-  const tone = clothOf(title);
-  return laid.map((sheet, index) => {
-    const opener = index === 0;
-    return {
-      face: opener ? "chapter" : "text",
-      blocks: sheet,
-      number: opener ? null : index,
-      running: !opener,
-      bookTitle: title,
-      author: "",
-      summary: "",
-      tone,
-      cover: "",
-      entries: [],
-    };
-  });
-}
 
 export function contentsOf(pages: DisplayPage[]) {
   return pages.find((page) => page.face === "contents")?.entries ?? [];

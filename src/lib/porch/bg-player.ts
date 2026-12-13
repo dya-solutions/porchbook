@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { holdRadio, releaseRadio } from "@/lib/porch/fm-player";
 
 /**
  * The one background player (10 Dec 2026). A real <audio> element that lives outside React,
@@ -128,7 +127,6 @@ export function playSound(sound: BgSound) {
     node.currentTime = 0;
   }
   node.loop = Boolean(sound.loop);
-  holdRadio("bg-player");
   claimLockScreen(sound);
   set({ id: sound.id, title: sound.title, artist: sound.artist, playing: true });
   const media = session();
@@ -165,7 +163,6 @@ export function stopSound() {
     audio.load();
   }
   releaseLockScreen();
-  releaseRadio("bg-player");
   set(NONE);
   before?.onStop?.();
 }

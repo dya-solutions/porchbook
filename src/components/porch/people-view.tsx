@@ -1,9 +1,10 @@
+import { loadProblem } from "@/lib/auth/connection";
 import { useEffect, useState } from "react";
 import { PbAvatar } from "@/components/porch/pb-shell";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { listPorch } from "@/lib/porch/roll";
-import { Avatar, CallLink, fieldClass } from "@/components/porch/bits";
+import { CallLink } from "@/components/porch/bits";
 
 type Person = {
   userId: string;
@@ -53,7 +54,7 @@ export function PeopleView() {
         <span className="sr-only">Search people</span>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name" style={{ paddingLeft: 16 }} />
       </label>
-      {status === "error" ? <p className="mt-4 text-danger">Couldn't load the people.</p> : null}
+      {status === "error" ? <p className="mt-4 text-danger">{loadProblem("the people")}</p> : null}
       {status === "ready" && shown.length === 0 ? <p className="mt-6 text-muted">No one matches that.</p> : null}
       <ul className="pb-card mt-4 divide-y divide-line overflow-hidden">
         {shown.map((person) => (

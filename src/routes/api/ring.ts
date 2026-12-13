@@ -3,7 +3,6 @@ import { shown } from "@/lib/porch/on-hold";
 import { auth } from "@/lib/auth/server";
 import { getSql } from "@/lib/db";
 import { ensureCallRing, lookupRing } from "@/lib/porch/call-ask";
-import { radioAlertFor, studioAlertFor } from "@/lib/porch/fm";
 
 export const Route = createFileRoute("/api/ring")({
   server: {
@@ -42,9 +41,7 @@ export const Route = createFileRoute("/api/ring")({
           return Response.json({ ok: true });
         }
         const call = await lookupRing(sql, session.user.id);
-        // Porchbook app: "your request is about to play" / "… dedicated a song to you".
-        const radio = (await radioAlertFor(sql, session.user.id)) ?? (await studioAlertFor(sql, session.user.id));
-        return Response.json({ call, radio });
+        return Response.json({ call, radio: null });
       },
     },
   },

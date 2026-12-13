@@ -33,12 +33,6 @@ async function readBrevo(): Promise<BrevoSetup | null> {
   }
 }
 
-/** True when codes may be shown on screen: no Brevo key, and not a deployed app. */
-export async function emailTestMode() {
-  if (isOnline()) return false;
-  if (process.env.PORCH_TEST_MODE === "1") return true;
-  return !(await readBrevo());
-}
 
 /** Send a 6-digit verification code. Returns "sent", "test" (shown on screen) or an error. */
 export async function sendCodeEmail(to: string, name: string, code: string, purpose: EmailPurpose = "verify"): Promise<{ ok: true; how: "sent" | "test" } | { ok: false; error: string }> {

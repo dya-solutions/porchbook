@@ -254,17 +254,6 @@ export function playDropSound() {
   tone.stop(now + 0.27);
 }
 
-export function playOfficeBell() {
-  const node = own("bell") ?? bellClip;
-  if (!node) return;
-  quiet(node);
-  try {
-    node.currentTime = 0;
-  } catch {
-    return;
-  }
-  void node.play().catch(() => undefined);
-}
 
 // The tap/switch click plays through Web Audio: every press starts a fresh
 // copy from the very beginning, so no leftover "tail" of the previous play

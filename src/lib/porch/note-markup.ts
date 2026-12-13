@@ -281,15 +281,6 @@ export function setRowCode(row: HTMLElement, code: "h" | "c" | "e" | "l") {
   }
 }
 
-export function placeCaretAt(node: Node, offset: number) {
-  const sel = window.getSelection();
-  if (!sel) return;
-  const range = document.createRange();
-  range.setStart(node, offset);
-  range.collapse(true);
-  sel.removeAllRanges();
-  sel.addRange(range);
-}
 
 export function placeCaretAfter(node: Node) {
   const sel = window.getSelection();

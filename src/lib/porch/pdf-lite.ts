@@ -1,6 +1,3 @@
-/** A tiny text-only PDF (Helvetica, A4) for lists people print or share. */
-
-export type PdfLine = { text: string; size?: number; x?: number; gap?: number; right?: string; newPage?: boolean };
 
 function latin(value: string): string {
   return value.replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/·/g, "-").replace(/[^\x20-\x7E]/g, "?");
@@ -9,54 +6,6 @@ function esc(value: string): string {
   return latin(value).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
-export function textPdf(lines: PdfLine[]): string {
-  const left = 48;
-  const top = 790;
-  const bottom = 56;
-  const pages: string[] = [];
-  let ops: string[] = [];
-  let y = top;
-  const flush = () => {
-    pages.push(ops.join("\n"));
-    ops = [];
-    y = top;
-  };
-  for (const line of lines) {
-    if (line.newPage && ops.length) flush();
-    const size = line.size ?? 11;
-    const gap = line.gap ?? size + 5;
-    if (y - gap < bottom) flush();
-    ops.push(`BT /F1 ${size} Tf ${line.x ?? left} ${y - size} Td (${esc(line.text)}) Tj ET`);
-    if (line.right) ops.push(`BT /F1 ${size} Tf 400 ${y - size} Td (${esc(line.right)}) Tj ET`);
-    y -= gap;
-  }
-  if (ops.length || !pages.length) flush();
-  const objects: string[] = [];
-  const pageIds: number[] = [];
-  objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-  let next = 4;
-  for (const content of pages) {
-    const contentId = next++;
-    const pageId = next++;
-    pageIds.push(pageId);
-    objects[contentId] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
-    objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${contentId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`;
-  }
-  objects[2] = `<< /Type /Pages /Count ${pageIds.length} /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] >>`;
-  objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [0];
-  for (let id = 1; id < objects.length; id += 1) {
-    if (!objects[id]) continue;
-    offsets[id] = pdf.length;
-    pdf += `${id} 0 obj\n${objects[id]}\nendobj\n`;
-  }
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
-  for (let id = 1; id < objects.length; id += 1) pdf += `${String(offsets[id] ?? 0).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return Buffer.from(pdf).toString("base64");
-}
 
 /**
  * A PDF of tables, like a spreadsheet: a title, then sections, each a table with a

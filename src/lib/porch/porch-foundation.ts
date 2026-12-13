@@ -1,32 +1,5 @@
 import type { Sql } from "@/lib/db";
 
-/**
- * The porch foundation (BUILD-BRIEF.md, Stage 2).
- *
- * - `porches`: every porch. Two types (decision 38): church, or ministry (with a ministry type:
- *   music, teaching or other, and a description). Only churches have members and invite codes;
- *   a ministry has an admin team and followers only (decision 40).
- * - `porch_members`: the members of each church, with the details they gave it. A person can be a
- *   member of ONE church only (decision 39; the database refuses a second one, or a ministry).
- * - `profiles.porch_id`: the person's church. It only counts while they're still a member there
- *   (my_porch checks that).
- * - `porch_admins`: who runs which porch (replaces the single "founder").
- * - `platform_owners`: above all porches (JT).
- * - Phaneroo Ministries Mbarara was porch 1. Since 10 Dec 2026 it is retired: it's only made when
- *   PORCH_PHANEROO=1 (the two-church test's own database), never on the live site. Every step
- *   below that used to fall back to porch 1 now leaves the row alone when porch 1 doesn't exist.
- *
- * Two database checks are used everywhere instead of the old founder mark:
- *   is_porch_admin(user)    -> an admin of the porch this person has switched to
- *   is_admin_of(user, porch) -> an admin (and member) of that porch
- *   in_porch(user, porch)   -> a member of that porch
- *   is_platform_owner(user) -> a platform owner
- * The old `profiles.is_founder` column is no longer read for permissions. Its value was copied
- * once into `porch_admins` (an admin became Phaneroo's first admin) and is left as history.
- *
- * Runs at database start-up, before anything else, and is safe to run again and again.
- */
-export const PHANEROO_PORCH_ID = 1;
 
 /** 10 Dec 2026: the built-in Phaneroo porch is retired (JT). Only PORCH_PHANEROO=1 makes it (tests). */
 export function phanerooBuiltIn(): boolean {
@@ -652,7 +625,6 @@ function fromEnv(name: string): string[] {
 
 function readLocalSetup(): Promise<LocalSetup> {
   localSetup ??= (async () => {
-    const empty = { platformOwners: [], phanerooAdmins: [] };
     try {
       const { readFile } = await import("node:fs/promises");
       const raw = JSON.parse(await readFile("porch-local.json", "utf8")) as Partial<LocalSetup>;

@@ -1,5 +1,6 @@
 // 12 Dec 2026 (JT): storage allowance per church (church-storage.ts).
 // ChurchStorage: Manage → Settings → Storage. PlatformStorage: the owner's Platform page.
+import { loadProblem } from "@/lib/auth/connection";
 import { useEffect, useState } from "react";
 import { churchStorage, deleteChurchFile, platformStorage, setChurchAllowance } from "@/lib/porch/church-storage";
 
@@ -22,7 +23,7 @@ export function ChurchStorage() {
   const load = () =>
     churchStorage()
       .then((result) => (result.ok ? setInfo(result) : setError(result.error)))
-      .catch(() => setError("Couldn't load the storage. Try again."));
+      .catch(() => setError(loadProblem("the storage")));
   useEffect(() => {
     void load();
   }, []);

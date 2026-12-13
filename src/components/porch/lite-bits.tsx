@@ -41,15 +41,6 @@ export function LiteOffer() {
   );
 }
 
-/** Lite on/off key (also the orange LITE tag while it's on). */
-export function LiteKey({ className = "" }: { className?: string }) {
-  const lite = useLite();
-  return (
-    <button type="button" className={`lite-key ${lite ? "is-on" : ""} ${className}`} aria-pressed={lite} onClick={() => setLite(!lite)} title={lite ? "Lite is on: tap for full Porchbook" : "Use Porchbook Lite (less data)"}>
-      LITE
-    </button>
-  );
-}
 
 /** K41 (7 Dec 2026): Lite as a plain on/off row in Your account, in the brand look. */
 export function LiteRow() {
@@ -77,21 +68,3 @@ export function LitePhoto({ children }: { children: ReactNode }) {
   );
 }
 
-/** Before a heavy place opens in Lite: "this downloads about N MB". */
-export function LiteGate({ megabytes, what, children }: { megabytes: number; what: string; children: ReactNode }) {
-  const lite = useLite();
-  const [go, setGo] = useState(false);
-  if (!lite || go) return <>{children}</>;
-  return (
-    <div className="lite-gate">
-      <b>{what}</b>
-      <p>This downloads about {megabytes} MB the first time. You're on Porchbook Lite.</p>
-      <button type="button" className="lite-offer-yes" onClick={() => setGo(true)}>
-        Open anyway
-      </button>
-      <button type="button" className="lite-offer-no" onClick={() => window.history.back()}>
-        Go back
-      </button>
-    </div>
-  );
-}

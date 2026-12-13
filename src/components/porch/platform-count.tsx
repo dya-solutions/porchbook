@@ -7,20 +7,20 @@ import { platformCount } from "@/lib/porch/platform";
 export const PLATFORM_CHANGED = "porch-platform-changed";
 
 export function usePlatformCount(userId: string | undefined) {
-  const [state, setState] = useState({ owner: false, waiting: 0 });
+  const [state, setState] = useState({ owner: false, waiting: 0, for: "" });
   useEffect(() => {
     if (!userId) return;
     let cancel = false;
     const load = () =>
-      shared("platformCount", () => platformCount())
-        .then((r) => !cancel && setState({ owner: r.owner, waiting: r.waiting }))
+      shared(`platformCount:${userId}`, () => platformCount())
+        .then((r) => !cancel && setState({ owner: r.owner, waiting: r.waiting, for: userId }))
         .catch(() => undefined);
     void load();
     const timer = window.setInterval(() => document.visibilityState === "visible" && load(), 120_000);
     const back = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", back);
     const changed = () => {
-      forgetShared("platformCount");
+      forgetShared(`platformCount:${userId}`);
       void load();
     };
     window.addEventListener(PLATFORM_CHANGED, changed);
@@ -31,5 +31,6 @@ export function usePlatformCount(userId: string | undefined) {
       window.removeEventListener(PLATFORM_CHANGED, changed);
     };
   }, [userId]);
-  return state;
+  // 13 Dec 2026: an answer about another account never counts (the Platform tab showed for both accounts).
+  return state.for === userId ? { owner: state.owner, waiting: state.waiting } : { owner: false, waiting: 0 };
 }

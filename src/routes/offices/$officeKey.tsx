@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/components/porch/frame";
-import { OfficeRoom } from "@/components/porch/offices-view";
 import { DeskOffice } from "@/components/porch/office-desk-view";
-import { shown } from "@/lib/porch/on-hold";
 
 type Search = { member: string; room: string; request?: number; mine?: number; team?: boolean };
 
@@ -20,19 +18,11 @@ export const Route = createFileRoute("/offices/$officeKey")({
 
 function OfficePage() {
   const { officeKey } = Route.useParams();
-  const { member, room, request, mine, team } = Route.useSearch();
+  const { request, mine, team } = Route.useSearch();
   const key = officeKey === "prayer" ? "pastor" : officeKey;
-  const desk = officeKey === "prayer" ? "thanks" : room;
-  if (!shown("oldOffices")) {
-    return (
-      <AppFrame>
-        <DeskOffice key={`${key}:${request ?? ""}:${mine ?? ""}:${team ?? ""}`} officeKey={key} start={{ request, mine, team }} />
-      </AppFrame>
-    );
-  }
   return (
     <AppFrame>
-      <OfficeRoom officeKey={key} member={member} room={desk} />
+      <DeskOffice key={`${key}:${request ?? ""}:${mine ?? ""}:${team ?? ""}`} officeKey={key} start={{ request, mine, team }} />
     </AppFrame>
   );
 }

@@ -65,60 +65,7 @@ export const porchStanding = createServerFn({ method: "POST" })
     return { removed: false as const };
   });
 
-export type RollPerson = {
-  userId: string;
-  displayName: string;
-  imageUrl: string | null;
-  role: string;
-  team: string;
-  offices: string;
-  founder: boolean;
-  joinedAt: string;
-};
 
-export const listRoll = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => parseSeed(input))
-  .handler(async ({ context, data: seed }) => {
-    const sql = await getSql();
-    await ensureRoll(sql);
-    await touchProfile(sql, context.userId, seed);
-    if (!(await founderFlag(sql, context.userId))) {
-      noteAttempt(context.userId, "roll", "Tried to open the roll.");
-      return { ok: false as const, error: "Only an admin can see the roll." };
-    }
-    const rows = await sql.query<{
-      user_id: string;
-      display_name: string;
-      image_url: string | null;
-      role: string | null;
-      team: string | null;
-      offices: string | null;
-      is_founder: boolean;
-      joined_at: string;
-    }>(
-      `select p.user_id, p.display_name, p.image_url, p.role, p.team, is_porch_admin(p.user_id) as is_founder,
-              coalesce(string_agg(o.name, ', ' order by o.sort), '') as offices,
-              to_char(p.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as joined_at
-       from profiles p
-       left join offices o on o.head_user_id = p.user_id and coalesce((to_jsonb(o) ->> 'porch_id')::int, my_porch($1)) = my_porch($1)
-       where in_porch(p.user_id, my_porch($1))
-       group by p.user_id, p.display_name, p.image_url, p.role, p.team, p.created_at
-       order by is_porch_admin(p.user_id) desc, lower(p.display_name) asc`,
-      [context.userId],
-    );
-    const people: RollPerson[] = rows.map((row) => ({
-      userId: row.user_id,
-      displayName: row.display_name,
-      imageUrl: row.image_url,
-      role: row.role ?? "",
-      team: row.team ?? "",
-      offices: row.offices ?? "",
-      founder: boolish(row.is_founder),
-      joinedAt: row.joined_at,
-    }));
-    return { ok: true as const, people };
-  });
 
 export const listPorch = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

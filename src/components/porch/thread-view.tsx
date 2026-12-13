@@ -13,7 +13,6 @@ import { CallLink, LinkText, quietButtonClass } from "@/components/porch/bits";
 import { PbAvatar, useConversationOpen } from "@/components/porch/pb-shell";
 import { onlineState, usePorch } from "@/lib/porch/presence-store";
 import { Fault } from "@/components/porch/trouble";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 
 function dayLabel(iso: string) {
   const t = Date.parse(iso);
@@ -142,7 +141,7 @@ export function ThreadView({ userId }: { userId: string }) {
       </div>
     );
   }
-  if (page.isSelf && !featureShown("mySpace")) {
+  if (page.isSelf) {
     // A11: My Space is off. Its notes were copied into My notebook ("From My Space").
     return (
       <div className="pb"><div className="pb-card" style={{ padding: "28px 20px", textAlign: "center" }}>

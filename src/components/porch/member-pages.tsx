@@ -2,88 +2,19 @@
 // username and the "show my church" switch), and member details on a profile (church admins only).
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  decideJoinRequest,
   memberDetailsOf,
   myDetails,
   saveMyDetails,
   setHideChurch,
   setUsername,
-  waitingToJoin,
   type MemberDetails,
-  type WaitingPerson,
   leaveChurch,
 } from "@/lib/porch/membership";
 import { DetailsFields, reloadAccount } from "@/components/porch/account-screens";
-import { formatWhen } from "@/lib/porch/model";
 import { deleteAccountCheck, deleteMyAccount } from "@/lib/porch/account-delete";
 import { showPhone } from "@/lib/porch/phone";
 
 /* ---------- Church admins: People waiting to join ---------- */
-export function WaitingList() {
-  const [people, setPeople] = useState<WaitingPerson[] | null>(null);
-  const [error, setError] = useState("");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(0);
-  const load = () =>
-    waitingToJoin()
-      .then((result) => {
-        if (!result.ok) setError(result.error);
-        else setPeople(result.people);
-      })
-      .catch(() => setError("Couldn't load the list."));
-  useEffect(() => {
-    void load();
-  }, []);
-  async function decide(person: WaitingPerson, letIn: boolean) {
-    setBusy(person.id);
-    const result = await decideJoinRequest({ data: { id: person.id, letIn } }).catch(() => null);
-    setBusy(0);
-    if (!result?.ok) {
-      setNote(result?.error ?? "That didn't go through.");
-      return;
-    }
-    setNote(letIn ? `${person.fullName} is now a member.` : `${person.fullName}'s request was declined.`);
-    void load();
-  }
-  return (
-    <div className="pb ps">
-      <div>
-        <h1 className="pb-ttl" style={{ fontSize: 28 }}>People waiting to join</h1>
-        <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 15 }}>
-          Nobody joins your church without an admin letting them in. Check that you know the person.
-        </p>
-      </div>
-      {error ? <p className="text-danger">{error}</p> : null}
-      {note ? <p className="pb-quiet" role="status" style={{ margin: 0 }}>{note}</p> : null}
-      {people && !people.length ? (
-        <div className="pb-card" style={{ padding: 16 }}>
-          <p style={{ margin: 0, fontWeight: 700 }}>Nobody is waiting</p>
-          <p className="pb-quiet" style={{ margin: "4px 0 0", fontSize: 14 }}>New requests show here, and you get a notification.</p>
-        </div>
-      ) : null}
-      {(people ?? []).map((person) => (
-        <div key={person.id} className="pb-card ofc-form">
-          <div>
-            <p className="ofc-name">{person.fullName}</p>
-            <p className="ofc-hint" style={{ whiteSpace: "normal" }}>Asked {formatWhen(person.since)}</p>
-          </div>
-          <dl className="acct-dl">
-            <dt>Phone</dt>
-            <dd>{showPhone(person.phone)}</dd>
-            <dt>City</dt>
-            <dd>{person.city || "Not given"}</dd>
-            <dt>Email</dt>
-            <dd>{person.email}</dd>
-          </dl>
-          <div className="ofc-admin">
-            <button type="button" className="pb-btn" disabled={busy === person.id} onClick={() => void decide(person, true)}>Let in</button>
-            <button type="button" className="pb-btn2" disabled={busy === person.id} onClick={() => void decide(person, false)}>Decline</button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /* ---------- Each member: My details ---------- */
 export function MyDetailsPage() {

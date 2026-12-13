@@ -222,138 +222,16 @@ async function founder(sql: Awaited<ReturnType<typeof getSql>>, userId: string) 
   return boolish(me[0]?.is_founder);
 }
 
-export type NoteCard = { id: string; title: string; phaneroo: string; updatedAt: string };
 
-export const listNotes = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => parseSeed(input))
-  .handler(async ({ context, data: seed }) => {
-    const sql = await getSql();
-    await touchProfile(sql, context.userId, seed);
-    await ready(sql);
-    await purgeDeleted(sql, context.userId);
-    const rows = await sql.query<{ id: string; title: string; phaneroo: string; updated_at: string }>(
-      `select id, title, phaneroo, to_char(updated_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as updated_at
-       from notebook_notes where user_id = $1 and deleted_at is null order by updated_at desc`,
-      [context.userId],
-    );
-    return {
-      ok: true as const,
-      notes: rows.map((row) => ({ id: row.id, title: row.title, phaneroo: row.phaneroo, updatedAt: row.updated_at })) satisfies NoteCard[],
-    };
-  });
 
-export const openNote = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const raw = asRecord(input);
-    return { seed: parseSeed(raw), id: typeof raw.id === "string" ? clip(raw.id, 80) : "" };
-  })
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    await touchProfile(sql, context.userId, data.seed);
-    await ready(sql);
-    const rows = await sql.query<{ title: string; subtitle: string; phaneroo: string; kind: string; body: string; updated_at: string }>(
-      `select title, subtitle, phaneroo, kind, body, to_char(updated_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as updated_at
-       from notebook_notes where id = $1 and user_id = $2 and deleted_at is null`,
-      [data.id, context.userId],
-    );
-    if (!rows.length) return { ok: false as const, error: "That note is not yours." };
-    return {
-      ok: true as const,
-      title: rows[0].title,
-      subtitle: rows[0].subtitle,
-      phaneroo: rows[0].phaneroo,
-      kind: rows[0].kind === "office" ? ("office" as const) : ("personal" as const),
-      body: rows[0].body,
-      updatedAt: rows[0].updated_at,
-    };
-  });
 
-function stampValue(value: string) {
-  const masterclass = /^\s*m/i.test(value);
-  const number = value.replace(/\D/g, "").slice(0, 6);
-  return masterclass ? `M${number}` : number;
-}
 
-export const saveNote = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const raw = asRecord(input);
-    return {
-      seed: parseSeed(raw),
-      id: typeof raw.id === "string" ? clip(raw.id, 80) : "",
-      title: typeof raw.title === "string" ? clip(raw.title, 60) : "",
-      subtitle: typeof raw.subtitle === "string" ? clip(raw.subtitle, 80) : "",
-      // The stamp: Phaneroo is just the number ("47"); MasterClass is "M" then the number ("M45").
-      phaneroo: typeof raw.phaneroo === "string" ? stampValue(raw.phaneroo) : "",
-      kind: raw.kind === "office" ? ("office" as const) : ("personal" as const),
-      body: typeof raw.body === "string" ? clip(raw.body, 8000) : "",
-    };
-  })
-  .handler(async ({ context, data }) => {
-    if (!data.title && !data.subtitle && !data.phaneroo.replace(/\D/g, "") && !data.body) return { ok: false as const, error: "Write the note first." };
-    const sql = await getSql();
-    await touchProfile(sql, context.userId, data.seed);
-    await ready(sql);
-    if (data.id) {
-      const owned = await sql.query<{ id: string }>("select id from notebook_notes where id = $1 and user_id = $2", [data.id, context.userId]);
-      if (!owned.length) return { ok: false as const, error: "That note is not yours." };
-      await sql`
-        update notebook_notes set title = ${data.title}, subtitle = ${data.subtitle}, phaneroo = ${data.phaneroo}, kind = ${data.kind}, body = ${data.body}, updated_at = now()
-        where id = ${data.id} and user_id = ${context.userId}
-      `;
-      return { ok: true as const, id: data.id };
-    }
-    await purgeDeleted(sql, context.userId);
-    const count = await sql.query<{ n: string }>("select count(*)::text as n from notebook_notes where user_id = $1 and deleted_at is null", [context.userId]);
-    if (Number(count[0]?.n ?? 0) >= 100) return { ok: false as const, error: "The notebook is full." };
-    const id = `note-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    await sql`
-      insert into notebook_notes (id, user_id, title, subtitle, phaneroo, kind, body)
-      values (${id}, ${context.userId}, ${data.title}, ${data.subtitle}, ${data.phaneroo}, ${data.kind}, ${data.body})
-    `;
-    return { ok: true as const, id };
-  });
 
 // A deleted note can be brought back for a minute (a little longer here, for a slow connection).
-const UNDO_SECONDS = 75;
 
-async function purgeDeleted(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
-  await sql.query(`delete from notebook_notes where user_id = $1 and deleted_at < now() - interval '${UNDO_SECONDS} seconds'`, [userId]);
-}
 
-function noteId(input: unknown) {
-  const raw = asRecord(input);
-  return { id: typeof raw.id === "string" ? clip(raw.id, 80) : "" };
-}
 
-export const deleteNote = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(noteId)
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    await ready(sql);
-    const rows = await sql.query<{ id: string }>(
-      "update notebook_notes set deleted_at = now() where id = $1 and user_id = $2 and deleted_at is null returning id",
-      [data.id, context.userId],
-    );
-    return rows.length ? { ok: true as const } : { ok: false as const, error: "That note is already gone." };
-  });
 
-export const restoreNote = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(noteId)
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    await ready(sql);
-    const rows = await sql.query<{ id: string }>(
-      `update notebook_notes set deleted_at = null
-        where id = $1 and user_id = $2 and deleted_at > now() - interval '${UNDO_SECONDS} seconds' returning id`,
-      [data.id, context.userId],
-    );
-    return rows.length ? { ok: true as const } : { ok: false as const, error: "Too late to undo: that note is gone." };
-  });
 
 /** cover: the address of the book's cover picture ("" = the plain coloured cover). */
 export type ReadBook = { key: string; title: string; link: string; hasPdf: boolean; cover?: string; hasPages?: boolean };
@@ -583,37 +461,6 @@ export const renameReadBook = createServerFn({ method: "POST" })
     return { ok: true as const, title: data.title };
   });
 
-export const addReadPdf = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const raw = asRecord(input);
-    const file = typeof raw.file === "string" ? raw.file : "";
-    return {
-      seed: parseSeed(raw),
-      title: typeof raw.title === "string" ? clip(raw.title, 60) : "",
-      file: file.length > 6_000_000 ? "" : file,
-    };
-  })
-  .handler(async ({ context, data }) => {
-    if (!data.title) return { ok: false as const, error: "Write the title." };
-    if (!data.file.startsWith("JVBERi")) return { ok: false as const, error: "That file is not a PDF." };
-    const sql = await getSql();
-    await touchProfile(sql, context.userId, data.seed);
-    await ready(sql);
-    if (!(await founder(sql, context.userId))) return { ok: false as const, error: "Only the pastor can add a book." };
-    const porch = await shelfPorch(sql, context.userId);
-    const count = await sql.query<{ n: string }>("select count(*)::text as n from read_docs where porch_id = $1", [porch]);
-    if (Number(count[0]?.n ?? 0) >= 12) return { ok: false as const, error: "The shelf is full." };
-    const key = `book${Date.now().toString(36)}`;
-    // "Ready for real members": the PDF itself goes to Blob storage; the shelf keeps a reference.
-    const { storeFile } = await import("@/lib/porch/stored-file.server");
-    const pdf = await storeFile(`read/p${porch}`, new Uint8Array(Buffer.from(data.file, "base64")), "application/pdf");
-    await sql`
-      insert into read_docs (porch_id, key, title, body, link, sort, pdf)
-      values (${porch}, ${key}, ${data.title}, '', '', 10, ${pdf})
-    `;
-    return { ok: true as const, key };
-  });
 
 const KEPT_BOOKS = new Set(["bible", "devotion", "notebook"]);
 

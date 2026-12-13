@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import { BrandMarkFill } from "@/components/porch/brand-logo";
 
 /**
@@ -76,69 +75,12 @@ export function flyHome() {
   set("back");
 }
 
-/** The logo at the top: without its butterfly while it's away. */
-export function useLogoAway() {
-  const now = usePhase();
-  return now !== "home";
-}
 
 /** Brand sweep (8 Dec 2026): the brand mark instead of the butterfly wings (this flyer is hidden by pb.css). */
 function Wings(_props: { flapping: boolean }) {
   return <BrandMarkFill />;
 }
 
-/** The butterfly in flight. Only the first one mounted flies (the frame has a logo for phones and one for computers). */
-let owner = 0;
-let nextId = 1;
-export function LogoFlyer() {
-  const now = usePhase();
-  const [, setTick] = useState(0);
-  const [node, setNode] = useState<HTMLDivElement | null>(null);
-  const [id] = useState(() => nextId++);
-  const [mine, setMine] = useState(false);
-  useEffect(() => {
-    if (!owner) owner = id;
-    setMine(owner === id);
-    return () => {
-      if (owner === id) owner = 0;
-    };
-  }, [id]);
-  useEffect(() => {
-    if (!node || !flight || (now !== "out" && now !== "back")) return;
-    const { from, to, going } = flight;
-    const size = (r: DOMRect) => Math.max(r.width, r.height * 1.5);
-    const a = { x: from.left + from.width / 2, y: from.top + from.height / 2, s: size(from) };
-    const b = { x: to.left + to.width / 2, y: to.top + to.height / 2, s: size(to) };
-    const box = Math.max(a.s, b.s);
-    // A gentle, curving flight with a little rise and sway.
-    const point = (t: number) => {
-      const sway = Math.sin(t * Math.PI * 2) * 28 * (1 - t) * (going === "out" ? 1 : -1);
-      const lift = Math.sin(t * Math.PI) * -70;
-      const x = a.x + (b.x - a.x) * t + sway;
-      const y = a.y + (b.y - a.y) * (t * t * (3 - 2 * t)) + lift;
-      const s = (a.s + (b.s - a.s) * t) / box;
-      const tilt = Math.sin(t * Math.PI * 3) * 12;
-      return { transform: `translate(${x - box / 2}px, ${y - box / 2}px) rotate(${tilt}deg) scale(${s})` };
-    };
-    const frames = Array.from({ length: 13 }, (_, i) => point(i / 12));
-    node.style.width = `${box}px`;
-    node.style.height = `${box}px`;
-    const run = node.animate(frames, { duration: going === "out" ? 1500 : 1300, easing: "ease-in-out", fill: "forwards" });
-    run.onfinish = () => {
-      flight = null;
-      set(going === "out" ? "landed" : "home");
-      setTick((n) => n + 1);
-    };
-    return () => run.cancel();
-  }, [node, now]);
-  if (!mine || (now !== "out" && now !== "back")) return null;
-  return createPortal(
-    <div ref={setNode} className="lf-flyer butterfly" aria-hidden="true">
-      <Wings flapping />
-    </div>,
-    document.body,
-  );
-}
 
 /** The butterfly resting on the post box's corner. A tap makes it flap. */
 export function RestingFly() {

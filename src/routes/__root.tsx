@@ -17,13 +17,11 @@ function Unveil() {
 }
 import { AuthProvider } from "@/lib/auth/provider";
 import { PrayerBed } from "@/components/porch/prayer";
-import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 import utilCss from "../tailwind-utilities.css?url";
 import pbCss from "../pb.css?url";
-import "../styles.css";
-import "../tailwind-utilities.css";
-import "../pb.css";
+// 13 Dec 2026 (speed): the three style files load once, from the links in head() below. Importing them
+// here as well made every first visit download them twice (once more inside the scripts' own style file).
 
 const APP_NAME = "Porchbook";
 
@@ -63,7 +61,7 @@ export const Route = createRootRoute({
       <head>
         {/* Brand sweep (8 Dec 2026): the old look choices saved on a phone (glass top, green post box, green
             buttons, leather bars) and the old custom hide/door/ground/shelf photos are no longer applied here:
-            the old looks are switched off (on-hold.ts "oldLooks"). Their settings code stays in themes.tsx. */}
+            that code was removed for good on 13 Dec 2026. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
@@ -73,7 +71,6 @@ export const Route = createRootRoute({
         <HeadContent />
       </head>
       <body>
-        <PreviewHostBridge />
         <AuthProvider>
           <PrayerBed />
           <Unveil />

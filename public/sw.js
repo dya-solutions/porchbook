@@ -1,11 +1,11 @@
-const CACHE = "porch-shell-v4";
+const CACHE = "porch-shell-v5";
 
 self.addEventListener("install", (event) => {
   // Keep the app icon for the offline page.
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.add("/app-icon-180.png?v=6"))
+      .then((cache) => cache.addAll(["/app-icon-180.png?v=6", "/"]))
       .catch(() => undefined)
       .then(() => self.skipWaiting()),
   );
@@ -61,10 +61,11 @@ async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
     const fresh = await fetch(request);
-    if (fresh.ok) await cache.put(request, fresh.clone());
+    // 13 Dec 2026: only the start page is kept (one copy, the same for everybody on this phone).
+    if (fresh.ok && new URL(request.url).pathname === "/") await cache.put("/", fresh.clone());
     return fresh;
   } catch {
-    const saved = (await cache.match(request)) || (await cache.match("/"));
+    const saved = await cache.match("/");
     if (saved) return saved;
     return new Response(OFFLINE_PAGE, {
       status: 503,

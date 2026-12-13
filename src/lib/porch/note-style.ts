@@ -20,14 +20,6 @@ const subscribe = (fn: () => void) => {
   };
 };
 
-export function setNoteStyle(next: NoteStyle) {
-  try {
-    localStorage.setItem(KEY, next);
-  } catch {
-    /* this visit only */
-  }
-  watchers.forEach((fn) => fn());
-}
 export const useNoteStyle = () => useSyncExternalStore(subscribe, read, () => "porch" as NoteStyle);
 
 export function setBellOn(on: boolean) {
@@ -35,4 +27,3 @@ export function setBellOn(on: boolean) {
   bellOn = on;
   watchers.forEach((fn) => fn());
 }
-export const useBellOn = () => useSyncExternalStore(subscribe, () => bellOn, () => false);

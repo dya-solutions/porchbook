@@ -1,6 +1,7 @@
 // 12 Dec 2026 (JT): the church's own devotionals (devotionals.ts).
 //   OwnDevotional: Read → Today's devotional (today's, "Previous days", and "Write devotional" for admins).
 //   DevotionalList: Manage → Settings → Devotional ("+ New devotional", edit and delete).
+import { loadProblem } from "@/lib/auth/connection";
 import { useEffect, useState } from "react";
 import { deleteDevotional, devotionalToday, listDevotionals, openDevotional, saveDevotional, type Devotional, type DevotionalCard } from "@/lib/porch/devotionals";
 
@@ -230,7 +231,7 @@ export function DevotionalList() {
   const load = () =>
     listDevotionals({ data: { today: localDay() } })
       .then((result) => (result.ok ? setInfo(result) : setError(result.error)))
-      .catch(() => setError("Couldn't load the devotionals."));
+      .catch(() => setError(loadProblem("the devotionals")));
   useEffect(() => {
     void load();
   }, []);

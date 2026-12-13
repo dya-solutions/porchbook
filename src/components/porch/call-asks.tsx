@@ -2,9 +2,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { answerCallAsk, dismissCall, incomingCall, listCallAsks, revokeCall, type CallPerson } from "@/lib/porch/call-ask";
+import { dismissCall, incomingCall } from "@/lib/porch/call-ask";
 import { primeCallAudio } from "@/lib/porch/call-audio";
-import { quietButtonClass, startTone, stopTone, tap } from "@/components/porch/bits";
+import { startTone, stopTone, tap } from "@/components/porch/bits";
 
 function useSeed() {
   const user = useCurrentUser();
@@ -135,106 +135,4 @@ export function IncomingCall() {
   return createPortal(card, document.body);
 }
 
-export function CallAskBanner() {
-  const seed = useSeed();
-  const [asks, setAsks] = useState<CallPerson[]>([]);
 
-  useEffect(() => {
-    if (!seed.id) return;
-    let cancel = false;
-    const load = () => {
-      listCallAsks({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } })
-        .then((result) => {
-          if (!cancel) setAsks(result.asks);
-        })
-        .catch(() => undefined);
-    };
-    load();
-    const timer = window.setInterval(load, 20000);
-    return () => {
-      cancel = true;
-      window.clearInterval(timer);
-    };
-  }, [seed.id, seed.displayName, seed.email, seed.imageUrl]);
-
-  async function answer(callerId: string, allow: boolean) {
-    const result = await answerCallAsk({
-      data: { callerId, allow, displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl },
-    });
-    if (!result.ok) return;
-    setAsks((current) => current.filter((person) => person.userId !== callerId));
-  }
-
-  if (!asks.length) return null;
-
-  return (
-    <div className="border-b border-line bg-card">
-      <ul className="mx-auto max-w-6xl space-y-2 px-4 py-3 lg:px-6">
-        {asks.map((person) => (
-          <li key={person.userId} className="flex flex-wrap items-center gap-2">
-            <p className="min-w-0 flex-1 text-sm text-ink">{person.name} asks to call you.</p>
-            <button type="button" className={quietButtonClass} onClick={() => void answer(person.userId, true)}>
-              Allow
-            </button>
-            <button type="button" className={quietButtonClass} onClick={() => void answer(person.userId, false)}>
-              No
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function CallAllowList() {
-  const seed = useSeed();
-  const [people, setPeople] = useState<CallPerson[]>([]);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    if (!seed.id) return;
-    let cancel = false;
-    listCallAsks({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } })
-      .then((result) => {
-        if (cancel) return;
-        setPeople(result.allowed);
-        setReady(true);
-      })
-      .catch(() => {
-        if (!cancel) setReady(true);
-      });
-    return () => {
-      cancel = true;
-    };
-  }, [seed.id, seed.displayName, seed.email, seed.imageUrl]);
-
-  async function takeBack(callerId: string) {
-    const result = await revokeCall({
-      data: { callerId, displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl },
-    });
-    if (!result.ok) return;
-    setPeople((current) => current.filter((person) => person.userId !== callerId));
-  }
-
-  if (!ready) return null;
-
-  return (
-    <section className="rounded-3xl glass-edge bg-card p-5">
-      <h2 className="font-display text-2xl text-ink">Who may call you</h2>
-      {people.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">No one may call you yet.</p>
-      ) : (
-        <ul className="mt-3 divide-y divide-line">
-          {people.map((person) => (
-            <li key={person.userId} className="flex items-center justify-between gap-3 py-2">
-              <span className="truncate font-semibold text-ink">{person.name}</span>
-              <button type="button" className={`${quietButtonClass} text-danger`} onClick={() => void takeBack(person.userId)}>
-                Take back
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}

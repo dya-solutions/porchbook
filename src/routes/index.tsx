@@ -1,4 +1,3 @@
-import { shown } from "@/lib/porch/on-hold";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAccount } from "@/components/porch/account-screens";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
@@ -7,10 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import { waitingJoinCount } from "@/lib/porch/membership";
 import { AppFrame } from "@/components/porch/frame";
 import { FeedView } from "@/components/porch/feed-view";
-import { PbIcon, PorchSwitch, PresenceStrip } from "@/components/porch/pb-shell";
+import { PorchSwitch, PresenceStrip } from "@/components/porch/pb-shell";
 import { PresenceInvite } from "@/components/porch/porch-online";
 import { usePorch } from "@/lib/porch/presence-store";
-import { OfficeAnnouncements } from "@/components/porch/office-screens";
 import { FILTERS, type FeedFilter } from "@/lib/porch/model";
 
 /** My porch (design-reference/Porch.dc.html), with the switch to the Public porch. */
@@ -40,7 +38,6 @@ function Home() {
             <WaitingToJoinCard />
             <PresenceLine />
             {/* 12 Dec 2026: office announcements are part of the old offices (on-hold.ts: oldOffices). */}
-            {shown("oldOffices") ? <OfficeAnnouncements /> : null}
             <FeedView filter={room} onMeta={onMeta} />
           </div>
         )}

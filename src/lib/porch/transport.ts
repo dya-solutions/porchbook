@@ -91,35 +91,8 @@ async function locationReport(sql: Awaited<ReturnType<typeof getSql>>, event: Tr
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-function stageNote(stage: string, rideBack: boolean) {
-  return rideBack
-    ? `Free transport. Find this stage: ${stage}. The same stage brings you back.`
-    : `Free transport. Find this stage: ${stage}. You have your own way back.`;
-}
 
-async function tellInbox(sql: Awaited<ReturnType<typeof getSql>>, fromId: string, toId: string, body: string) {
-  if (!fromId || !toId || fromId === toId || !body.trim()) return;
-  const { ensureChat } = await import("@/lib/porch/chat");
-  await ensureChat(sql);
-  const rows = await sql.query<{ id: number }>(
-    `insert into conversations (low_user_id, high_user_id)
-     values (least($1, $2), greatest($1, $2))
-     on conflict (low_user_id, high_user_id) do update set updated_at = now()
-     returning id`,
-    [fromId, toId],
-  );
-  const id = rows[0]?.id;
-  if (id == null) return;
-  await sql`insert into messages (conversation_id, author_id, body) values (${Number(id)}, ${fromId}, ${body})`;
-  const { notifyPrivateNote } = await import("@/lib/porch/push.server");
-  await notifyPrivateNote(sql, toId, fromId);
-}
 
-async function founderId(sql: Awaited<ReturnType<typeof getSql>>) {
-  // (Not used at the moment.) The first admin found anywhere: never use this across churches.
-  const rows = await sql.query<{ user_id: string; is_founder: unknown }>("select user_id, is_porch_admin(user_id) as is_founder from profiles");
-  return rows.find((row) => boolish(row.is_founder))?.user_id ?? "";
-}
 
 function venueLabel(code: string, note: string, eventName = "The event") {
   const named = note.trim().replace(/^manifest\s+/i, "");
@@ -203,48 +176,6 @@ export const saveTransport = createServerFn({ method: "POST" })
     return { ok: true as const, notice, stage: "" };
   });
 
-export const saveTransportStage = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const raw = asRecord(input);
-    return {
-      seed: parseSeed(input),
-      place: typeof raw.place === "string" ? clip(raw.place, 120) : "",
-      stage: typeof raw.stage === "string" ? clip(raw.stage, 200) : "",
-    };
-  })
-  .handler(async ({ context, data }) => {
-    await requirePhaneroo(context.userId);
-    const sql = await getSql();
-    await touchProfile(sql, context.userId, data.seed);
-    const me = await sql.query<{ is_founder: boolean }>("select is_porch_admin($1) as is_founder", [context.userId]);
-    if (!boolish(me[0]?.is_founder)) return { ok: false as const, error: "Only an admin can name a stage." };
-    if (!data.place || !data.stage) return { ok: false as const, error: "Name the place and the stage." };
-    await ready(sql);
-    await sql`insert into transport_stages (porch_id, place, stage) values (my_porch(${context.userId}), ${data.place}, ${data.stage})`;
-    // Only this church's travellers hear about this church's stage.
-    const people = await sql.query<{ user_id: string; place: string; phone: string; ride_back: unknown }>(
-      "select user_id, place, phone, ride_back from transport_locations where same_porch(user_id, $1)",
-      [context.userId],
-    );
-    const key = data.place.trim().toLowerCase();
-    const matched = people.filter((person) => person.place.trim().toLowerCase() === key);
-    for (const person of matched) {
-      await sql`update transport_locations set notice = ${data.stage.trim()} where user_id = ${person.user_id} and same_porch(user_id, ${context.userId})`;
-    }
-    const quiet = matched.filter((person) => !person.phone.trim());
-    const called = matched.filter((person) => person.phone.trim()).map((person) => person.user_id);
-    try {
-      for (const person of quiet) {
-        await tellInbox(sql, context.userId, person.user_id, stageNote(data.stage.trim(), boolish(person.ride_back)));
-      }
-      const { notifyPeople } = await import("@/lib/porch/push.server");
-      await notifyPeople(sql, called, "Porchbook", data.stage.trim(), "/next");
-    } catch {
-      // The stage still shows when they open Transport.
-    }
-    return { ok: true as const };
-  });
 
 function latin(value: string): string {
   return value.replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\x7E]/g, "?");

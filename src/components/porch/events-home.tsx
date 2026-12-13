@@ -1,11 +1,10 @@
+import { loadProblem } from "@/lib/auth/connection";
 import { usePorchLook } from "@/components/porch/pb-shell";
 import { useBackLayer } from "@/lib/porch/back-stack";
 import { shareText } from "@/lib/porch/reading-prefs";
-import { shown } from "@/lib/porch/on-hold";
 import { W, WHint, useWord } from "@/components/porch/words";
 import { useEffect, useMemo, useState } from "react";
 import { fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
-import { CityEvents } from "@/components/porch/city-events";
 import {
   answerEvent,
   decideStay,
@@ -44,11 +43,6 @@ function clock(value: string) {
   if (!m) return value;
   const h = Number(m[1]);
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
-}
-function when(value: string) {
-  if (!value) return "";
-  const [d, t] = value.split("T");
-  return `${day(d)} · ${clock(t ?? "")}`;
 }
 function money(room: Room) {
   const amount = room.currency === "USD" ? room.price.toLocaleString("en-US") : room.price.toLocaleString("en-US");
@@ -118,7 +112,6 @@ export function EventsHome() {
   const [founder, setFounder] = useState(() => (typeof window === "undefined" ? false : (cachedEvents()?.founder ?? false)));
   const [board, setBoard] = useState(() => (typeof window === "undefined" ? false : (cachedEvents()?.board ?? false)));
   const [adding, setAdding] = useState(false);
-  const [screenVideos, setScreenVideos] = useState(false);
   useBackLayer(adding, () => setAdding(false), "events:add");
   // 10 Dec 2026 (UX rebuild): Upcoming | Past, a card list, and each event on its own page.
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
@@ -202,14 +195,6 @@ export function EventsHome() {
           </div>
         </>
       )}
-      {founder && shown("porchGuy") ? (
-        <div className="ev-card">
-          <button type="button" className={`${quietButtonClass} px-0`} onClick={() => setScreenVideos((v) => !v)}>
-            {screenVideos ? "Hide" : "Videos on the porch guy's screen"}
-          </button>
-          {screenVideos ? <CityEvents open /> : null}
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -710,7 +695,7 @@ function GuestBoard({ event }: { event: PorchEvent }) {
   useEffect(() => {
     guestBoard({ data: { eventId: event.id } })
       .then((result) => (result.ok ? setData(result) : setError(result.error)))
-      .catch(() => setError("Couldn't load the guest board."));
+      .catch(() => setError(loadProblem("the guest board")));
   }, [event.id, tick]);
   const byDay = useMemo(() => {
     const groups = new Map<string, Guest[]>();

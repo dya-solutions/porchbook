@@ -8,9 +8,6 @@ import { actAs, ministryHome, ministryTeamMessages, sendMinistryTeamMessage } fr
 import { formatWhen } from "@/lib/porch/model";
 import { initialsOf } from "@/components/porch/pb-shell";
 import type { Account } from "@/components/porch/account-screens";
-import { BrandLogo } from "@/components/porch/brand-logo";
-import { PorchPublicDesk } from "@/components/porch/public-views";
-import { AdminsPanel } from "@/components/porch/admins-panel";
 import { ManageDashboard } from "@/components/porch/manage";
 import { PorchPublicPage } from "@/components/porch/public-views";
 

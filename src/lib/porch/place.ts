@@ -27,11 +27,6 @@ export function placePart(name: string, read: () => unknown) {
   };
 }
 
-/** Something to save before a refresh (e.g. the note being written). */
-export function placeSaver(save: () => Promise<unknown> | unknown) {
-  savers.add(save);
-  return () => savers.delete(save);
-}
 
 export function scroller(): HTMLElement | null {
   return document.querySelector("main > div.overflow-y-auto");

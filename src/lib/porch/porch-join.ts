@@ -48,8 +48,6 @@ export function newCode(_name = "") {
   return code;
 }
 
-/** What a random invite code looks like. */
-export const CODE_SHAPE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
 let ready: Promise<void> | null = null;
 function ensure(sql: Sql) {
@@ -99,41 +97,6 @@ export const checkInvite = createServerFn({ method: "POST" })
     return { ok: true as const, code: data.code, name: rows[0].name, country: rows[0].country ?? "", place: [rows[0].town, rows[0].country].filter(Boolean).join(", ") };
   });
 
-/** A new member joins the church porch whose code they used. (Moving church is Stage 5b.) */
-export const joinWithCode = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const raw = asRecord(input);
-    return {
-      code: cleanCode(raw.code),
-      seed: { displayName: text(raw.displayName, 80), email: typeof raw.email === "string" ? raw.email.slice(0, 200) : null, imageUrl: null },
-    };
-  })
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    await ensure(sql);
-    await touchProfile(sql, context.userId, data.seed);
-    const porches = await sql.query<{ id: number; name: string }>(
-      "select id, name from porches where upper(invite_code) = $1 and kind = 'church' and status in ('approved', 'waiting')",
-      [data.code],
-    );
-    const porch = porches[0];
-    if (!porch) return { ok: false as const, error: "That invite code isn't right. Check it with your church." };
-    const already = await sql.query("select 1 from porch_members where user_id = $1 and porch_id = $2", [context.userId, porch.id]);
-    if (already.length) return { ok: true as const, name: porch.name };
-    const me = await sql.query<{ porch_id: number | null; name: string | null }>(
-      "select my_porch($1) as porch_id, c.name from porches c where c.id = my_porch($1)",
-      [context.userId],
-    );
-    const current = me[0]?.porch_id ?? null;
-    // One church each (decision 39). Leaving a church comes with a later step.
-    if (current !== null) {
-      return { ok: false as const, error: `You're a member of ${me[0]?.name ?? "another church"}. A person belongs to one church: leave yours first (Your account → Leave this church).` };
-    }
-    // Stage 5c (decision 14): a code only finds the church. Joining is by a request that the
-    // church's admins approve (membership.ts: requestToJoin).
-    return { ok: false as const, needsRequest: true, name: porch.name, error: `Send a join request to ${porch.name}. Its admins will let you in.` };
-  });
 
 /** A church admin's invite code (to share as a code or a link). */
 export const myInvite = createServerFn({ method: "POST" })
@@ -432,45 +395,7 @@ export async function addMember(sql: Sql, porchId: number, userId: string, detai
   );
 }
 
-/** Every porch this person belongs to, and which one they're switched to (for the switcher, M3). */
-export const myMemberships = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const sql = await getSql();
-    await ensure(sql);
-    const rows = await sql.query<{ id: number; name: string; kind: string; status: string; accent: string | null; admin: unknown; current: unknown }>(
-      `select c.id, c.name, c.kind, c.status, s.accent, is_admin_of($1, c.id) as admin, (c.id = my_porch($1)) as current
-         from porch_members m join porches c on c.id = m.porch_id
-         left join porch_settings s on s.porch_id = c.id
-        where m.user_id = $1 and c.status <> 'declined'
-        order by m.joined_at, c.id`,
-      [context.userId],
-    );
-    return rows.map((row) => ({ id: row.id, name: row.name, kind: row.kind, status: row.status, accent: row.accent ?? "gold", admin: yes(row.admin), current: yes(row.current) }));
-  });
 
-/** Switch to another porch of yours. Every screen then shows that porch. Refused for a porch you're not in. */
-export const switchPorch = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => ({ porchId: Number(asRecord(input).porchId) || 0 }))
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    await ensure(sql);
-    const rows = await sql.query<{ name: string }>(
-      `update profiles p set porch_id = $2
-        where p.user_id = $1 and exists (
-          select 1 from porch_members m join porches c on c.id = m.porch_id
-           where m.user_id = $1 and m.porch_id = $2 and c.status <> 'declined'
-        )
-        returning (select name from porches where id = $2) as name`,
-      [context.userId, data.porchId],
-    );
-    if (!rows[0]) {
-      noteAttempt(context.userId, "porch-switch", "Tried to switch to a porch they're not a member of.");
-      return { ok: false as const, error: "You're not a member of that porch." };
-    }
-    return { ok: true as const, name: rows[0].name };
-  });
 
 /**
  * N3 (decision 43): "Continue as me" (porchId 0) or "Continue as [ministry]" for a ministry this

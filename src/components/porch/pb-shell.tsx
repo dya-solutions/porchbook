@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { myPorchLook, type PorchLook } from "@/lib/porch/porch-look";
-import { THEME_CACHE_KEY, themeOf, themeVars, type ThemeId } from "@/lib/porch/themes";
+import { THEME_CACHE_KEY, type ThemeId } from "@/lib/porch/themes";
 import { brandVars, type AccentId, type LookMode } from "@/lib/porch/brand";
-import { shown as featureOn } from "@/lib/porch/on-hold";
 import { usePorch } from "@/lib/porch/presence-store";
 import { LIGHT_LEVELS, currentBrightness, setBrightness } from "@/components/porch/bits";
 
@@ -39,32 +38,13 @@ function putColours(vars: Record<string, string>, mode: LookMode) {
 
 /**
  * Stage 4e: the Porchbook brand. Olive frame, the church's accent, and the member's own Light or
- * Dark. (The six church themes are kept but switched off: the churchThemes switch in on-hold.ts.)
+ * Dark. (The six church themes were removed for good on 13 Dec 2026.)
  */
 export function applyLook(look: { theme: ThemeId; accent?: AccentId; mode?: LookMode }) {
-  if (featureOn("churchThemes")) {
-    applyTheme(look.theme);
-    return;
-  }
   const mode = look.mode ?? "light";
   putColours(brandVars(mode, look.accent), mode);
 }
 
-/** The six church themes (Stage 4a, now switched off). */
-export function applyTheme(id: ThemeId) {
-  if (typeof document === "undefined") return;
-  if (!featureOn("churchThemes")) return;
-  const vars = themeVars(themeOf(id));
-  const root = document.documentElement;
-  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
-  root.dataset.pbTheme = id;
-  root.classList.add("pb-on");
-  try {
-    localStorage.setItem(THEME_CACHE_KEY, JSON.stringify(vars));
-  } catch {
-    /* this visit still has the colours */
-  }
-}
 
 let lookLoad: Promise<PorchLook> | null = null;
 const lookWatchers = new Set<(look: PorchLook) => void>();

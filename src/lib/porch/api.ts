@@ -4,7 +4,6 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { claimLegacy } from "@/lib/porch/legacy-claim";
 import { placeNewProfile } from "@/lib/porch/porch-foundation";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 import { capitalWords } from "@/lib/porch/capitals";
 import {
   FILTERS,
@@ -847,25 +846,6 @@ export const setCommentReaction = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const toggleCommentKeep = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => parseId(asRecord(input).commentId))
-  .handler(async ({ context, data: commentId }) => {
-    if (!commentId) return { ok: false as const, error: "Missing reply." };
-    const sql = await getSql();
-    if (!(await inMyPorch(sql, "comment", context.userId, commentId))) return { ok: false as const, error: "That reply is gone." };
-    const existing = await sql<{ comment_id: number }>`
-      select comment_id from comment_keeps where user_id = ${context.userId} and comment_id = ${commentId}
-    `;
-    if (existing.length) {
-      await sql`delete from comment_keeps where user_id = ${context.userId} and comment_id = ${commentId}`;
-      return { ok: true as const, kept: false };
-    }
-    const found = await sql<{ id: number }>`select id from comments where id = ${commentId}`;
-    if (!found.length) return { ok: false as const, error: "That reply is gone." };
-    await sql`insert into comment_keeps (user_id, comment_id) values (${context.userId}, ${commentId})`;
-    return { ok: true as const, kept: true };
-  });
 
 export const setReaction = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -916,25 +896,6 @@ export const setReaction = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const toggleKeep = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => parseId(asRecord(input).postId))
-  .handler(async ({ context, data: postId }) => {
-    if (!postId) return { ok: false as const, error: "Missing post." };
-    const sql = await getSql();
-    if (!(await inMyPorch(sql, "post", context.userId, postId))) return { ok: false as const, error: "That post is gone." };
-    const existing = await sql<{ post_id: number }>`
-      select post_id from keeps where user_id = ${context.userId} and post_id = ${postId}
-    `;
-    if (existing.length) {
-      await sql`delete from keeps where user_id = ${context.userId} and post_id = ${postId}`;
-      return { ok: true as const, kept: false };
-    }
-    const posts = await sql<{ id: number }>`select id from posts where id = ${postId}`;
-    if (!posts.length) return { ok: false as const, error: "That post is gone." };
-    await sql`insert into keeps (user_id, post_id) values (${context.userId}, ${postId})`;
-    return { ok: true as const, kept: true };
-  });
 
 export const toggleLock = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -1171,7 +1132,7 @@ export const listThreads = createServerFn({ method: "POST" })
       [context.userId],
     );
     const threads: ThreadSummary[] = rows
-      .filter((row) => featureShown("mySpace") || row.other_id !== context.userId)
+      .filter((row) => row.other_id !== context.userId)
       .map((row) => ({
       otherUserId: row.other_id,
       otherName: row.other_id === context.userId ? "My Space" : row.other_name,
@@ -1351,7 +1312,7 @@ export const sendMessage = createServerFn({ method: "POST" })
     if (!data.userId) return { ok: false as const, error: "Choose someone to message." };
     if (data.photo && !data.body) data.body = "📷 Photo";
     if (!data.body) return { ok: false as const, error: "Write a note first." };
-    if (data.userId === context.userId && !featureShown("mySpace")) return { ok: false as const, error: "Notes to yourself now live in My notebook." };
+    if (data.userId === context.userId) return { ok: false as const, error: "Notes to yourself now live in My notebook." };
     const sql = await getSql();
     await touchProfile(sql, context.userId, data.seed);
     const { ensureChat } = await import("@/lib/porch/chat");

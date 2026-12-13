@@ -92,10 +92,6 @@ export function usePrayerOn() {
   return bg.id === "prayer" && bg.playing;
 }
 
-/** Stop prayer altogether. */
-export function stopPrayer() {
-  if (bgPlayerView().id === "prayer") stopSound();
-}
 
 /** Ask for the church's prayer music again (after an admin changes it). */
 export function reloadPrayer() {

@@ -1,4 +1,3 @@
-import { holdRadio, releaseRadio } from "@/lib/porch/fm-player";
 
 type Carry = {
   title: string;
@@ -13,8 +12,6 @@ export function carrySound(next: Carry) {
   const mine = ++token;
   // One sound at a time: Porchbook Radio steps aside while this plays, and
   // comes back by itself when it stops.
-  const reason = `carry-${mine}`;
-  holdRadio(reason);
   const session = "mediaSession" in navigator ? navigator.mediaSession : null;
   if (session) {
     try {
@@ -35,7 +32,6 @@ export function carrySound(next: Carry) {
     }
   }
   return () => {
-    releaseRadio(reason);
     if (mine !== token || !session) return;
     try {
       session.playbackState = "none";

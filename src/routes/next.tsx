@@ -1,31 +1,24 @@
-import { PeepHole } from "@/components/porch/peep-hole";
 import { DeskHome } from "@/components/porch/office-desk-view";
-import { W, WHint, useWord, useWordsState } from "@/components/porch/words";
+import { W, useWordsState } from "@/components/porch/words";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { tuneIn } from "@/lib/porch/fm-player";
 import { placePart, takePart } from "@/lib/porch/place";
-import { Building2, Bus, Calendar, MessageCircle, Phone, Users } from "lucide-react";
 import { AppFrame } from "@/components/porch/frame";
 import { pressPray, usePrayerInfo, usePrayerOn } from "@/components/porch/prayer";
-import { fieldClass, primaryButtonClass, quietButtonClass, ThemePlate } from "@/components/porch/bits";
+import { fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { downloadMyTwenty, downloadOwnTwenty, loadMyTwenty, resetMyTwenty, saveMyTwenty, type TwentyRow } from "@/lib/porch/my20";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { ServeButton } from "@/components/porch/serve-form";
-import { FmButton } from "@/components/porch/fm";
 import { usePorchLook } from "@/components/porch/pb-shell";
 import { DoorFace, TourTitle } from "@/components/porch/tour-door";
-import { shown } from "@/lib/porch/on-hold";
 import { EventsHome } from "@/components/porch/events-home";
 import { Fault } from "@/components/porch/trouble";
-import { downloadTransport, loadTransport, saveTransport, saveTransportStage } from "@/lib/porch/transport";
+import { downloadTransport, loadTransport, saveTransport } from "@/lib/porch/transport";
 import { findRide, RIDES } from "@/lib/porch/transport-points";
 import { RideCard, TransportTeam } from "@/components/porch/transport-team";
 import type { MyRide } from "@/lib/porch/transport-board";
 import { GroupsHome } from "@/components/porch/groups-plain";
-import { OfficesHome } from "@/components/porch/offices-view";
-import { ClinicHome, setClinicStart } from "@/components/porch/clinic";
 import { TourSlot, closeTourMode, getTourMode, restoreTourMode, toggleTourMode, useTourMode, type TourMode } from "@/lib/porch/tour-mode";
 import { showPhone } from "@/lib/porch/phone";
 
@@ -261,12 +254,9 @@ function TransportButton() {
   const [manifestName, setManifestName] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [stagePlace, setStagePlace] = useState("");
-  const [stageName, setStageName] = useState("");
   const [dial, setDial] = useState("256");
   const [phone, setPhone] = useState("");
   const [rideBack, setRideBack] = useState(true);
-  const [stageText, setStageText] = useState("");
   const [listed, setListed] = useState(false);
   const [groups, setGroups] = useState<{ label: string; count: number; people: { name: string; place: string; phone: string; rideBack: boolean }[] }[]>([]);
   const sunk = open || down;
@@ -296,7 +286,6 @@ function TransportButton() {
         setDial(dialOf(result.phone || ""));
         setPhone(result.phone ? nineDigits(result.phone) : "");
         setRideBack(result.rideBack);
-        setStageText(result.stage);
         setListed(Boolean(result.place));
         setGroups(result.groups);
       })
@@ -330,28 +319,11 @@ function TransportButton() {
       setNote(result.error);
       return;
     }
-    setStageText(result.stage);
     setListed(true);
     const again = await loadTransport({ data: seed }).catch(() => null);
     if (again) setGroups(again.groups);
   }
 
-  async function addStage() {
-    setBusy(true);
-    setNote("");
-    const result = await saveTransportStage({ data: { ...seed, place: stagePlace, stage: stageName } });
-    setBusy(false);
-    if (!result.ok) {
-      setNote(result.error);
-      return;
-    }
-    setStagePlace("");
-    setStageName("");
-    setNote("Stage saved. A matching location gets that stage.");
-    if (stagePlace.trim().toLowerCase() === place.trim().toLowerCase()) setStageText(stageName.trim());
-    const again = await loadTransport({ data: seed }).catch(() => null);
-    if (again) setGroups(again.groups);
-  }
 
   async function takeLocations() {
     setBusy(true);
@@ -622,86 +594,11 @@ function FeedbackButton() {
 function ClinicOrFeedback() {
   // The Clinic is open to everyone: it always has Feedback's place (no flash of the old key).
   // While the Clinic is on hold, Feedback has its place back.
-  return shown("clinic") ? <ClinicButton /> : <FeedbackButton />;
+  return <FeedbackButton />;
 }
 
-function ClinicButton() {
-  const open = useTourMode() === "clinic";
-  const [down, setDown] = useState(false);
-  return (
-    <button
-      type="button"
-      aria-expanded={open}
-      className={`${pressClass(down || open)} tour-clinic`}
-      onPointerDown={() => {
-        playButtonSound();
-        setDown(true);
-      }}
-      onPointerUp={() => setDown(false)}
-      onPointerLeave={() => setDown(false)}
-      onPointerCancel={() => setDown(false)}
-      onClick={() => toggleTourMode("clinic")}
-    >
-      <DoorFace icon="clinic" name={<W k="tour.clinic">Clinic</W>} hint="See a doctor or nurse" />
-    </button>
-  );
-}
 
-function CallButton() {
-  const navigate = useNavigate();
-  const [down, setDown] = useState(false);
-  return (
-    <button
-      type="button"
-      className={pressClass(down)}
-      onPointerDown={() => {
-        playButtonSound();
-        setDown(true);
-      }}
-      onPointerUp={() => setDown(false)}
-      onPointerLeave={() => setDown(false)}
-      onPointerCancel={() => setDown(false)}
-      onClick={() => {
-        void navigate({ to: "/calls", search: { to: "", name: "", video: "" } });
-      }}
-    >
-      <DoorFace icon="call" name={<W k="tour.call">Call</W>} hint="Call someone on the porch" />
-    </button>
-  );
-}
 
-function TwentyGauge({ count }: { count: number }) {
-  const done = Math.min(20, Math.max(0, count));
-  const full = done >= 20;
-  const span = full ? 360 : 292;
-  const step = span / 20;
-  const dots = Array.from({ length: 20 }, (_, index) => {
-    const angle = ((-90 + index * step) * Math.PI) / 180;
-    return {
-      cx: 20 + Math.cos(angle) * 15.2,
-      cy: 20 + Math.sin(angle) * 15.2,
-      lit: index < done,
-    };
-  });
-  return (
-    <span className="relative grid size-7 place-items-center" aria-label={full ? "20 of 20 names" : `${done} of 20 names`}>
-      <svg viewBox="0 0 40 40" className="absolute inset-0 size-full" aria-hidden="true">
-        {dots.map((dot, index) => (
-          <circle
-            key={index}
-            cx={dot.cx}
-            cy={dot.cy}
-            r="1.35"
-            fill={dot.lit ? "#39d353" : "#141414"}
-            stroke={dot.lit ? "#39d353" : "rgba(255,255,255,0.28)"}
-            strokeWidth="0.45"
-          />
-        ))}
-      </svg>
-      <span className="relative text-sm font-black leading-none">{done}</span>
-    </span>
-  );
-}
 
 function MyTwenty() {
   const { user } = useCurrentUserState();
@@ -726,28 +623,6 @@ function MyTwenty() {
     const kept = takePart<TourMode>("tour");
     if (kept && getTourMode() !== kept) toggleTourMode(kept);
     const dropTour = placePart("tour", () => getTourMode() || null);
-    // From a "your request is about to play" alert: open the radio, playing.
-    const url = new URL(window.location.href);
-    // From "Mia is online, waiting for her request": open the radio at the requests.
-    if (url.searchParams.get("radio") === "requests") {
-      url.searchParams.delete("radio");
-      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-      if (getTourMode() !== "worship") toggleTourMode("worship");
-      window.setTimeout(() => document.querySelector(".fm-reqs")?.scrollIntoView({ block: "start", behavior: "smooth" }), 1200);
-    }
-    const clinicAt = url.searchParams.get("clinic");
-    if (clinicAt) {
-      url.searchParams.delete("clinic");
-      if (clinicAt !== "1") setClinicStart(clinicAt);
-      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-      if (getTourMode() !== "clinic") toggleTourMode("clinic");
-    }
-    if (url.searchParams.get("tune") === "1") {
-      url.searchParams.delete("tune");
-      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-      if (getTourMode() !== "worship") toggleTourMode("worship");
-      void tuneIn();
-    }
     return () => {
       dropTour();
       document.body.classList.remove("tour-open");
@@ -987,8 +862,6 @@ function MyTwenty() {
         {doorOrder.map((key) => (
           <Fragment key={key}>{doorFor(key)}</Fragment>
         ))}
-        {shown("radio") ? <FmButton /> : null}
-        {shown("groupCalls") ? <CallButton /> : null}
       </div>
       <div id="tour-fill" className="tour-fill" />
       {mode === "events" ? (
@@ -1003,15 +876,10 @@ function MyTwenty() {
           </div>
         </TourSlot>
       ) : null}
-      {mode === "clinic" && shown("clinic") ? (
-        <TourSlot>
-          <ClinicHome />
-        </TourSlot>
-      ) : null}
       {mode === "offices" ? (
         <TourSlot>
           <div className="tour-sheet glass-edge w-full rounded-2xl bg-black p-4">
-            {shown("oldOffices") ? <OfficesHome /> : <DeskHome />}
+            <DeskHome />
           </div>
         </TourSlot>
       ) : null}
@@ -1172,12 +1040,6 @@ function MyTwenty() {
         </TourSlot>
       ) : null}
       {/* A10 (7 Dec 2026): the Android app is the original creator's; hidden until we have our own. */}
-      {shown("androidApp") ? (
-        <Link to="/app" search={{ stay: false }} className="get-android block text-center text-sm font-semibold text-pine">
-          Get the Android app
-        </Link>
-      ) : null}
-      <PeepHole />
     </div>
   );
 }

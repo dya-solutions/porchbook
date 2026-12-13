@@ -219,11 +219,10 @@ function waitForPopupToken(popup: Window): Promise<string | null> {
  * preview the local clear is sufficient, so it always resolves.
  */
 export async function signOut(redirectTo = "/"): Promise<void> {
-  try {
-    sessionStorage.removeItem("porch-who");
-  } catch {
-    /* the next open simply asks again */
-  }
+  // 13 Dec 2026: everything of this person's leaves the phone (account-guard.ts), so the next person
+  // on a shared phone sees nothing of theirs. Their notebook stays filed under their account.
+  const { releasePhone } = await import("@/lib/porch/account-guard");
+  await releasePhone();
   await runSignOut({
     livePreview: inLivePreview(),
     hasBearer: Boolean(getBearerToken()),

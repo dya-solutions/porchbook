@@ -1,4 +1,3 @@
-import { shown } from "@/lib/porch/on-hold";
 import { createServerFn } from "@tanstack/react-start";
 import { porchTables } from "@/lib/porch/porch-foundation";
 import { getSql } from "@/lib/db";
@@ -80,62 +79,6 @@ export const sendTrouble = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const askPorch = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const raw = asRecord(input);
-    return {
-      seed: parseSeed(input),
-      page: typeof raw.page === "string" ? clip(raw.page, 200) : "",
-      words: typeof raw.words === "string" ? clip(raw.words, 600) : "",
-      shown: typeof raw.shown === "string" ? clip(raw.shown, 300) : "",
-    };
-  })
-  .handler(async ({ data }) => {
-    // 8 Dec 2026: switched off (on-hold.ts, aiHelp): nothing is sent to x.ai.
-    if (!shown("aiHelp")) return { ok: false as const, error: "He could not answer just now." };
-    const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey || !data.words) return { ok: false as const, error: "He could not answer just now." };
-    const res = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      signal: AbortSignal.timeout(20000),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "grok-4.5",
-        max_tokens: 160,
-        temperature: 0.2,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are the Porchbook cartoon helping a member use the app. Prefer to answer. Give the one step they can take, in two short sentences. Answer how-to questions about the feed, Mine, Pin, Tour, Pray, My 20, upcoming events, Serve, Transport, messages, groups, offices, and calls. A red number needs 9 digits. Uganda is the usual code. My 20 needs a Manifest centre. Paste puts one name and one number on each line. Calls need the microphone allowed in the phone settings. Alerts need notification permission. A list opens from its button. A large video needs a shorter file or a link. Do not say you will pass it on if they can do something themselves. Use action answer for those. Use action needs only when the app itself is broken and no step they can take will fix it. Use action none only when they never said what failed. Use action missed only when the words are another language or have no meaning. Never invent a fix. Reply with JSON only: {\"action\":\"answer\",\"reply\":\"...\"} or {\"action\":\"needs\",\"reply\":\"I will pass this to the team.\"} or {\"action\":\"none\",\"reply\":\"Tell me what did not work.\"} or {\"action\":\"missed\",\"reply\":\"Please write it in English, and say what did not work.\"}.",
-          },
-          {
-            role: "user",
-            content: `Page: ${data.page}\nPorchbook was saying: ${data.shown || "Nothing"}\nThey wrote: ${data.words}`,
-          },
-        ],
-      }),
-    });
-    if (!res.ok) return { ok: false as const, error: "He could not answer just now." };
-    const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const text = body.choices?.[0]?.message?.content ?? "";
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
-    if (start < 0 || end <= start) return { ok: true as const, action: "none" as const, reply: "Tell me what did not work." };
-    try {
-      const parsed = JSON.parse(text.slice(start, end + 1)) as { action?: string; reply?: string };
-      const action = parsed.action === "answer" || parsed.action === "needs" || parsed.action === "none" ? parsed.action : "missed";
-      const reply = typeof parsed.reply === "string" ? parsed.reply.replace(/\s+/g, " ").trim().slice(0, 320) : "";
-      if (/pass this to the team/i.test(reply) && action !== "needs") {
-        return { ok: true as const, action: "none" as const, reply: "Tell me what did not work." };
-      }
-      if (action === "answer" && reply.length < 8) return { ok: true as const, action: "none" as const, reply: "Tell me what did not work." };
-      return { ok: true as const, action, reply: reply || "Tell me what did not work." };
-    } catch {
-      return { ok: true as const, action: "none" as const, reply: "Tell me what did not work." };
-    }
-  });
 
 export type TroubleReport = {
   id: number;

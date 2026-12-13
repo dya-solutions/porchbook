@@ -1,5 +1,6 @@
 // Stage 7: Porch settings → Branches (a church's Lead admin). Ask to become a branch of another
 // church, approve or decline churches asking to be yours, and end a link from either side.
+import { loadProblem } from "@/lib/auth/connection";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { askToBeBranch, branchPanel, decideBranch, endBranchLink, findMainChurches } from "@/lib/porch/porch-branches";
@@ -23,7 +24,7 @@ export function BranchesPanel() {
   const load = () =>
     branchPanel()
       .then((result) => (result.ok ? setData(result) : setError(result.error)))
-      .catch(() => setError("Couldn't load your branches."));
+      .catch(() => setError(loadProblem("your branches")));
   useEffect(() => {
     void load();
   }, []);

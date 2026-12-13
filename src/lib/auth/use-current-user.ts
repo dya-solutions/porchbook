@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { authClient, authEnabled } from "./client";
+import { claimPhone, phoneOwner } from "@/lib/porch/account-guard";
 
 /** Normalized user shape used across the app, auth on or off. */
 export type AppUser = {
@@ -95,6 +96,21 @@ function offlineUser(): AppUser | null {
   }
 }
 
+/** Who this phone last showed (from before the phone-owner guard). */
+function lastShown(): string {
+  try {
+    return (JSON.parse(localStorage.getItem(LAST) ?? "null") as { id?: string } | null)?.id ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function heldBySomeoneElse(userId: string): boolean {
+  if (typeof window === "undefined") return false;
+  const previous = phoneOwner() || lastShown();
+  return Boolean(previous) && previous !== userId;
+}
+
 function remember(user: AppUser | null) {
   try {
     if (!user) localStorage.removeItem(LAST);
@@ -141,7 +157,13 @@ export function useCurrentUserState(): CurrentUserState {
   }, []);
   useEffect(() => {
     if (user) {
-      remember(user);
+      // 13 Dec 2026: a phone that held someone else's things wipes them and starts afresh first, so
+      // nothing of the previous person can show (account-guard.ts).
+      const id = user.id;
+      void claimPhone(id, lastShown()).then((fresh) => {
+        if (fresh) window.location.replace("/");
+        else remember(user);
+      });
       return;
     }
     if (!isPending) {
@@ -155,6 +177,8 @@ export function useCurrentUserState(): CurrentUserState {
   }, [user?.id, user?.displayName, user?.primaryEmail, user?.profileImageUrl, isPending]);
   if (user) {
     firstPending = 0;
+    // The phone still holds someone else's things: show the loading screen until they're wiped.
+    if (heldBySomeoneElse(user.id)) return { user: null, isPending: true };
     return { user, isPending: false };
   }
   if (isPending && held) return { user: held, isPending: false };

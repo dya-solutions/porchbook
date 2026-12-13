@@ -5,6 +5,7 @@
 //     gets the "Office team" section: Requests (New / Assigned to me / All open / Done), Documents,
 //     Team chat, the team itself, and (the head) Settings.
 //   ManageOffices: Manage → Offices for admins (templates, edit, reorder, remove, teams, open counts).
+import { loadProblem } from "@/lib/auth/connection";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
@@ -844,7 +845,7 @@ function DocComments({ officeKey, doc, back }: { officeKey: string; doc: OfficeD
     (say = "") =>
       deskComments({ data: { key: officeKey, part: doc.part, body: say } })
         .then((r) => (r.ok ? setList(r.comments) : setError(r.error)))
-        .catch(() => setError("Couldn't load the comments.")),
+        .catch(() => setError(loadProblem("the comments"))),
     [officeKey, doc.part],
   );
   useEffect(() => {

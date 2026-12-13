@@ -1,70 +1,46 @@
+import { SIGNED_OUT_EVENT } from "@/lib/auth/connection";
 import { AskNews, RideNews } from "@/components/porch/transport-team";
-import { forgetShared, shared } from "@/lib/porch/shared-call";
 import { canGoBack, useOpenLayers } from "@/lib/porch/back-stack";
-import { ThemesSheet } from "@/components/porch/themes";
-import { playButtonSound } from "@/lib/porch/button-sound-play";
-import { RadioNews } from "@/components/porch/radio-news";
 import { shown as featureShown } from "@/lib/porch/on-hold";
-import { EditWordsButton, W, WordsEditor } from "@/components/porch/words";
+import { W, WordsEditor } from "@/components/porch/words";
 import { capturePlace, finishRestore, keepForReload, keepInMemory, onCall, placeToRestore, restoreDrafts, scroller } from "@/lib/porch/place";
 import { guardStart, toast, useBackLayer } from "@/lib/porch/back-stack";
-import { KeepRunning, OPEN_KEEP, inPorchApp } from "@/components/porch/keep-running";
-import { AppUpdateCard, checkForAppUpdate } from "@/components/porch/app-update";
+import { OPEN_KEEP, inPorchApp } from "@/components/porch/keep-running";
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { warmDevotion } from "@/lib/porch/devotion-cache";
 import { LiteOffer, LiteRow } from "@/components/porch/lite-bits";
 import { NoteBell } from "@/components/porch/note-bell";
 import { WelcomeScreen } from "@/components/porch/welcome-screen";
 import { JoinChurch, MissingDetails, VerifyEmail, WaitingToJoin, detailsSkipped, useAccount } from "@/components/porch/account-screens";
-import { setUsername, usernameFree, waitingJoinCount } from "@/lib/porch/membership";
-import { myAdminLevel } from "@/lib/porch/admin-levels";
-import { branchRequestCount } from "@/lib/porch/porch-branches";
+import { setUsername, usernameFree } from "@/lib/porch/membership";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
 import { useManageAccess, useManageWaiting } from "@/components/porch/manage";
 import { usePlatformCount } from "@/components/porch/platform-count";
-import { BrandLoading, BrandLogo } from "@/components/porch/brand-logo";
+import { BrandLoading } from "@/components/porch/brand-logo";
 import { BottomNav, LookModeChoice, PbIcon, TopBar, usePorchLook } from "@/components/porch/pb-shell";
-import { NuggetLink } from "@/components/porch/nugget-bits";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CircleHelp, House, Landmark, Mail, Megaphone, MessageCircle, Share2, Users, Bell, AudioLines, RefreshCw, Eye, EyeOff, Palette, X } from "lucide-react";
-import { HomeTourSwitch, ThemePlate, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
-import { ButtonSoundSetter, useButtonSound } from "@/components/porch/button-sound";
-import { MessageSoundSetter } from "@/components/porch/message-sound";
-import { HeaderPhotoSetter, useHeaderPhoto } from "@/components/porch/header-photo";
-import { LegacyImportSetter } from "@/components/porch/legacy-import";
-import { PcSide } from "@/components/porch/pc-side";
+import { CircleHelp, Landmark, MessageCircle, Share2, Users, Bell, AudioLines, RefreshCw, Eye, EyeOff } from "lucide-react";
+import { fieldClass, primaryButtonClass } from "@/components/porch/bits";
+import { useButtonSound } from "@/components/porch/button-sound";
 import { MiniPlayer } from "@/components/porch/mini-player";
 import { useMyFace } from "@/components/porch/face-picker";
-import { OnlineTicker, PresenceChoice } from "@/components/porch/porch-online";
-import { LogoFlyer, useLogoAway } from "@/components/porch/logo-fly";
 import { isDoNotDisturb, startPresence } from "@/lib/porch/presence-store";
 import { CallCard, useGlassCalls } from "@/components/porch/call-card";
-import { CreditWarningStrip } from "@/components/porch/credit-warning";
-import { WelcomePhone } from "@/components/porch/welcome-phone";
 import { ForgotPassword } from "@/components/porch/forgot-password";
 import { updateIfReady, watchForUpdates } from "@/lib/porch/app-update";
 import { isLite } from "@/lib/porch/lite";
-import { radioPlaying, refreshStation, tuneIn, useFm } from "@/lib/porch/fm-player";
 import { refreshMessageSound, ringForUnread } from "@/lib/porch/message-sound-play";
-import { GroundSetter, useGround } from "@/components/porch/ground";
-import { ShelfSetter } from "@/components/porch/shelf";
-import { HideSetter } from "@/components/porch/hide";
-import { DoorSetter } from "@/components/porch/door";
 import { playSignOutSound } from "@/lib/porch/button-sound-play";
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { useCurrentUserState, type AppUser } from "@/lib/auth/use-current-user";
 import { IncomingCall } from "@/components/porch/call-asks";
-import { DigitalClock, RhemaChip, RhemaSetter, RhemaStage, useRhemaPlay } from "@/components/porch/rhema";
-import { founderDesk, inboxUnread, sendToAll } from "@/lib/porch/api";
+import { RhemaStage, useRhemaPlay } from "@/components/porch/rhema";
+import { inboxUnread } from "@/lib/porch/api";
 import { porchStanding } from "@/lib/porch/roll";
 import { alertPermission, alertsSupported, enableAlerts, keepAlertsCurrent, pushIsArmed } from "@/lib/porch/alerts";
 import { INBOX_EVENT } from "@/lib/porch/inbox-events";
-import { ClearEvents } from "@/components/porch/city-events";
-import { COMPLAINTS_EVENT, Fault, TroubleBar } from "@/components/porch/trouble";
-import { claimLine, hangUp, ringHere, useLine } from "@/lib/porch/line-call";
-import { OnAirBar } from "@/components/porch/fm";
-import { firebaseReady, watchFirebaseMember } from "@/lib/porch/firebase-call";
-import { FILTERS, ROOM_META, ROOMS, type FeedFilter } from "@/lib/porch/model";
+import { TroubleBar } from "@/components/porch/trouble";
+import { claimLine, ringHere, useLine } from "@/lib/porch/line-call";
 
 export function Welcome() {
   // Stage 5a: the Welcome screen from design-reference/Main.dc.html (join with an invite code,
@@ -72,56 +48,7 @@ export function Welcome() {
   return <WelcomeScreen account={(mode, note) => <AuthCard key={mode} startMode={mode} note={note} />} />;
 }
 
-/** The phone-on-the-block welcome used before Stage 5a (kept for reference). */
-export function WelcomeOnTheBlock() {
-  return <WelcomePhone form={(mode) => <AuthCard key={mode} startMode={mode} />} />;
-}
 
-/** The earlier welcome page (kept for reference). */
-export function WelcomeClassic() {
-  return (
-    <main className="mx-auto w-full max-w-5xl overflow-y-auto px-5 pt-6 pb-28 lg:px-8">
-      <div className="grid items-start gap-8 lg:min-h-[70dvh] lg:grid-cols-2 lg:items-center">
-        <section className="welcome-pitch">
-          <span className="mb-6 flex" style={{ color: "var(--pb-main)" }}><BrandLogo kind="tile" height={72} /></span>
-          <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
-            Welcome to Porchbook.
-          </h1>
-          <p className="mt-4 max-w-md text-lg text-muted">
-            A community of communion with other believers in the Lord Jesus Christ. Welcome to the world of God's Word.
-          </p>
-          <p className="mt-8 text-ink">Enjoy the following:</p>
-          <ul className="mt-3 space-y-3 text-ink">
-            <li className="flex items-center gap-3">
-              <House className="size-5 text-pine" aria-hidden="true" />
-              Inspire, Inform, and Inquire, on one feed
-            </li>
-            <li className="flex items-center gap-3">
-              <Mail className="size-5 text-pine" aria-hidden="true" />
-              Private messages between two people
-            </li>
-            <li className="flex items-center gap-3">
-              <Landmark className="size-5 text-pine" aria-hidden="true" />
-              Five offices you can write to
-            </li>
-            <li className="flex items-center gap-3">
-              <AudioLines className="size-5 text-pine" aria-hidden="true" />
-              Groups, and a call when you need to talk
-            </li>
-            <li className="flex items-center gap-3">
-              <Users className="size-5 text-pine" aria-hidden="true" />
-              The people of the porch, in one list
-            </li>
-          </ul>
-        </section>
-        <div className="welcome-form">
-          <AuthCard />
-        </div>
-      </div>
-      {featureShown("propertyLine") ? <p className="pt-10 text-center text-sm text-muted">Property of Phaneroo Ministries Mbarara</p> : null}
-    </main>
-  );
-}
 
 export function AuthCard({ startMode = "join", note }: { startMode?: "join" | "enter"; note?: ReactNode }) {
   const [mode, setMode] = useState<"join" | "enter">(startMode);
@@ -343,44 +270,9 @@ function ShellSkeleton() {
   return <BrandLoading />;
 }
 
-/** The loading shell used before Stage 4e (kept for reference). */
-export function ShellSkeletonOld() {
-  return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-line bg-paper">
-        <div className="mx-auto max-w-6xl px-3 py-2 sm:px-4 lg:px-6">
-          <HeadLogo />
-          <div className="mt-2">
-            <HomeTourSwitch side="home" />
-          </div>
-        </div>
-      </header>
-    </div>
-  );
-}
 
-const NAV = [
-  { to: "/", label: "Feed", icon: House, match: (path: string) => path === "/" },
-  { to: "/messages", label: "Chat", icon: Mail, match: (path: string) => path.startsWith("/messages") },
-  { to: "/invite", label: "Invite", icon: Share2, match: (path: string) => path === "/invite" },
-] as const;
 
-const ROOM_ICONS = {
-  proclaim: Megaphone,
-  inform: MessageCircle,
-  ask: CircleHelp,
-} as const;
 
-function activeRoom(pathname: string, search: unknown): FeedFilter | null {
-  if (pathname !== "/") return null;
-  if (search && typeof search === "object" && "room" in search) {
-    const room = (search as { room?: unknown }).room;
-    if (typeof room === "string" && (FILTERS as readonly string[]).includes(room)) {
-      return room as FeedFilter;
-    }
-  }
-  return "all";
-}
 
 function useUnread(user: AppUser | null, pathname: string) {
   const [unread, setUnread] = useState(0);
@@ -451,329 +343,9 @@ function useUnread(user: AppUser | null, pathname: string) {
   return unread;
 }
 
-function NameMenu({
-  user,
-  signingOut,
-  onLeave,
-}: {
-  user: AppUser;
-  signingOut: boolean;
-  onLeave: () => void;
-}) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [open, setOpen] = useState(false);
-  const [alerts, setAlerts] = useState<NotificationPermission | "unsupported">("unsupported");
-  const [themes, setThemes] = useState(false);
-  const [alertNote, setAlertNote] = useState("");
-  const box = useRef<HTMLDivElement>(null);
-  const name = user.displayName ?? "You";
-  const alertsOn = alerts === "granted";
-  const myFace = useMyFace(user.id) ?? user.profileImageUrl ?? null;
 
-  useEffect(() => {
-    setAlerts(alertPermission());
-  }, []);
 
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!open) return;
-    function close(event: PointerEvent) {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
-
-  return (
-    <div ref={box} className="relative min-w-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label={`${name}: account menu`}
-        className="porch-avatar no-sink"
-        onClick={() => setOpen((value) => !value)}
-      >
-        {myFace ? (
-          <img src={myFace} alt="" />
-        ) : (
-          <span aria-hidden="true">
-            {name
-              .trim()
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((part) => part.charAt(0).toUpperCase())
-              .join("") || "?"}
-          </span>
-        )}
-      </button>
-      {open ? (
-        <div role="menu" className="absolute right-0 top-[calc(100%+0.35rem)] z-40 w-56 rounded-md border border-line bg-paper py-1 shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
-          <Link
-            to="/people/$userId"
-            params={{ userId: user.id }}
-            role="menuitem"
-            className="block min-h-11 px-3 py-2 text-left text-sm font-semibold text-ink"
-            onClick={() => setOpen(false)}
-          >
-            Your page
-          </Link>
-          {alerts === "unsupported" ? null : (
-            <button
-              type="button"
-              role="menuitem"
-              className={`flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold ${alertsOn ? "text-pine" : "text-ink"}`}
-              onClick={() => {
-                setAlertNote("");
-                void enableAlerts({
-                  displayName: user.displayName ?? "",
-                  email: user.primaryEmail ?? null,
-                  imageUrl: user.profileImageUrl ?? null,
-                }).then((result) => {
-                  setAlerts(alertPermission());
-                  if (!result.ok) setAlertNote(result.error);
-                });
-              }}
-            >
-              <Bell className="size-4 shrink-0" aria-hidden="true" />
-              {alertsOn ? "Alerts on" : "Alerts"}
-            </button>
-          )}
-          {alertNote ? <p className="px-3 pb-1 text-xs text-muted">{alertNote}</p> : null}
-          {inPorchApp() && featureShown("androidApp") ? (
-            <button
-              type="button"
-              className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-ink"
-              onClick={() => window.dispatchEvent(new Event(OPEN_KEEP))}
-            >
-              <AudioLines className="size-4 shrink-0" aria-hidden="true" />
-              Keep Porchbook running
-            </button>
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-ink"
-            onClick={() => {
-              setOpen(false);
-              window.dispatchEvent(new CustomEvent("porch-trouble", { detail: "__choose" }));
-            }}
-          >
-            <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-            Feedback
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-ink"
-            onClick={() => {
-              setOpen(false);
-              setThemes(true);
-            }}
-          >
-            <span className="size-4 shrink-0 text-center leading-4" aria-hidden="true">◐</span>
-            Themes
-            <span className="ml-auto text-xs text-muted">buttons, top bar, post box</span>
-          </button>
-          {featureShown("appearAs") ? <PresenceChoice /> : null}
-          <button
-            type="button"
-            role="menuitem"
-            className="block min-h-11 w-full px-3 py-2 text-left text-sm font-semibold text-ink disabled:opacity-60"
-            disabled={signingOut}
-            onClick={() => {
-              setOpen(false);
-              onLeave();
-            }}
-          >
-            {signingOut ? "Signing out…" : "Sign out"}
-          </button>
-        </div>
-      ) : null}
-      {themes ? <ThemesSheet onClose={() => setThemes(false)} /> : null}
-    </div>
-  );
-}
-
-function UnreadCount({ count }: { count: number }) {
-  if (count <= 0) return null;
-  const label = count > 9 ? "9+" : String(count);
-  return (
-    <span className="grid min-h-5 min-w-5 place-items-center rounded-full bg-pine px-1.5 text-xs font-semibold text-on-pine">
-      {label}
-    </span>
-  );
-}
-
-const DESK_EVENT = "porch-founder-desk";
 export const REFRESH_EVENT = "porch-refresh-app";
-
-// Open or shut across page changes: the panel lives on Home, and "Admin tools" on Your account
-// first goes Home, so the frame is drawn again there. Remembering it here keeps it open.
-let deskOpen = false;
-
-export function toggleFounderDesk() {
-  if (typeof window === "undefined") return;
-  deskOpen = !deskOpen;
-  window.dispatchEvent(new Event(DESK_EVENT));
-}
-
-/**
- * K51 (7 Dec 2026): Admin tools, for each church's own admins, in the brand look.
- * A Lead admin sees everything; a Membership admin sees the roll. Each tool still checks the
- * level on the server, so nobody can use what their level doesn't allow.
- */
-function FounderDesk({ user, home }: { user: AppUser; home: boolean }) {
-  const [lead, setLead] = useState(false);
-  const [membership, setMembership] = useState(false);
-  const [shown, setShown] = useState(deskOpen);
-  const [open, setOpen] = useState(false);
-  const [body, setBody] = useState("");
-  const [error, setError] = useState("");
-  const [sent, setSent] = useState("");
-  const [pending, setPending] = useState(false);
-  const seed = {
-    displayName: user.displayName ?? "",
-    email: user.primaryEmail ?? null,
-    imageUrl: user.profileImageUrl ?? null,
-  };
-
-  useEffect(() => {
-    if (!user.id) return;
-    let cancel = false;
-    const load = () => {
-      shared(`founderDesk:${user.id}`, () => founderDesk({ data: seed }))
-        .then((result) => {
-          if (!cancel) setLead(result.isFounder);
-        })
-        .catch(() => undefined);
-      shared("myAdminLevel", () => myAdminLevel())
-        .then((result) => {
-          if (!cancel) setMembership(result.membership);
-        })
-        .catch(() => undefined);
-    };
-    load();
-    // 13 Dec 2026 (speed): once a minute while on screen (was every 20 s, even in the background).
-    const timer = window.setInterval(() => !document.hidden && load(), 60_000);
-    return () => {
-      cancel = true;
-      window.clearInterval(timer);
-    };
-  }, [user.id, seed.displayName, seed.email, seed.imageUrl]);
-
-  useEffect(() => {
-    const toggle = () => setShown(deskOpen);
-    window.addEventListener(DESK_EVENT, toggle);
-    return () => window.removeEventListener(DESK_EVENT, toggle);
-  }, []);
-
-  // A Lead admin also gets a warning strip when the AI or the devotional voice runs low.
-  const strip = lead && featureShown("devotionVoice") ? <CreditWarningStrip /> : null;
-  // 9 Dec 2026: Admin tools moved into Manage.
-  if (!featureShown("oldAdminEntries")) return strip;
-  if (!(home && (lead || membership) && shown)) return strip;
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError("");
-    const result = await sendToAll({ data: { body, ...seed } });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setBody("");
-    setOpen(false);
-    setSent("Sent to everyone in your church.");
-  }
-
-  return (
-    <section className="pb pb-column pb-desk-wrap" aria-label="Admin tools">
-      {strip}
-      <div className="pb-desk-head">
-        <span>
-          <h2 className="pb-ttl" style={{ fontSize: 22 }}>Admin tools</h2>
-          <span className="pb-quiet" style={{ fontSize: 14 }}>{lead ? "Lead admin" : "Membership admin"}</span>
-        </span>
-        <button type="button" className="pb-iconbtn" aria-label="Close admin tools" onClick={toggleFounderDesk}>
-          <X className="size-5" aria-hidden="true" />
-        </button>
-      </div>
-
-      <p className="ofc-sec">Your church</p>
-      <div className="pb-card pb-desk">
-        {lead ? (
-          open ? (
-            <form onSubmit={send} className="pb-desk-form">
-              <label className="pb-desk-label">
-                Message everyone
-                <textarea
-                  className="pb-desk-field"
-                  value={body}
-                  maxLength={500}
-                  onChange={(event) => setBody(event.target.value)}
-                  placeholder="A message for everyone in your church"
-                />
-              </label>
-              <Fault text={error} />
-              <div className="pb-desk-actions">
-                <button type="submit" className="pb-btn" disabled={pending || !body.trim()}>
-                  {pending ? "Sending…" : "Send to everyone"}
-                </button>
-                <button type="button" className="pb-btn2" onClick={() => setOpen(false)}>
-                  Cancel
-                </button>
-              </div>
-            </form>
-          ) : (
-            <button type="button" onClick={() => { setSent(""); setOpen(true); }}>
-              <Megaphone className="size-5" aria-hidden="true" />
-              Message everyone
-              <small>{sent || "To each member"}</small>
-            </button>
-          )
-        ) : null}
-        <Link to="/roll">
-          <Users className="size-5" aria-hidden="true" />
-          The roll
-          <small>Everyone in your church</small>
-        </Link>
-      </div>
-
-      {lead ? (
-        <>
-          <p className="ofc-sec">Sounds</p>
-          <div className="pb-card pb-desk">
-            <ButtonSoundSetter />
-            <MessageSoundSetter />
-          </div>
-          <p className="ofc-sec">Rhemaclip</p>
-          <div className="pb-card pb-desk">
-            <RhemaSetter />
-          </div>
-          {/* The old photo and texture settings are hidden (BUILD-BRIEF.md decision 2); a logo and cover photo come later. */}
-          {featureShown("oldLooks") ? (
-            <div className="pb-card pb-desk">
-              <HeaderPhotoSetter />
-              {/* 8 Dec 2026: one call look only (the old-look switch and previews are gone) */}
-              <GroundSetter />
-              <ShelfSetter />
-              <HideSetter />
-              <DoorSetter />
-            </div>
-          ) : null}
-          {featureShown("legacyImport") ? <LegacyImportSetter /> : null}
-          {featureShown("deleteAllEvents") ? <ClearEvents /> : null}
-        </>
-      ) : null}
-    </section>
-  );
-}
 
 /** True once the app has drawn its first page in this browser tab. */
 let appHydrated = false;
@@ -831,7 +403,6 @@ export function AppFrame({
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const search = useRouterState({ select: (state) => state.location.search });
-  const room = activeRoom(pathname, search);
   const [signingOut, setSigningOut] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [removed, setRemoved] = useState(false);
@@ -842,7 +413,6 @@ export function AppFrame({
   const openLayers = useOpenLayers();
   // 10 Dec 2026: the platform owner's Platform tab, with porches waiting for approval.
   const platform = usePlatformCount(user?.id);
-  const guy = pathname === "/city" || pathname === "/porchguy";
   const rhema = useRhemaPlay();
   // These run on every draw, before any early return (React needs the same order every time).
   const look = usePorchLook();
@@ -863,7 +433,6 @@ export function AppFrame({
     if (!user?.id) return;
     const timer = window.setTimeout(() => {
       if (navigator.onLine === false) return;
-      void import("@/components/porch/notebook-page").catch(() => undefined);
       void import("@/components/porch/bible-reader").catch(() => undefined);
       void import("@/components/porch/library-book").catch(() => undefined);
       void import("@/components/porch/pdf-scroll").catch(() => undefined);
@@ -872,8 +441,6 @@ export function AppFrame({
     return () => window.clearTimeout(timer);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useButtonSound();
-  useGround();
-  useHeaderPhoto();
 
   // Stay on the newest Porchbook: reload quietly at a calm moment (never during the radio, a call, or typing).
   const frameLine = useLine();
@@ -882,7 +449,7 @@ export function AppFrame({
   useEffect(() => {
     const canReload = () => {
       const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
-      return !busyRef.current && !radioPlaying() && !typing;
+      return !busyRef.current && !typing;
     };
     watchForUpdates(canReload, isLite());
     updateIfReady(canReload);
@@ -994,7 +561,31 @@ export function AppFrame({
 
   // Refresh keeps your place: in place when nothing new is published, otherwise a reload that puts you back.
   const [refreshKey, setRefreshKey] = useState(0);
-  const fmNow = useFm();
+  // 13 Dec 2026 (health check): a screen that couldn't load tries again by itself, quietly.
+  useEffect(() => {
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      if (document.hidden || navigator.onLine === false || tries >= 4) return;
+      const main = document.querySelector("main");
+      if (!main?.textContent?.includes("Trying again…")) return;
+      tries += 1;
+      setRefreshKey((key) => key + 1);
+    }, 8000);
+    const back = () => {
+      tries = 0;
+    };
+    window.addEventListener("online", back);
+    // Back to the welcome screen once (not again when already there).
+    const ended = () => {
+      if (window.location.pathname !== "/") window.location.replace("/");
+    };
+    window.addEventListener(SIGNED_OUT_EVENT, ended);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", back);
+      window.removeEventListener(SIGNED_OUT_EVENT, ended);
+    };
+  }, [pathname]);
   useEffect(() => {
     const place = placeToRestore();
     if (!place) return;
@@ -1010,7 +601,6 @@ export function AppFrame({
       }, 2200),
       window.setTimeout(finishRestore, 6000),
     ];
-    if (place.radio) void tuneIn();
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [refreshKey]);
 
@@ -1022,27 +612,20 @@ export function AppFrame({
       return;
     }
     setRefreshing(true);
-    const radioOn = fmNow.status === "on" || fmNow.status === "tuning";
     const live = await fetch(`/api/build?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => (res.ok ? (res.json() as Promise<{ build?: string }>) : null))
       .catch(() => null);
     const newer = Boolean(live?.build && live.build !== __PORCH_BUILD__);
     if (!newer) {
       // Nothing new published: fresh posts, messages and lists right here, nothing closes.
-      const offered = await checkForAppUpdate(() => undefined).catch(() => false);
-      if (offered) {
-        setRefreshing(false);
-        return;
-      }
       const place = await capturePlace(false);
       keepInMemory(place);
       setRefreshKey((key) => key + 1);
-      void refreshStation().catch(() => undefined);
       window.dispatchEvent(new Event("porch-refresh"));
       window.setTimeout(() => setRefreshing(false), 700);
       return;
     }
-    keepForReload(await capturePlace(radioOn));
+    keepForReload(await capturePlace(false));
     const go = () => {
       const url = new URL(window.location.href);
       url.searchParams.set("fresh", String(Date.now()));
@@ -1064,11 +647,7 @@ export function AppFrame({
         if (typeof host.PorchApp?.refresh === "function") host.PorchApp.refresh();
         else go();
       });
-    // In the app, Refresh first asks whether a newer app is ready; "Later" carries on with the refresh.
-    void checkForAppUpdate(reload).then((offered) => {
-      if (offered) setRefreshing(false);
-      else reload();
-    });
+    reload();
   }
 
   // "Refresh Porchbook" on your account card asks the frame to refresh.
@@ -1080,14 +659,6 @@ export function AppFrame({
     return () => window.removeEventListener(REFRESH_EVENT, run);
   }, []);
 
-  function leave() {
-    if (signingOut) return;
-    setSigningOut(true);
-    void playSignOutSound();
-    void signOut().catch(() => {
-      setSigningOut(false);
-    });
-  }
 
   useEffect(() => {
     keepAlertsCurrent();
@@ -1096,10 +667,7 @@ export function AppFrame({
   useEffect(() => {
     // Calls are switched off until Stage 8: never connect to the (creator's) call server or Firebase.
     if (!featureShown("calls")) return;
-    return watchFirebaseMember((firebaseUser) => {
-      if (firebaseUser) claimLine(firebaseUser.uid, firebaseUser.name);
-      else if (!firebaseReady() && user?.id) claimLine(user.id, user.displayName ?? "");
-    });
+    if (user?.id) claimLine(user.id, user.displayName ?? "");
   }, [user?.id, user?.displayName]);
 
   const line = useLine();
@@ -1180,7 +748,7 @@ export function AppFrame({
 
   // My porch and Who is on the porch have the new design; the other screens get theirs in Stages 4b and 4c.
   const newScreen = pathname === "/" || pathname === "/presence";
-  const showBars = !guy && pathname !== "/call";
+  const showBars = pathname !== "/call";
   // 10 Dec 2026 (UX rules, rule 1): Back at the top left on every screen that isn't a main tab, and
   // while a panel is open on a tab (a Tour door, an open book). It goes to the previous screen; a page
   // opened straight from an alert or a link goes to its parent instead of leaving Porchbook.
@@ -1193,14 +761,12 @@ export function AppFrame({
       void navigate({ to: to as never, search: search as never });
     }
   };
-  const owner = look?.name ?? "Phaneroo Ministries Mbarara";
 
   return (
     <div
       className={`porch-shell flex h-dvh flex-col overflow-hidden`}
       style={{ ["--book-dock" as string]: showBars ? "calc(4.25rem + env(safe-area-inset-bottom))" : "0px" }}
     >
-      {featureShown("radio") ? <OnAirBar /> : null}
       <CallCard />
       <HeadMeasure>
         {showBars && pathname !== "/presence" ? (
@@ -1231,9 +797,7 @@ export function AppFrame({
         className={
           // The scroll chain (phones, Safari included): every level has a definite height, so the
           // inner area is exactly the space between the top bar and the bottom bar, and scrolls.
-          guy
-            ? "relative mx-auto flex min-h-0 w-full max-w-none flex-1 flex-col overflow-hidden"
-            : newScreen
+          newScreen
               ? "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
               : `mx-auto grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)] gap-4 overflow-hidden ${pathname === "/next" ? "tour-page-shell max-w-6xl px-4 py-3 lg:px-6" : `max-w-6xl px-4 py-3 lg:px-6 lg:grid-cols-[minmax(0,1fr)_16rem]${pathname === "/read" ? " pc-read" : ""}${pathname.startsWith("/messages") || pathname.startsWith("/groups/") ? " pc-wide" : ""}`}`
         }
@@ -1241,21 +805,15 @@ export function AppFrame({
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div key={`${pathname}#${refreshKey}`} className="pb pb-legacy rise app-scroll min-h-0 flex-1 overflow-y-auto">
             <div className={newScreen ? "pb pb-column" : undefined}>
-              <FounderDesk user={user} home={pathname === "/"} />
               {children}
               {pathname === "/calls" ? null : <TroubleBar />}
               {pathname === "/calls" ? null : <RideNews />}
               {pathname === "/calls" ? null : <AskNews />}
-              {pathname === "/calls" || !featureShown("radio") ? null : <RadioNews />}
-              {featureShown("radio") ? <NuggetLink /> : null}
-              {newScreen || !featureShown("propertyLine") ? null : <p className="porch-property">Property of {owner}</p>}
               <WordsEditor />
-              {featureShown("androidApp") ? <KeepRunning /> : null}
-              {featureShown("androidApp") ? <AppUpdateCard /> : null}
             </div>
           </div>
         </main>
-        {newScreen || pathname === "/next" || guy ? null : (
+        {newScreen || pathname === "/next" ? null : (
           <aside className="hidden lg:block">
             <div className="sticky top-4 space-y-4">{rail}</div>
           </aside>
@@ -1320,44 +878,7 @@ function screenName(pathname: string, me = "") {
   return "Your porch";
 }
 
-/** ☀ at the end of the "on the porch" strip: a tap opens the brightness roller above it. */
-function BrightKey() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useBackLayer(open, () => setOpen(false), "brightness");
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
-  return (
-    <div ref={box}>
-      <button type="button" className={`bk-sun${open ? " is-on" : ""}`} aria-label="Brightness" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        ☀
-      </button>
-      {open ? (
-        <div className="bk-pop" role="dialog" aria-label="Brightness">
-          <p className="bk-title">☀ BRIGHTNESS</p>
-          <ThemePlate flat />
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
-/** The Porchbook logo at the top; its butterfly leaves it while it rests on a post box. */
-function HeadLogo() {
-  const away = useLogoAway();
-  return (
-    <>
-      <span className="head-logo flex" style={{ color: "var(--pb-main)", opacity: away ? 0.6 : 1 }}><BrandLogo kind="tile" height={44} /></span>
-      <LogoFlyer />
-    </>
-  );
-}
 
 /**
  * "Your account", on your own profile (Stage 4a). The top bar's picture now opens your profile,
@@ -1366,34 +887,13 @@ function HeadLogo() {
 export function AccountCard({ user }: { user: AppUser }) {
   const [alerts, setAlerts] = useState<NotificationPermission | "unsupported">("unsupported");
   const [alertNote, setAlertNote] = useState("");
-  const [admin, setAdmin] = useState(false);
-  const [waitingCount, setWaitingCount] = useState(0);
-  // Stage 7: churches asking to be this church's branches (Lead admins only).
-  const [branchAsks, setBranchAsks] = useState<{ count: number; lead: boolean }>({ count: 0, lead: false });
-  // Stage 5d: what this admin's level allows (Lead admins can do everything).
-  const [powers, setPowers] = useState<{ level: string | null; membership: boolean; moderator: boolean }>({ level: null, membership: false, moderator: false });
   const [leaving, setLeaving] = useState(false);
   const accountLook = usePorchLook();
-  const navigate = useNavigate();
   const seed = { displayName: user.displayName ?? "", email: user.primaryEmail ?? null, imageUrl: user.profileImageUrl ?? null };
   useEffect(() => {
     setAlerts(alertPermission());
-    shared("myAdminLevel", () => myAdminLevel())
-      .then((result) => {
-        setPowers({ level: result.level, membership: result.membership, moderator: result.moderator });
-        if (result.membership) void waitingJoinCount().then((r) => setWaitingCount(r.count)).catch(() => undefined);
-        if (result.level === "lead") void branchRequestCount().then(setBranchAsks).catch(() => undefined);
-      })
-      .catch(() => undefined);
-    shared(`founderDesk:${user.id}`, () => founderDesk({ data: seed }))
-      .then((result) => {
-        setAdmin(result.isFounder);
-      })
-      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
-  const old = featureShown("oldAdminEntries");
-  if (!old) {
     // 9 Dec 2026: Your account is only about you. Running the porch is in Manage (the bottom bar).
     return (
       <section className="pb">
@@ -1427,7 +927,6 @@ export function AccountCard({ user }: { user: AppUser }) {
         </div>
         <div className="pb-card" style={{ marginTop: 12, padding: "4px 0" }}>
           <LookModeChoice />
-          {featureShown("appearAs") ? <PresenceChoice /> : null}
           <LiteRow />
         </div>
         <p className="ofc-sec" style={{ margin: "16px 4px 6px" }}>Porchbook</p>
@@ -1498,151 +997,6 @@ export function AccountCard({ user }: { user: AppUser }) {
         </div>
       </section>
     );
-  }
-  return (
-    <section className="pb">
-      <h2 className="pb-ttl" style={{ fontSize: 20, margin: "8px 4px 8px" }}>
-        Your account
-      </h2>
-      <div className="pb-card pb-account">
-        <Link to="/presence">
-          <PbIcon name="eye" size={20} />
-          Who is on the porch
-        </Link>
-        {alerts === "unsupported" ? null : (
-          <button
-            type="button"
-            onClick={() => {
-              setAlertNote("");
-              void enableAlerts(seed).then((result) => {
-                setAlerts(alertPermission());
-                if (!result.ok) setAlertNote(result.error);
-              });
-            }}
-          >
-            <Bell className="size-5" aria-hidden="true" />
-            Alerts
-            <small>{alerts === "granted" ? "On" : "Off"}</small>
-          </button>
-        )}
-        {alertNote ? <p style={{ padding: "0 16px 10px", fontSize: 13, color: "var(--pb-quiet)" }}>{alertNote}</p> : null}
-        <Link to="/invite">
-          <Share2 className="size-5" aria-hidden="true" />
-          Invite someone
-        </Link>
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("porch-trouble", { detail: "__choose" }))}>
-          <MessageCircle className="size-5" aria-hidden="true" />
-          Feedback
-        </button>
-        <button type="button" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))}>
-          <RefreshCw className="size-5" aria-hidden="true" />
-          Refresh Porchbook
-        </button>
-        {inPorchApp() ? (
-          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_KEEP))}>
-            <AudioLines className="size-5" aria-hidden="true" />
-            Keep Porchbook running
-          </button>
-        ) : null}
-        {accountLook?.owner ? (
-          <Link to={"/platform" as never}>
-            <Landmark className="size-5" aria-hidden="true" />
-            Platform
-            <small>Approve porches, Lead admins, owner tools</small>
-          </Link>
-        ) : null}
-        <Link to="/my-details">
-          <Users className="size-5" aria-hidden="true" />
-          My details
-          <small>Name, phone, city, username</small>
-        </Link>
-        {accountLook?.member ? (
-          <Link to="/my-details" hash="leave">
-            <Users className="size-5" aria-hidden="true" />
-            Leave this church
-            <small>Your posts stay; your details go</small>
-          </Link>
-        ) : null}
-        {powers.membership ? (
-          <Link to="/waiting-to-join">
-            <Users className="size-5" aria-hidden="true" />
-            People waiting to join
-            <small>{waitingCount ? `${waitingCount} waiting · let in or decline` : "Let in or decline join requests"}</small>
-          </Link>
-        ) : null}
-        {branchAsks.lead ? (
-          <Link to="/porch-branches">
-            <Landmark className="size-5" aria-hidden="true" />
-            Branches
-            <small>{branchAsks.count ? `${branchAsks.count} asking to be your branch` : "Main church and branches"}</small>
-          </Link>
-        ) : null}
-        {powers.level ? (
-          <Link to="/porch-admins">
-            <Landmark className="size-5" aria-hidden="true" />
-            Admins
-            <small>
-              You're {powers.level === "lead" ? "a Lead admin" : powers.level === "membership" ? "a Membership admin" : powers.level === "moderator" ? "a Moderator" : "a Public page editor"}
-              {powers.level === "lead" ? " · add, change, remove" : ""}
-            </small>
-          </Link>
-        ) : null}
-        <Link to="/faq">
-          <CircleHelp className="size-5" aria-hidden="true" />
-          Help and FAQ
-          <small>Short answers about Porchbook</small>
-        </Link>
-        <Link to="/start">
-          <Users className="size-5" aria-hidden="true" />
-          Start a porch
-          <small>A church or a ministry porch</small>
-        </Link>
-        {admin ? (
-          <Link to="/porch-settings">
-            <Palette className="size-5" aria-hidden="true" />
-            Porch settings
-            <small>Theme and Tour doors</small>
-          </Link>
-        ) : null}
-        {admin || powers.membership ? (
-          <button
-            type="button"
-            onClick={() => {
-              void navigate({ to: "/", search: { room: "all" } as never }).then(() => window.setTimeout(toggleFounderDesk, 60));
-            }}
-          >
-            <Landmark className="size-5" aria-hidden="true" />
-            Admin tools
-            <small>{admin ? "Message everyone, the roll, sounds" : "The roll"}</small>
-          </button>
-        ) : null}
-        {powers.moderator ? (
-          <button type="button" onClick={() => window.dispatchEvent(new Event(COMPLAINTS_EVENT))}>
-            <MessageCircle className="size-5" aria-hidden="true" />
-            User's complaints
-            <small>What members reported</small>
-          </button>
-        ) : null}
-        {admin ? <EditWordsButton account /> : null}
-        <button
-          type="button"
-          disabled={leaving}
-          onClick={() => {
-            setLeaving(true);
-            void playSignOutSound();
-            void signOut().catch(() => setLeaving(false));
-          }}
-        >
-          {leaving ? "Signing out…" : "Sign out"}
-        </button>
-      </div>
-      <div className="pb-card" style={{ marginTop: 12, padding: "4px 0" }}>
-        <LookModeChoice />
-        {featureShown("appearAs") ? <PresenceChoice /> : null}
-        <LiteRow />
-      </div>
-    </section>
-  );
 }
 
 /** The five main tabs (no Back arrow there unless a panel is open). */

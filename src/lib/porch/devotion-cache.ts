@@ -65,7 +65,6 @@ export function refreshDevotion(seed: Seed): Promise<StoredDevotion | null> {
   return inflight;
 }
 
-let warmed = "";
 
 let lastLook = 0;
 let ticking = 0;
@@ -77,13 +76,7 @@ export function warmDevotion(seed: Seed) {
   const look = () => {
     if (document.visibilityState === "hidden" || Date.now() - lastLook < 4.5 * 60_000) return;
     lastLook = Date.now();
-    void refreshDevotion(seed).then((got) => {
-      // Also wake the reading-aloud, so it's ready before anyone presses ▶.
-      if (got && got.link !== warmed) {
-        warmed = got.link;
-        void import("@/lib/porch/devotion-voice").then(({ devotionVoice }) => devotionVoice().catch(() => null));
-      }
-    });
+    void refreshDevotion(seed);
   };
   window.setTimeout(look, 4000);
   if (!ticking) ticking = window.setInterval(look, 5 * 60_000);

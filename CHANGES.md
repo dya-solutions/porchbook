@@ -1735,6 +1735,36 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **The bottom menu while typing:** tested like a real Android phone (the keyboard shrinking the visible area): keyboard open and closed with Back, reopened by tapping the same field, turned sideways while typing, and back from another app, in the notebook, the devotional, a new post, a book's pages and an office message. Fixed: turned sideways while typing, the menu now comes back once the keyboard closes (it stayed hidden).
 - **Tested:** two-church test 592 passed, 0 failed (21 new checks): the appointment rules (no confirming the original after a suggestion, a typed time refused, the member's counter-suggestion, nothing after confirming), saved invites (old style, 7 days, "Not now", already a member), the long-press menu and clean paste, the bottom menu like a real phone in 5 places, automatic covers for older books and new uploads, and the admin's own cover winning.
 
+### 50. Stabilisation and clean-up: safe account switching, old code removed, foundations health check (13 Dec 2026)
+
+- **Account switching on one phone (urgent):** after signing out of one account and into another on the same phone, messages got mixed up, some said they couldn't be loaded, and the Platform tab showed on both accounts.
+  - What carried over: a shared in-app memory (the Platform count was filed without a name, so the Platform tab followed the phone, not the person); about 60 saved items in the browser (cached feed, events, devotion, join code, unsent notes); offline books; the "who's signed in" memory; phone alerts; the call line; and the offline helper's copy of every page opened.
+  - Now the phone remembers whose it is. On sign-out, and whenever a *different* person signs in (even without signing out), everything personal is wiped **before any screen is drawn**, and the app starts fresh. Only phone settings stay (light/dark, colours, text size, reading look). Offline notebook notes stay filed under their owner and are never shown to anyone else.
+  - The offline helper now keeps only app files, the Bible and one blank start page (no personal data, ever).
+  - The server refuses every Platform action (11 of them) for anyone who isn't a platform owner. The test checks each one.
+  - New test section "One phone, two accounts": owner → member (no Platform tab, phone wiped), Ann → Ben without signing out (none of Ann's chats, books or notes), the reverse, and offline notes never crossing accounts.
+- **Old code deleted for good** (378 files; data in the database untouched; the hidden MSG/AMPC Bibles kept as they are):
+  - On-hold features' old code: Porchbook Radio (studio, control room, jingles, nuggets, mixer, player, request line), PorchGuy, PorchWay (/city, the 3D highway), Clinic, Worship, the devotional voice and its credit warning, machine translation, old group/porch calls and the old Firebase call code. What each did is written in **ON-HOLD.md**, so they can be built fresh later.
+  - Everything switched off in the audits: the old Offices screens (rooms, H.O.O board, office books, office announcements), Admin tools (Founder desk), Delete events, Import old Porchbook, member password reset, "You appear as", My Space, the Property line, the old account menu, the old notebook, complaints shelf, AI helper, the Manual (card, book and page), shelf decoration, the six church themes and old looks (porch photo, header photo, hide, door, carpet, ceiling, wall), the Android app page, update card and "peep hole", the tour-offices walk.
+  - Pages removed: /app, /city, /control-room, /porchguy, /manual, /tour-offices and 14 old server addresses (radio, YouTube live, city board, old office PDFs, etc.). Old admin addresses still open Manage.
+  - The original builder's sandbox code (app-data connectors, preview bridge, multiplayer).
+  - 107 PorchGuy pictures and clips, 77 Bible "stone" pictures, tour walk videos, highway game files, old textures and themes.
+  - 41 unused libraries (Radix, React Query, Recharts, Firebase, Zod, date-fns, etc.): 197 packages fewer to install.
+  - About 2,000 style rules for screens that no longer exist.
+- **How much smaller and faster:**
+  - Code: 100,936 → 58,228 lines (−42%); 427 → 274 files.
+  - The frame (on every screen): 555 KB → 309 KB. The start-up file: 390 KB → 296 KB. Main styles: 366 KB → 132 KB.
+  - Styles were downloaded twice on a first visit (an extra 228 KB); now once.
+  - Server bundle: 14.3 MB → 11.7 MB. Files the app serves (public/): 31.2 MB → 16.6 MB. Libraries: 65 + 17 → 24 + 16.
+  - Work removed from every page: a complaints check on every page, two radio checks per "who's online" heartbeat, admin-tools checks in the account menu, porch-photo and header-photo lookups, the devotional voice warm-up.
+- **Foundations health check (HEALTH.md):**
+  - Weak connections: with no signal the app waits for it (up to 20 s) instead of failing; a request cut off by a dropped connection is tried once more when the signal is back (only when it clearly never reached the server).
+  - "Couldn't load …" now says "Couldn't load your messages just now. Trying again…" and the screen tries again by itself (every 8 s, up to 4 times, and when the signal returns).
+  - A sign-in that runs out (or was signed out on another tab) now goes back to the welcome screen instead of showing broken screens.
+  - HEALTH.md: what was fixed, how much is still original code (about 56%), the top risks, and a recommendation (rebuild the phone side area by area on one shared data layer, keeping the server and database).
+- Two-church test: 557 passed, 0 failed (new: one phone, two accounts; weak signal; expired sign-in; office names get capital letters again on the new Offices).
+- **PHONE-CHECKLIST.md:** 20 quick checks (about 10 minutes) to run on a real phone after every update.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

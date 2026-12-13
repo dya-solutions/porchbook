@@ -12,16 +12,4 @@ export function primeCallAudio() {
   void hear.play().catch(() => undefined);
 }
 
-export function playRemoteAudio(stream: MediaStream) {
-  primeCallAudio();
-  if (!hear) return;
-  if (hear.srcObject !== stream) hear.srcObject = stream;
-  hear.muted = true;
-  void hear.play().catch(() => undefined);
-}
 
-export function hearRemote(on: boolean) {
-  if (!hear) return;
-  hear.muted = !on;
-  if (on) void hear.play().catch(() => undefined);
-}

@@ -1,20 +1,14 @@
 import { Heart, Wrench } from "lucide-react";
-import { forgetShared, shared } from "@/lib/porch/shared-call";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { askPorch, handleTrouble, loadTrouble, myThanks, seenThanks, sendTrouble, type TroubleReport } from "@/lib/porch/trouble";
+import { myThanks, seenThanks, sendTrouble } from "@/lib/porch/trouble";
 import { fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
-import { ShelfFace, useShelfPhoto } from "@/components/porch/shelf";
-import { BookHide } from "@/components/porch/hide";
 import { getTourMode, subscribeTourMode, toggleTourMode } from "@/lib/porch/tour-mode";
-import { EditWordsButton, W, useWord } from "@/components/porch/words";
-import { BrandMarkFill } from "@/components/porch/brand-logo";
+import { W, useWord } from "@/components/porch/words";
 
 const OPEN = "porch-trouble";
 const CLOSE = "porch-trouble-close";
-export const COMPLAINTS_EVENT = "porch-complaints";
 
 function pageName(path: string) {
   if (path === "/") return "Home";
@@ -131,18 +125,7 @@ function needsAsk(text: string): boolean {
   return knownCount === 0;
 }
 
-const FILES = [
-  { key: "urgent", label: "URGENT" },
-  { key: "unclear", label: "UNCLEAR" },
-  { key: "local", label: "LOCAL" },
-  { key: "praise", label: "PRAISE" },
-] as const;
 
-function when(iso: string) {
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return "";
-  return new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
 
 export function Fault({ text, className = "mt-2" }: { text: string; className?: string }) {
   if (!text) return null;
@@ -173,16 +156,9 @@ export function TroubleBar() {
   const [step, setStep] = useState<"choose" | "praise" | "praised" | "write" | "check" | "answer" | "passed">("write");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const [reports, setReports] = useState<TroubleReport[] | null>(null);
-  const [file, setFile] = useState<(typeof FILES)[number] | null>(null);
-  const [founder, setFounder] = useState(false);
-  const [ticking, setTicking] = useState(0);
-  const [line, setLine] = useState("");
-  const [tickNote, setTickNote] = useState("");
   const [thanks, setThanks] = useState<{ id: number; words: string; text: string }[]>([]);
   const privateChat = privatePage(path);
   const hWhat = useWord("feedback.what-hint", "What happened?");
-  useShelfPhoto();
   const seed = {
     displayName: user?.displayName ?? "",
     email: user?.primaryEmail ?? null,
@@ -218,12 +194,6 @@ export function TroubleBar() {
     return () => window.removeEventListener(CLOSE, onClose);
   }, []);
 
-  // "User's complaints" from the admin's "Your account" card opens the complaints here.
-  useEffect(() => {
-    const onComplaints = () => setReports((current) => current ?? []);
-    window.addEventListener(COMPLAINTS_EVENT, onComplaints);
-    return () => window.removeEventListener(COMPLAINTS_EVENT, onComplaints);
-  }, []);
 
   useEffect(
     () =>
@@ -239,20 +209,6 @@ export function TroubleBar() {
     wasOpen.current = open;
   }, [open]);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    let cancel = false;
-    shared(`loadTrouble:${user.id}`, () => loadTrouble({ data: { ...seed, reports: false } }))
-      .then((result) => {
-        if (!cancel) setFounder(result.founder);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancel = true;
-    };
-    // The signed-in person is what decides who may read reports.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -273,19 +229,6 @@ export function TroubleBar() {
     void seenThanks({ data: { ids } }).catch(() => undefined);
   }
 
-  async function markHandled(report: TroubleReport) {
-    setTickNote("");
-    const result = await handleTrouble({ data: { id: report.id, line } }).catch(() => null);
-    if (!result?.ok) {
-      setTickNote(result?.error ?? "Couldn't mark it. Try again.");
-      return;
-    }
-    setReports((current) =>
-      current ? [...current.filter((item) => item.id !== report.id), { ...report, handled: true, reply: line.trim() }] : current,
-    );
-    setTicking(0);
-    setLine("");
-  }
 
   async function sendPraise() {
     if (!words.trim()) {
@@ -353,159 +296,14 @@ export function TroubleBar() {
       return;
     }
     // 8 Dec 2026: the AI helper is off (on-hold.ts, aiHelp), so the report goes straight to the church.
-    if (!featureShown("aiHelp")) {
-      void fileNote("unclear");
-      return;
-    }
-    setBusy(true);
-    setStep("answer");
-    setHelp("");
-    const result = await askPorch({
-      data: { ...seed, page: `${pageName(path)} ${path}`, words, shown },
-    }).catch(() => null);
-    setBusy(false);
-    if (!result?.ok) {
-      setHelp("");
-      setNote("I could not answer just now. Please try again.");
-      setStep("write");
-      return;
-    }
-    if (result.action === "needs") {
-      void fileNote("urgent");
-      return;
-    }
-    if (result.action === "answer") {
-      setHelp(result.reply);
-      setStep("answer");
-      return;
-    }
     void fileNote("unclear");
   }
 
-  async function openFile(next: (typeof FILES)[number]) {
-    const result = await loadTrouble({ data: { ...seed, reports: true, kind: next.key } }).catch(() => null);
-    if (!result?.founder) return;
-    setFounder(true);
-    setFile(next);
-    setReports(result.reports);
-  }
 
   return (
     <>
       {/* Admins reach these from "Your account" too; they don't sit under "On the porch now". */}
       {/* K49/K50 (7 Dec 2026): the small footer links are off; both live in Your account. */}
-      {featureShown("oldFooterLinks") && founder && path !== "/presence" ? (
-      <div className={`mt-8 flex flex-wrap items-center gap-4${path === "/next" ? " trouble-foot" : ""}`}>
-        <button type="button" className="text-xs font-semibold text-ink" onClick={() => setReports(reports ? null : [])}>
-          User's complaints
-        </button>
-        <EditWordsButton className="text-xs font-semibold text-[var(--pb-main)]" />
-      </div>
-      ) : null}
-      {reports ? (
-        <section className="mt-3">
-          <h2 className="font-display text-xl text-ink">User's complaints</h2>
-          {file ? (
-            <ul className="mt-3 space-y-3">
-              <li className="font-display text-lg text-ink">{file.label}</li>
-              {reports.length === 0 ? <li className="text-sm text-muted">Nothing in this file yet.</li> : null}
-              {reports.map((report, index) => (
-                <li key={report.id} className="rounded-2xl glass-edge bg-card p-3">
-                  {report.handled && !reports[index - 1]?.handled ? <p className="-mt-1 mb-2 font-display text-lg text-ink">Done</p> : null}
-                  <p className="text-sm font-semibold text-ink">{report.name}</p>
-                  <p className="text-xs text-muted">{when(report.createdAt)}</p>
-                  <p className="mt-2 text-sm text-ink">
-                    <span className="font-semibold">Page. </span>
-                    {report.page}
-                  </p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-ink">
-                    <span className="font-semibold">What they wrote. </span>
-                    {report.words}
-                  </p>
-                  <p className="mt-1 text-sm text-ink">
-                    <span className="font-semibold">What Porchbook was saying. </span>
-                    <span className={report.shown ? "text-danger" : "text-muted"}>{report.shown || "Nothing"}</span>
-                  </p>
-                  {report.picture ? <img src={report.picture} alt="" className="mt-2 max-h-64 w-full rounded-lg object-contain object-left-top" /> : null}
-                  {report.handled ? (
-                    <p className="mt-2 text-sm font-semibold text-[var(--pb-main)]">
-                      ✓ Handled{report.reply ? <span className="font-normal text-ink">{" — "}{report.reply}</span> : null}
-                    </p>
-                  ) : ticking === report.id ? (
-                    <div className="mt-3">
-                      <input
-                        value={line}
-                        onChange={(event) => setLine(event.target.value)}
-                        maxLength={300}
-                        placeholder="Add a line (optional)"
-                        className={fieldClass}
-                      />
-                      <p className="mt-1 text-xs text-muted">
-                        They'll read: "Thank you for your feedback. It's been handled.{line.trim() ? ` ${line.trim()}` : ""}"
-                      </p>
-                      <div className="mt-2 flex gap-2">
-                        <button type="button" className={primaryButtonClass} onClick={() => void markHandled(report)}>
-                          Send thank-you
-                        </button>
-                        <button type="button" className={quietButtonClass} onClick={() => setTicking(0)}>
-                          Cancel
-                        </button>
-                      </div>
-                      {tickNote ? <p className="mt-2 text-sm text-danger">{tickNote}</p> : null}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="mt-3 text-sm font-bold text-[var(--pb-main)]"
-                      onClick={() => {
-                        setTicking(report.id);
-                        setLine("");
-                        setTickNote("");
-                      }}
-                    >
-                      ☐ Handled
-                    </button>
-                  )}
-                </li>
-              ))}
-              <li>
-                <button type="button" className={`${quietButtonClass} px-0`} onClick={() => setFile(null)}>
-                  Close the file
-                </button>
-              </li>
-            </ul>
-          ) : (
-            <>
-            <div className="shelf-bay mt-3">
-              <ShelfFace />
-              <div className="shelf-row">
-                <div className="flex h-full items-end gap-3 px-2">
-                {FILES.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => void openFile(item)}
-                    className="no-sink relative flex h-[90%] w-[7.6rem] shrink-0 overflow-hidden rounded-sm shadow-[4px_6px_8px_rgba(0,0,0,0.4)]"
-                  >
-                    <span className="w-2 shrink-0 bg-black" aria-hidden="true" />
-                    <BookHide className="relative flex min-w-0 flex-1 flex-col items-center justify-center px-2">
-                      <span className="butterfly butterfly-still absolute right-1.5 bottom-1.5 size-5 shrink-0" aria-hidden="true">
-                        <BrandMarkFill />
-                      </span>
-                      <span className="book-title absolute top-1.5 right-1 left-1 text-center text-xs leading-tight break-words">{item.label}</span>
-                    </BookHide>
-                  </button>
-                ))}
-                </div>
-              </div>
-            </div>
-            <button type="button" className={`${quietButtonClass} mt-2 px-0`} onClick={() => setReports(null)}>
-              Close
-            </button>
-            </>
-          )}
-        </section>
-      ) : null}
       {thanks.length && !open ? (
         <div className="fb-shade fixed inset-0 z-50 grid place-items-center px-4" onClick={(event) => event.target === event.currentTarget && closeThanks()}>
           <div className="pb fb-sheet max-h-[85vh] w-full max-w-md overflow-y-auto">

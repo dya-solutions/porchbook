@@ -35,10 +35,6 @@ const orientation = () => {
 };
 const visibleHeight = () => window.visualViewport?.height ?? window.innerHeight;
 
-/** Exported for the test page: is the menu meant to be hidden right now? */
-export function typingNow() {
-  return document.body.classList.contains("pb-typing");
-}
 
 export function watchTyping() {
   if (started || typeof window === "undefined") return;

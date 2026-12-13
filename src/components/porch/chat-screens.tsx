@@ -1,7 +1,7 @@
 // Stage 4c: Chat in the new design (design-reference/Chat.dc.html). One list for the people you
 // message, your groups and your office conversations (marked "Office"), with online dots.
+import { loadProblem } from "@/lib/auth/connection";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 import { Link } from "@tanstack/react-router";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { alertPermission, enableAlerts } from "@/lib/porch/alerts";
@@ -234,20 +234,9 @@ export function ChatList() {
         <AlertsNote seed={{ displayName, email, imageUrl }} />
       </div>
 
-      {status === "error" ? <p className="text-danger" style={{ padding: "0 16px" }}>Couldn't load your messages.</p> : null}
+      {status === "error" ? <p className="text-danger" style={{ padding: "0 16px" }}>{loadProblem("your messages")}</p> : null}
 
       <div className="pb-chat-rows">
-        {featureShown("mySpace") && userId && (filter === "all" || filter === "people") && matches("My Space notes") ? (
-          <Link to="/messages/$userId" params={{ userId }} className="pb-chat-row">
-            <span className="pb-tile-face">
-              <Glyph name="note" size={22} />
-            </span>
-            <span className="pb-chat-words">
-              <span className="pb-chat-name">My Space</span>
-              <span className="pb-chat-last">Notes only you can read</span>
-            </span>
-          </Link>
-        ) : null}
 
         {rows.map((row) => {
           if (row.kind === "person") {

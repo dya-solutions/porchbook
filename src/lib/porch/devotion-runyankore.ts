@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { shown } from "@/lib/porch/on-hold";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -113,9 +112,8 @@ export const devotionRunyankore = createServerFn({ method: "POST" })
     let html = phanerooCopyOf(sheet, data.lang);
     let source: Source = "phaneroo";
     if (!html) {
-      const settings = await sql.query<{ sunbird_key: string }>("select sunbird_key from devotion_voice_settings where id = 1").catch(() => []);
       // While machine translation is on hold, only Phaneroo's own (or a typed-in) copy is offered.
-      const token = shown("machineTranslation") ? (settings[0]?.sunbird_key ?? "") : "";
+      const token = "";
       if (!token) return { ok: false as const, error: `Phaneroo hasn't published today's devotional in ${TONGUE_NAME[data.lang]} yet.` };
       try {
         html = await machineTranslate(token, englishOf(sheet), data.lang);
@@ -133,37 +131,7 @@ export const devotionRunyankore = createServerFn({ method: "POST" })
     return shownTo(html, source, source === "phaneroo");
   });
 
-/** Founder: the Sunbird AI key for machine translation (empty clears it). */
-export const saveSunbirdKey = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => ({ key: String(rec(input).key ?? "").trim().slice(0, 2000) }))
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    if (!(await isFounder(sql, context.userId))) return { ok: false as const, error: "Only an admin can set this." };
-    if (data.key) {
-      try {
-        await sunbird(data.key, "Good morning.");
-      } catch (error) {
-        return { ok: false as const, error: error instanceof Error ? error.message : "Sunbird didn't accept that key." };
-      }
-    }
-    await sql.query(
-      `insert into devotion_voice_settings (id, sunbird_key, updated_at) values (1, $1, now())
-       on conflict (id) do update set sunbird_key = excluded.sunbird_key, updated_at = now()`,
-      [data.key],
-    );
-    return { ok: true as const };
-  });
 
-/** Founder: whether a Sunbird key is saved. */
-export const sunbirdKeySaved = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const sql = await getSql();
-    if (!(await isFounder(sql, context.userId))) return { saved: false };
-    const rows = await sql.query<{ sunbird_key: string }>("select sunbird_key from devotion_voice_settings where id = 1").catch(() => []);
-    return { saved: Boolean(rows[0]?.sunbird_key) };
-  });
 
 /** Founder: the checked (and maybe corrected) machine translation, now shown to everyone. */
 export const approveRunyankore = createServerFn({ method: "POST" })

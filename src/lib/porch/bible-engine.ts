@@ -163,19 +163,11 @@ export function openBible() {
 export function translations(): TranslationInfo[] {
   return [KJV];
 }
-export function allTranslations(): TranslationInfo[] {
-  const extra = [...memory.values()].map((item) => item.info).filter((item) => item.id !== "kjv");
-  return [KJV, ...extra];
-}
 
 export function bookByNumber(number: number) {
   return BOOKS[number - 1] ?? BOOKS[0];
 }
 
-export function bookByName(name: string) {
-  const needle = name.trim().toLowerCase();
-  return BOOKS.find((book) => book.name.toLowerCase() === needle) ?? null;
-}
 
 export function chapterCount(translation: string, book: number) {
   const saved = memory.get(translation)?.books[book - 1]?.chapters.length;
@@ -213,12 +205,6 @@ export function searchBible(translation: string, query: string, limit = 60): Ver
   return hits;
 }
 
-export async function verseLine(bookName: string, chapter: number, verse: number) {
-  const book = bookByName(bookName);
-  if (!book) return "";
-  await openBible();
-  return chapterVerses("kjv", book.number, chapter)?.[verse - 1] ?? "";
-}
 
 export function readPlace(): BiblePlace {
   const fallback = { translation: "kjv", book: 43, chapter: 3, verse: 16 };
@@ -243,29 +229,3 @@ export function writePlace(place: BiblePlace) {
   }
 }
 
-export async function importTranslation(raw: string): Promise<{ ok: true; info: TranslationInfo; verses: number } | { ok: false; error: string }> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { ok: false, error: "That file is not valid." };
-  }
-  const record = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  const body = asBooks(record?.books ?? parsed);
-  if (!body) return { ok: false, error: "A translation needs 66 books, each with chapters and verses." };
-  const info: TranslationInfo = {
-    id: String(record?.id || record?.abbreviation || "custom").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 12) || "custom",
-    name: String(record?.name || "Added translation").slice(0, 80),
-    abbreviation: String(record?.abbreviation || record?.id || "TEXT").slice(0, 12).toUpperCase(),
-    language: String(record?.language || "English").slice(0, 40),
-    description: String(record?.description || "").slice(0, 160),
-    license: String(record?.license || "").slice(0, 80),
-  };
-  if (info.id === "kjv") return { ok: false, error: "The King James text is already here." };
-  let verses = 0;
-  for (const book of body) for (const chapter of book.chapters) verses += chapter.length;
-  if (verses < 1000) return { ok: false, error: "That file does not hold a whole Bible." };
-  memory.set(info.id, { info, books: body });
-  await idbPut(info.id, { info, books: body });
-  return { ok: true, info, verses };
-}

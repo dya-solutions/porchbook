@@ -2,13 +2,13 @@
 // anyone who started or runs a porch.
 // 10 Dec 2026 (JT): this is now the owner's Platform section (a tab in the bottom bar): waiting
 // porches first, then every porch with its admins, Assign a Lead admin, Blocked attempts and Photos.
+import { loadProblem } from "@/lib/auth/connection";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { blockedAttempts, decidePorch, myPorches, waitingPorches, actAs } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
 import { PlatformStorage } from "@/components/porch/storage-panel";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
 
 // Tells the Platform tab's badge to count again (after Approve or Decline).
@@ -21,7 +21,6 @@ type Waiting = Ready["porches"][number];
 
 export function PorchApprovals() {
   const [porches, setPorches] = useState<Waiting[] | null>(null);
-  const [changed, setChanged] = useState<Ready["changed"]>([]);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(0);
@@ -33,10 +32,9 @@ export function PorchApprovals() {
         if (!result.ok) setError(result.error);
         else {
           setPorches(result.porches);
-          setChanged(result.changed);
         }
       })
-      .catch(() => setError("Couldn't load the list."));
+      .catch(() => setError(loadProblem("the list")));
   useEffect(() => {
     void load();
   }, []);
@@ -104,19 +102,6 @@ export function PorchApprovals() {
           </div>
         </div>
       ))}
-      {changed.length && featureShown("ministryNotice") ? (
-        <div className="pb-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 6 }}>
-          <p style={{ margin: 0, fontWeight: 700 }}>Changed to Ministry on 26 November</p>
-          <p className="pb-quiet" style={{ margin: 0, fontSize: 14 }}>
-            Psalmist and Organisation porches are now ministries of the type "Other", named after their old type. Their admins stay; they have no members.
-          </p>
-          {changed.map((porch) => (
-            <p key={porch.id} style={{ margin: 0, fontSize: 15 }}>
-              <strong>{porch.name}</strong> <span className="pb-quiet">· was {porch.was} · now Ministry ({porch.typeName}) · {statusName(porch.status).toLowerCase()}</span>
-            </p>
-          ))}
-        </div>
-      ) : null}
       {porches ? <AllPorches round={round} onChange={() => setRound((n) => n + 1)} /> : null}
       {porches ? <BlockedAttempts /> : null}
       {porches ? <FileStorage /> : null}

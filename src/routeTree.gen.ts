@@ -10,18 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as CallRouteImport } from './routes/call'
 import { Route as CallsRouteImport } from './routes/calls'
-import { Route as CityRouteImport } from './routes/city'
-import { Route as ControlRoomRouteImport } from './routes/control-room'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FindRouteImport } from './routes/find'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LeadersRouteImport } from './routes/leaders'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManageRouteImport } from './routes/manage'
-import { Route as ManualRouteImport } from './routes/manual'
 import { Route as MyDetailsRouteImport } from './routes/my-details'
 import { Route as NextRouteImport } from './routes/next'
 import { Route as PlatformRouteImport } from './routes/platform'
@@ -29,7 +25,6 @@ import { Route as PorchAdminsRouteImport } from './routes/porch-admins'
 import { Route as PorchBranchesRouteImport } from './routes/porch-branches'
 import { Route as PorchSettingsRouteImport } from './routes/porch-settings'
 import { Route as PorchesWaitingRouteImport } from './routes/porches-waiting'
-import { Route as PorchguyRouteImport } from './routes/porchguy'
 import { Route as PrayerMusicRouteImport } from './routes/prayer-music'
 import { Route as PresenceRouteImport } from './routes/presence'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -37,38 +32,23 @@ import { Route as ReadRouteImport } from './routes/read'
 import { Route as ReadBooksRouteImport } from './routes/read-books'
 import { Route as RollRouteImport } from './routes/roll'
 import { Route as StartRouteImport } from './routes/start'
-import { Route as TourOfficesRouteImport } from './routes/tour-offices'
 import { Route as WaitingToJoinRouteImport } from './routes/waiting-to-join'
-import { Route as ApiBibleWorkerRouteImport } from './routes/api/bible-worker'
 import { Route as ApiBrowseRouteImport } from './routes/api/browse'
 import { Route as ApiBuildRouteImport } from './routes/api/build'
 import { Route as ApiChatPhotoRouteImport } from './routes/api/chat-photo'
-import { Route as ApiCityBoardRouteImport } from './routes/api/city-board'
 import { Route as ApiDevotionPictureRouteImport } from './routes/api/devotion-picture'
 import { Route as ApiEventFlyerRouteImport } from './routes/api/event-flyer'
-import { Route as ApiFmBreaksRouteImport } from './routes/api/fm-breaks'
-import { Route as ApiFmFileRouteImport } from './routes/api/fm-file'
-import { Route as ApiFmUploadRouteImport } from './routes/api/fm-upload'
-import { Route as ApiFmWorkerRouteImport } from './routes/api/fm-worker'
-import { Route as ApiHearRouteImport } from './routes/api/hear'
-import { Route as ApiJingleWorkerRouteImport } from './routes/api/jingle-worker'
 import { Route as ApiLineDeclineRouteImport } from './routes/api/line-decline'
 import { Route as ApiLineRelayRouteImport } from './routes/api/line-relay'
 import { Route as ApiLocalBlobRouteImport } from './routes/api/local-blob'
 import { Route as ApiNotePictureRouteImport } from './routes/api/note-picture'
-import { Route as ApiNuggetWorkerRouteImport } from './routes/api/nugget-worker'
 import { Route as ApiOfficeDocRouteImport } from './routes/api/office-doc'
-import { Route as ApiOfficePdfRouteImport } from './routes/api/office-pdf'
-import { Route as ApiPorchPostsRouteImport } from './routes/api/porch-posts'
 import { Route as ApiPorchTestRouteImport } from './routes/api/porch-test'
 import { Route as ApiPostPhotoRouteImport } from './routes/api/post-photo'
 import { Route as ApiPrayerMusicRouteImport } from './routes/api/prayer-music'
-import { Route as ApiPreviouslyRouteImport } from './routes/api/previously'
 import { Route as ApiReadCoverRouteImport } from './routes/api/read-cover'
 import { Route as ApiReadPdfRouteImport } from './routes/api/read-pdf'
 import { Route as ApiRingRouteImport } from './routes/api/ring'
-import { Route as ApiYtLiveRouteImport } from './routes/api/yt-live'
-import { Route as ApiYtThumbRouteImport } from './routes/api/yt-thumb'
 import { Route as GroupsIndexRouteImport } from './routes/groups/index'
 import { Route as GroupsGroupIdRouteImport } from './routes/groups/$groupId'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
@@ -90,11 +70,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CallRoute = CallRouteImport.update({
   id: '/call',
   path: '/call',
@@ -103,16 +78,6 @@ const CallRoute = CallRouteImport.update({
 const CallsRoute = CallsRouteImport.update({
   id: '/calls',
   path: '/calls',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CityRoute = CityRouteImport.update({
-  id: '/city',
-  path: '/city',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ControlRoomRoute = ControlRoomRouteImport.update({
-  id: '/control-room',
-  path: '/control-room',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FaqRoute = FaqRouteImport.update({
@@ -143,11 +108,6 @@ const LoginRoute = LoginRouteImport.update({
 const ManageRoute = ManageRouteImport.update({
   id: '/manage',
   path: '/manage',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ManualRoute = ManualRouteImport.update({
-  id: '/manual',
-  path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyDetailsRoute = MyDetailsRouteImport.update({
@@ -185,11 +145,6 @@ const PorchesWaitingRoute = PorchesWaitingRouteImport.update({
   path: '/porches-waiting',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PorchguyRoute = PorchguyRouteImport.update({
-  id: '/porchguy',
-  path: '/porchguy',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrayerMusicRoute = PrayerMusicRouteImport.update({
   id: '/prayer-music',
   path: '/prayer-music',
@@ -225,19 +180,9 @@ const StartRoute = StartRouteImport.update({
   path: '/start',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TourOfficesRoute = TourOfficesRouteImport.update({
-  id: '/tour-offices',
-  path: '/tour-offices',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const WaitingToJoinRoute = WaitingToJoinRouteImport.update({
   id: '/waiting-to-join',
   path: '/waiting-to-join',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiBibleWorkerRoute = ApiBibleWorkerRouteImport.update({
-  id: '/api/bible-worker',
-  path: '/api/bible-worker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBrowseRoute = ApiBrowseRouteImport.update({
@@ -255,11 +200,6 @@ const ApiChatPhotoRoute = ApiChatPhotoRouteImport.update({
   path: '/api/chat-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCityBoardRoute = ApiCityBoardRouteImport.update({
-  id: '/api/city-board',
-  path: '/api/city-board',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiDevotionPictureRoute = ApiDevotionPictureRouteImport.update({
   id: '/api/devotion-picture',
   path: '/api/devotion-picture',
@@ -268,36 +208,6 @@ const ApiDevotionPictureRoute = ApiDevotionPictureRouteImport.update({
 const ApiEventFlyerRoute = ApiEventFlyerRouteImport.update({
   id: '/api/event-flyer',
   path: '/api/event-flyer',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiFmBreaksRoute = ApiFmBreaksRouteImport.update({
-  id: '/api/fm-breaks',
-  path: '/api/fm-breaks',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiFmFileRoute = ApiFmFileRouteImport.update({
-  id: '/api/fm-file',
-  path: '/api/fm-file',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiFmUploadRoute = ApiFmUploadRouteImport.update({
-  id: '/api/fm-upload',
-  path: '/api/fm-upload',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiFmWorkerRoute = ApiFmWorkerRouteImport.update({
-  id: '/api/fm-worker',
-  path: '/api/fm-worker',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiHearRoute = ApiHearRouteImport.update({
-  id: '/api/hear',
-  path: '/api/hear',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiJingleWorkerRoute = ApiJingleWorkerRouteImport.update({
-  id: '/api/jingle-worker',
-  path: '/api/jingle-worker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLineDeclineRoute = ApiLineDeclineRouteImport.update({
@@ -320,24 +230,9 @@ const ApiNotePictureRoute = ApiNotePictureRouteImport.update({
   path: '/api/note-picture',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiNuggetWorkerRoute = ApiNuggetWorkerRouteImport.update({
-  id: '/api/nugget-worker',
-  path: '/api/nugget-worker',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiOfficeDocRoute = ApiOfficeDocRouteImport.update({
   id: '/api/office-doc',
   path: '/api/office-doc',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiOfficePdfRoute = ApiOfficePdfRouteImport.update({
-  id: '/api/office-pdf',
-  path: '/api/office-pdf',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPorchPostsRoute = ApiPorchPostsRouteImport.update({
-  id: '/api/porch-posts',
-  path: '/api/porch-posts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPorchTestRoute = ApiPorchTestRouteImport.update({
@@ -355,11 +250,6 @@ const ApiPrayerMusicRoute = ApiPrayerMusicRouteImport.update({
   path: '/api/prayer-music',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPreviouslyRoute = ApiPreviouslyRouteImport.update({
-  id: '/api/previously',
-  path: '/api/previously',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiReadCoverRoute = ApiReadCoverRouteImport.update({
   id: '/api/read-cover',
   path: '/api/read-cover',
@@ -373,16 +263,6 @@ const ApiReadPdfRoute = ApiReadPdfRouteImport.update({
 const ApiRingRoute = ApiRingRouteImport.update({
   id: '/api/ring',
   path: '/api/ring',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiYtLiveRoute = ApiYtLiveRouteImport.update({
-  id: '/api/yt-live',
-  path: '/api/yt-live',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiYtThumbRoute = ApiYtThumbRouteImport.update({
-  id: '/api/yt-thumb',
-  path: '/api/yt-thumb',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupsIndexRoute = GroupsIndexRouteImport.update({
@@ -463,18 +343,14 @@ const ApiPorchPhotoPorchIdRoute = ApiPorchPhotoPorchIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/app': typeof AppRoute
   '/call': typeof CallRoute
   '/calls': typeof CallsRoute
-  '/city': typeof CityRoute
-  '/control-room': typeof ControlRoomRoute
   '/faq': typeof FaqRoute
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
   '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
-  '/manual': typeof ManualRoute
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
   '/platform': typeof PlatformRoute
@@ -482,7 +358,6 @@ export interface FileRoutesByFullPath {
   '/porch-branches': typeof PorchBranchesRoute
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
-  '/porchguy': typeof PorchguyRoute
   '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
@@ -490,38 +365,23 @@ export interface FileRoutesByFullPath {
   '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
-  '/tour-offices': typeof TourOfficesRoute
   '/waiting-to-join': typeof WaitingToJoinRoute
-  '/api/bible-worker': typeof ApiBibleWorkerRoute
   '/api/browse': typeof ApiBrowseRoute
   '/api/build': typeof ApiBuildRoute
   '/api/chat-photo': typeof ApiChatPhotoRoute
-  '/api/city-board': typeof ApiCityBoardRoute
   '/api/devotion-picture': typeof ApiDevotionPictureRoute
   '/api/event-flyer': typeof ApiEventFlyerRoute
-  '/api/fm-breaks': typeof ApiFmBreaksRoute
-  '/api/fm-file': typeof ApiFmFileRoute
-  '/api/fm-upload': typeof ApiFmUploadRoute
-  '/api/fm-worker': typeof ApiFmWorkerRoute
-  '/api/hear': typeof ApiHearRoute
-  '/api/jingle-worker': typeof ApiJingleWorkerRoute
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
   '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
-  '/api/nugget-worker': typeof ApiNuggetWorkerRoute
   '/api/office-doc': typeof ApiOfficeDocRoute
-  '/api/office-pdf': typeof ApiOfficePdfRoute
-  '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
   '/api/post-photo': typeof ApiPostPhotoRoute
   '/api/prayer-music': typeof ApiPrayerMusicRoute
-  '/api/previously': typeof ApiPreviouslyRoute
   '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
-  '/api/yt-live': typeof ApiYtLiveRoute
-  '/api/yt-thumb': typeof ApiYtThumbRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
@@ -540,18 +400,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/app': typeof AppRoute
   '/call': typeof CallRoute
   '/calls': typeof CallsRoute
-  '/city': typeof CityRoute
-  '/control-room': typeof ControlRoomRoute
   '/faq': typeof FaqRoute
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
   '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
-  '/manual': typeof ManualRoute
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
   '/platform': typeof PlatformRoute
@@ -559,7 +415,6 @@ export interface FileRoutesByTo {
   '/porch-branches': typeof PorchBranchesRoute
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
-  '/porchguy': typeof PorchguyRoute
   '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
@@ -567,38 +422,23 @@ export interface FileRoutesByTo {
   '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
-  '/tour-offices': typeof TourOfficesRoute
   '/waiting-to-join': typeof WaitingToJoinRoute
-  '/api/bible-worker': typeof ApiBibleWorkerRoute
   '/api/browse': typeof ApiBrowseRoute
   '/api/build': typeof ApiBuildRoute
   '/api/chat-photo': typeof ApiChatPhotoRoute
-  '/api/city-board': typeof ApiCityBoardRoute
   '/api/devotion-picture': typeof ApiDevotionPictureRoute
   '/api/event-flyer': typeof ApiEventFlyerRoute
-  '/api/fm-breaks': typeof ApiFmBreaksRoute
-  '/api/fm-file': typeof ApiFmFileRoute
-  '/api/fm-upload': typeof ApiFmUploadRoute
-  '/api/fm-worker': typeof ApiFmWorkerRoute
-  '/api/hear': typeof ApiHearRoute
-  '/api/jingle-worker': typeof ApiJingleWorkerRoute
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
   '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
-  '/api/nugget-worker': typeof ApiNuggetWorkerRoute
   '/api/office-doc': typeof ApiOfficeDocRoute
-  '/api/office-pdf': typeof ApiOfficePdfRoute
-  '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
   '/api/post-photo': typeof ApiPostPhotoRoute
   '/api/prayer-music': typeof ApiPrayerMusicRoute
-  '/api/previously': typeof ApiPreviouslyRoute
   '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
-  '/api/yt-live': typeof ApiYtLiveRoute
-  '/api/yt-thumb': typeof ApiYtThumbRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
@@ -618,18 +458,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/app': typeof AppRoute
   '/call': typeof CallRoute
   '/calls': typeof CallsRoute
-  '/city': typeof CityRoute
-  '/control-room': typeof ControlRoomRoute
   '/faq': typeof FaqRoute
   '/find': typeof FindRoute
   '/invite': typeof InviteRoute
   '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
-  '/manual': typeof ManualRoute
   '/my-details': typeof MyDetailsRoute
   '/next': typeof NextRoute
   '/platform': typeof PlatformRoute
@@ -637,7 +473,6 @@ export interface FileRoutesById {
   '/porch-branches': typeof PorchBranchesRoute
   '/porch-settings': typeof PorchSettingsRoute
   '/porches-waiting': typeof PorchesWaitingRoute
-  '/porchguy': typeof PorchguyRoute
   '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
@@ -645,38 +480,23 @@ export interface FileRoutesById {
   '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
-  '/tour-offices': typeof TourOfficesRoute
   '/waiting-to-join': typeof WaitingToJoinRoute
-  '/api/bible-worker': typeof ApiBibleWorkerRoute
   '/api/browse': typeof ApiBrowseRoute
   '/api/build': typeof ApiBuildRoute
   '/api/chat-photo': typeof ApiChatPhotoRoute
-  '/api/city-board': typeof ApiCityBoardRoute
   '/api/devotion-picture': typeof ApiDevotionPictureRoute
   '/api/event-flyer': typeof ApiEventFlyerRoute
-  '/api/fm-breaks': typeof ApiFmBreaksRoute
-  '/api/fm-file': typeof ApiFmFileRoute
-  '/api/fm-upload': typeof ApiFmUploadRoute
-  '/api/fm-worker': typeof ApiFmWorkerRoute
-  '/api/hear': typeof ApiHearRoute
-  '/api/jingle-worker': typeof ApiJingleWorkerRoute
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
   '/api/local-blob': typeof ApiLocalBlobRoute
   '/api/note-picture': typeof ApiNotePictureRoute
-  '/api/nugget-worker': typeof ApiNuggetWorkerRoute
   '/api/office-doc': typeof ApiOfficeDocRoute
-  '/api/office-pdf': typeof ApiOfficePdfRoute
-  '/api/porch-posts': typeof ApiPorchPostsRoute
   '/api/porch-test': typeof ApiPorchTestRoute
   '/api/post-photo': typeof ApiPostPhotoRoute
   '/api/prayer-music': typeof ApiPrayerMusicRoute
-  '/api/previously': typeof ApiPreviouslyRoute
   '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
-  '/api/yt-live': typeof ApiYtLiveRoute
-  '/api/yt-thumb': typeof ApiYtThumbRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
@@ -697,18 +517,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
     | '/call'
     | '/calls'
-    | '/city'
-    | '/control-room'
     | '/faq'
     | '/find'
     | '/invite'
     | '/leaders'
     | '/login'
     | '/manage'
-    | '/manual'
     | '/my-details'
     | '/next'
     | '/platform'
@@ -716,7 +532,6 @@ export interface FileRouteTypes {
     | '/porch-branches'
     | '/porch-settings'
     | '/porches-waiting'
-    | '/porchguy'
     | '/prayer-music'
     | '/presence'
     | '/privacy'
@@ -724,38 +539,23 @@ export interface FileRouteTypes {
     | '/read-books'
     | '/roll'
     | '/start'
-    | '/tour-offices'
     | '/waiting-to-join'
-    | '/api/bible-worker'
     | '/api/browse'
     | '/api/build'
     | '/api/chat-photo'
-    | '/api/city-board'
     | '/api/devotion-picture'
     | '/api/event-flyer'
-    | '/api/fm-breaks'
-    | '/api/fm-file'
-    | '/api/fm-upload'
-    | '/api/fm-worker'
-    | '/api/hear'
-    | '/api/jingle-worker'
     | '/api/line-decline'
     | '/api/line-relay'
     | '/api/local-blob'
     | '/api/note-picture'
-    | '/api/nugget-worker'
     | '/api/office-doc'
-    | '/api/office-pdf'
-    | '/api/porch-posts'
     | '/api/porch-test'
     | '/api/post-photo'
     | '/api/prayer-music'
-    | '/api/previously'
     | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
-    | '/api/yt-live'
-    | '/api/yt-thumb'
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
@@ -774,18 +574,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/app'
     | '/call'
     | '/calls'
-    | '/city'
-    | '/control-room'
     | '/faq'
     | '/find'
     | '/invite'
     | '/leaders'
     | '/login'
     | '/manage'
-    | '/manual'
     | '/my-details'
     | '/next'
     | '/platform'
@@ -793,7 +589,6 @@ export interface FileRouteTypes {
     | '/porch-branches'
     | '/porch-settings'
     | '/porches-waiting'
-    | '/porchguy'
     | '/prayer-music'
     | '/presence'
     | '/privacy'
@@ -801,38 +596,23 @@ export interface FileRouteTypes {
     | '/read-books'
     | '/roll'
     | '/start'
-    | '/tour-offices'
     | '/waiting-to-join'
-    | '/api/bible-worker'
     | '/api/browse'
     | '/api/build'
     | '/api/chat-photo'
-    | '/api/city-board'
     | '/api/devotion-picture'
     | '/api/event-flyer'
-    | '/api/fm-breaks'
-    | '/api/fm-file'
-    | '/api/fm-upload'
-    | '/api/fm-worker'
-    | '/api/hear'
-    | '/api/jingle-worker'
     | '/api/line-decline'
     | '/api/line-relay'
     | '/api/local-blob'
     | '/api/note-picture'
-    | '/api/nugget-worker'
     | '/api/office-doc'
-    | '/api/office-pdf'
-    | '/api/porch-posts'
     | '/api/porch-test'
     | '/api/post-photo'
     | '/api/prayer-music'
-    | '/api/previously'
     | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
-    | '/api/yt-live'
-    | '/api/yt-thumb'
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
@@ -851,18 +631,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/app'
     | '/call'
     | '/calls'
-    | '/city'
-    | '/control-room'
     | '/faq'
     | '/find'
     | '/invite'
     | '/leaders'
     | '/login'
     | '/manage'
-    | '/manual'
     | '/my-details'
     | '/next'
     | '/platform'
@@ -870,7 +646,6 @@ export interface FileRouteTypes {
     | '/porch-branches'
     | '/porch-settings'
     | '/porches-waiting'
-    | '/porchguy'
     | '/prayer-music'
     | '/presence'
     | '/privacy'
@@ -878,38 +653,23 @@ export interface FileRouteTypes {
     | '/read-books'
     | '/roll'
     | '/start'
-    | '/tour-offices'
     | '/waiting-to-join'
-    | '/api/bible-worker'
     | '/api/browse'
     | '/api/build'
     | '/api/chat-photo'
-    | '/api/city-board'
     | '/api/devotion-picture'
     | '/api/event-flyer'
-    | '/api/fm-breaks'
-    | '/api/fm-file'
-    | '/api/fm-upload'
-    | '/api/fm-worker'
-    | '/api/hear'
-    | '/api/jingle-worker'
     | '/api/line-decline'
     | '/api/line-relay'
     | '/api/local-blob'
     | '/api/note-picture'
-    | '/api/nugget-worker'
     | '/api/office-doc'
-    | '/api/office-pdf'
-    | '/api/porch-posts'
     | '/api/porch-test'
     | '/api/post-photo'
     | '/api/prayer-music'
-    | '/api/previously'
     | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
-    | '/api/yt-live'
-    | '/api/yt-thumb'
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
@@ -929,18 +689,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRoute
   CallRoute: typeof CallRoute
   CallsRoute: typeof CallsRoute
-  CityRoute: typeof CityRoute
-  ControlRoomRoute: typeof ControlRoomRoute
   FaqRoute: typeof FaqRoute
   FindRoute: typeof FindRoute
   InviteRoute: typeof InviteRoute
   LeadersRoute: typeof LeadersRoute
   LoginRoute: typeof LoginRoute
   ManageRoute: typeof ManageRoute
-  ManualRoute: typeof ManualRoute
   MyDetailsRoute: typeof MyDetailsRoute
   NextRoute: typeof NextRoute
   PlatformRoute: typeof PlatformRoute
@@ -948,7 +704,6 @@ export interface RootRouteChildren {
   PorchBranchesRoute: typeof PorchBranchesRoute
   PorchSettingsRoute: typeof PorchSettingsRoute
   PorchesWaitingRoute: typeof PorchesWaitingRoute
-  PorchguyRoute: typeof PorchguyRoute
   PrayerMusicRoute: typeof PrayerMusicRoute
   PresenceRoute: typeof PresenceRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -956,38 +711,23 @@ export interface RootRouteChildren {
   ReadBooksRoute: typeof ReadBooksRoute
   RollRoute: typeof RollRoute
   StartRoute: typeof StartRoute
-  TourOfficesRoute: typeof TourOfficesRoute
   WaitingToJoinRoute: typeof WaitingToJoinRoute
-  ApiBibleWorkerRoute: typeof ApiBibleWorkerRoute
   ApiBrowseRoute: typeof ApiBrowseRoute
   ApiBuildRoute: typeof ApiBuildRoute
   ApiChatPhotoRoute: typeof ApiChatPhotoRoute
-  ApiCityBoardRoute: typeof ApiCityBoardRoute
   ApiDevotionPictureRoute: typeof ApiDevotionPictureRoute
   ApiEventFlyerRoute: typeof ApiEventFlyerRoute
-  ApiFmBreaksRoute: typeof ApiFmBreaksRoute
-  ApiFmFileRoute: typeof ApiFmFileRoute
-  ApiFmUploadRoute: typeof ApiFmUploadRoute
-  ApiFmWorkerRoute: typeof ApiFmWorkerRoute
-  ApiHearRoute: typeof ApiHearRoute
-  ApiJingleWorkerRoute: typeof ApiJingleWorkerRoute
   ApiLineDeclineRoute: typeof ApiLineDeclineRoute
   ApiLineRelayRoute: typeof ApiLineRelayRoute
   ApiLocalBlobRoute: typeof ApiLocalBlobRoute
   ApiNotePictureRoute: typeof ApiNotePictureRoute
-  ApiNuggetWorkerRoute: typeof ApiNuggetWorkerRoute
   ApiOfficeDocRoute: typeof ApiOfficeDocRoute
-  ApiOfficePdfRoute: typeof ApiOfficePdfRoute
-  ApiPorchPostsRoute: typeof ApiPorchPostsRoute
   ApiPorchTestRoute: typeof ApiPorchTestRoute
   ApiPostPhotoRoute: typeof ApiPostPhotoRoute
   ApiPrayerMusicRoute: typeof ApiPrayerMusicRoute
-  ApiPreviouslyRoute: typeof ApiPreviouslyRoute
   ApiReadCoverRoute: typeof ApiReadCoverRoute
   ApiReadPdfRoute: typeof ApiReadPdfRoute
   ApiRingRoute: typeof ApiRingRoute
-  ApiYtLiveRoute: typeof ApiYtLiveRoute
-  ApiYtThumbRoute: typeof ApiYtThumbRoute
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
   JoinCodeRoute: typeof JoinCodeRoute
   MessagesUserIdRoute: typeof MessagesUserIdRoute
@@ -1014,13 +754,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/call': {
       id: '/call'
       path: '/call'
@@ -1033,20 +766,6 @@ declare module '@tanstack/react-router' {
       path: '/calls'
       fullPath: '/calls'
       preLoaderRoute: typeof CallsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/city': {
-      id: '/city'
-      path: '/city'
-      fullPath: '/city'
-      preLoaderRoute: typeof CityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/control-room': {
-      id: '/control-room'
-      path: '/control-room'
-      fullPath: '/control-room'
-      preLoaderRoute: typeof ControlRoomRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/faq': {
@@ -1089,13 +808,6 @@ declare module '@tanstack/react-router' {
       path: '/manage'
       fullPath: '/manage'
       preLoaderRoute: typeof ManageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manual': {
-      id: '/manual'
-      path: '/manual'
-      fullPath: '/manual'
-      preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-details': {
@@ -1147,13 +859,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PorchesWaitingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/porchguy': {
-      id: '/porchguy'
-      path: '/porchguy'
-      fullPath: '/porchguy'
-      preLoaderRoute: typeof PorchguyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/prayer-music': {
       id: '/prayer-music'
       path: '/prayer-music'
@@ -1203,25 +908,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StartRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tour-offices': {
-      id: '/tour-offices'
-      path: '/tour-offices'
-      fullPath: '/tour-offices'
-      preLoaderRoute: typeof TourOfficesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/waiting-to-join': {
       id: '/waiting-to-join'
       path: '/waiting-to-join'
       fullPath: '/waiting-to-join'
       preLoaderRoute: typeof WaitingToJoinRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/bible-worker': {
-      id: '/api/bible-worker'
-      path: '/api/bible-worker'
-      fullPath: '/api/bible-worker'
-      preLoaderRoute: typeof ApiBibleWorkerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/browse': {
@@ -1245,13 +936,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/city-board': {
-      id: '/api/city-board'
-      path: '/api/city-board'
-      fullPath: '/api/city-board'
-      preLoaderRoute: typeof ApiCityBoardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/devotion-picture': {
       id: '/api/devotion-picture'
       path: '/api/devotion-picture'
@@ -1264,48 +948,6 @@ declare module '@tanstack/react-router' {
       path: '/api/event-flyer'
       fullPath: '/api/event-flyer'
       preLoaderRoute: typeof ApiEventFlyerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/fm-breaks': {
-      id: '/api/fm-breaks'
-      path: '/api/fm-breaks'
-      fullPath: '/api/fm-breaks'
-      preLoaderRoute: typeof ApiFmBreaksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/fm-file': {
-      id: '/api/fm-file'
-      path: '/api/fm-file'
-      fullPath: '/api/fm-file'
-      preLoaderRoute: typeof ApiFmFileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/fm-upload': {
-      id: '/api/fm-upload'
-      path: '/api/fm-upload'
-      fullPath: '/api/fm-upload'
-      preLoaderRoute: typeof ApiFmUploadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/fm-worker': {
-      id: '/api/fm-worker'
-      path: '/api/fm-worker'
-      fullPath: '/api/fm-worker'
-      preLoaderRoute: typeof ApiFmWorkerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/hear': {
-      id: '/api/hear'
-      path: '/api/hear'
-      fullPath: '/api/hear'
-      preLoaderRoute: typeof ApiHearRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/jingle-worker': {
-      id: '/api/jingle-worker'
-      path: '/api/jingle-worker'
-      fullPath: '/api/jingle-worker'
-      preLoaderRoute: typeof ApiJingleWorkerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/line-decline': {
@@ -1336,32 +978,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotePictureRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/nugget-worker': {
-      id: '/api/nugget-worker'
-      path: '/api/nugget-worker'
-      fullPath: '/api/nugget-worker'
-      preLoaderRoute: typeof ApiNuggetWorkerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/office-doc': {
       id: '/api/office-doc'
       path: '/api/office-doc'
       fullPath: '/api/office-doc'
       preLoaderRoute: typeof ApiOfficeDocRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/office-pdf': {
-      id: '/api/office-pdf'
-      path: '/api/office-pdf'
-      fullPath: '/api/office-pdf'
-      preLoaderRoute: typeof ApiOfficePdfRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/porch-posts': {
-      id: '/api/porch-posts'
-      path: '/api/porch-posts'
-      fullPath: '/api/porch-posts'
-      preLoaderRoute: typeof ApiPorchPostsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/porch-test': {
@@ -1385,13 +1006,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPrayerMusicRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/previously': {
-      id: '/api/previously'
-      path: '/api/previously'
-      fullPath: '/api/previously'
-      preLoaderRoute: typeof ApiPreviouslyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/read-cover': {
       id: '/api/read-cover'
       path: '/api/read-cover'
@@ -1411,20 +1025,6 @@ declare module '@tanstack/react-router' {
       path: '/api/ring'
       fullPath: '/api/ring'
       preLoaderRoute: typeof ApiRingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/yt-live': {
-      id: '/api/yt-live'
-      path: '/api/yt-live'
-      fullPath: '/api/yt-live'
-      preLoaderRoute: typeof ApiYtLiveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/yt-thumb': {
-      id: '/api/yt-thumb'
-      path: '/api/yt-thumb'
-      fullPath: '/api/yt-thumb'
-      preLoaderRoute: typeof ApiYtThumbRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/groups/': {
@@ -1537,18 +1137,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRoute,
   CallRoute: CallRoute,
   CallsRoute: CallsRoute,
-  CityRoute: CityRoute,
-  ControlRoomRoute: ControlRoomRoute,
   FaqRoute: FaqRoute,
   FindRoute: FindRoute,
   InviteRoute: InviteRoute,
   LeadersRoute: LeadersRoute,
   LoginRoute: LoginRoute,
   ManageRoute: ManageRoute,
-  ManualRoute: ManualRoute,
   MyDetailsRoute: MyDetailsRoute,
   NextRoute: NextRoute,
   PlatformRoute: PlatformRoute,
@@ -1556,7 +1152,6 @@ const rootRouteChildren: RootRouteChildren = {
   PorchBranchesRoute: PorchBranchesRoute,
   PorchSettingsRoute: PorchSettingsRoute,
   PorchesWaitingRoute: PorchesWaitingRoute,
-  PorchguyRoute: PorchguyRoute,
   PrayerMusicRoute: PrayerMusicRoute,
   PresenceRoute: PresenceRoute,
   PrivacyRoute: PrivacyRoute,
@@ -1564,38 +1159,23 @@ const rootRouteChildren: RootRouteChildren = {
   ReadBooksRoute: ReadBooksRoute,
   RollRoute: RollRoute,
   StartRoute: StartRoute,
-  TourOfficesRoute: TourOfficesRoute,
   WaitingToJoinRoute: WaitingToJoinRoute,
-  ApiBibleWorkerRoute: ApiBibleWorkerRoute,
   ApiBrowseRoute: ApiBrowseRoute,
   ApiBuildRoute: ApiBuildRoute,
   ApiChatPhotoRoute: ApiChatPhotoRoute,
-  ApiCityBoardRoute: ApiCityBoardRoute,
   ApiDevotionPictureRoute: ApiDevotionPictureRoute,
   ApiEventFlyerRoute: ApiEventFlyerRoute,
-  ApiFmBreaksRoute: ApiFmBreaksRoute,
-  ApiFmFileRoute: ApiFmFileRoute,
-  ApiFmUploadRoute: ApiFmUploadRoute,
-  ApiFmWorkerRoute: ApiFmWorkerRoute,
-  ApiHearRoute: ApiHearRoute,
-  ApiJingleWorkerRoute: ApiJingleWorkerRoute,
   ApiLineDeclineRoute: ApiLineDeclineRoute,
   ApiLineRelayRoute: ApiLineRelayRoute,
   ApiLocalBlobRoute: ApiLocalBlobRoute,
   ApiNotePictureRoute: ApiNotePictureRoute,
-  ApiNuggetWorkerRoute: ApiNuggetWorkerRoute,
   ApiOfficeDocRoute: ApiOfficeDocRoute,
-  ApiOfficePdfRoute: ApiOfficePdfRoute,
-  ApiPorchPostsRoute: ApiPorchPostsRoute,
   ApiPorchTestRoute: ApiPorchTestRoute,
   ApiPostPhotoRoute: ApiPostPhotoRoute,
   ApiPrayerMusicRoute: ApiPrayerMusicRoute,
-  ApiPreviouslyRoute: ApiPreviouslyRoute,
   ApiReadCoverRoute: ApiReadCoverRoute,
   ApiReadPdfRoute: ApiReadPdfRoute,
   ApiRingRoute: ApiRingRoute,
-  ApiYtLiveRoute: ApiYtLiveRoute,
-  ApiYtThumbRoute: ApiYtThumbRoute,
   GroupsGroupIdRoute: GroupsGroupIdRoute,
   JoinCodeRoute: JoinCodeRoute,
   MessagesUserIdRoute: MessagesUserIdRoute,

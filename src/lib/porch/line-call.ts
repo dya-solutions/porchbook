@@ -141,12 +141,7 @@ const sdpFp = (sdp: string) => sdp.match(/a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/
 // connection to the call server. Then the phone talks to Porchbook's own site
 // (/api/line-relay), which forwards to the call server. RelaySocket looks like
 // a WebSocket to the rest of this file, so calls work the same either way.
-const RELAY_REMEMBER_MS = 30 * 60 * 1000;
 
-function relayPreferred() {
-  const at = Number(readStore("relay", 0));
-  return Number.isFinite(at) && at > 0 && Date.now() - at < RELAY_REMEMBER_MS;
-}
 
 function preferRelay() {
   writeStore("relay", Date.now());
@@ -1112,57 +1107,15 @@ if (typeof window !== "undefined") {
   });
 }
 
-export function goOffline() {
-  window.clearTimeout(retryTimer);
-  writeStore("auto", false);
-  client.disconnect();
-  publish({ phase: "idle", note: "", me: "", people: [], call: null });
-}
 
-export function setDirect(on: boolean) {
-  client.allowP2P = on;
-  writeStore("p2p", on);
-  publish({ direct: on });
-}
 
-export function wakeLine() {
-  const name = savedCallName();
-  if (view.phase === "online" || view.phase === "opening") return;
-  if (name.length < 2 || !readStore("auto", false)) return;
-  void goOnline(name);
-}
 
-/** The handle the call server keeps for a name or account id (see server.js). */
-export function lineHandle(value: string): string {
-  return value.trim().replace(/\s+/g, " ").slice(0, 30);
-}
 
 // How long to wait for someone rung by notification to open Porchbook.
-const RING_WAIT_MS = 75000;
 let ringTimer = 0;
 let declineWatch = 0;
 
 // While ringing someone's phone, check every few seconds whether they tapped Decline.
-function watchForDecline(key: string, who: string) {
-  window.clearInterval(declineWatch);
-  const mine = wanted;
-  declineWatch = window.setInterval(() => {
-    if (!wanted || wanted !== mine || !wanted.until || Date.now() > wanted.until) {
-      window.clearInterval(declineWatch);
-      return;
-    }
-    void import("@/lib/porch/line-ring")
-      .then(({ ringStatus }) => ringStatus({ data: { to: key } }))
-      .then((status) => {
-        if (!status?.declined || !wanted || wanted !== mine) return;
-        wanted = null;
-        window.clearTimeout(ringTimer);
-        window.clearInterval(declineWatch);
-        publish({ note: `${who} can't take your call right now.` });
-      })
-      .catch(() => undefined);
-  }, 3000);
-}
 
 export function askLine(key: string, video: boolean, label = "") {
   // Stage 8: call by account id. Our own line keeps the ring for them (and rings their phone with an
@@ -1250,9 +1203,6 @@ if (typeof window !== "undefined" && import.meta.env.DEV) {
   (window as unknown as { __pbCallTest?: unknown }).__pbCallTest = { weak: (on: boolean) => patchCall({ weak: on }) };
 }
 
-export function callPerson(id: string, name: string, video: boolean) {
-  void startCall(id, name, video);
-}
 
 export function acceptCall() {
   void client.accept();

@@ -3,29 +3,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PHANEROO_ONLY_DOORS } from "@/lib/porch/phaneroo-only";
-import { setPorchAccent, setPorchTheme, setTourDoors, TOUR_DOORS } from "@/lib/porch/porch-look";
+import { setPorchAccent, setTourDoors, TOUR_DOORS } from "@/lib/porch/porch-look";
 import { ACCENTS, type AccentId } from "@/lib/porch/brand";
-import { shown } from "@/lib/porch/on-hold";
-import { THEMES, type Theme, type ThemeId } from "@/lib/porch/themes";
-import { applyLook, applyTheme, reloadPorchLook, usePorchLook } from "@/components/porch/pb-shell";
+import { applyLook, reloadPorchLook, usePorchLook } from "@/components/porch/pb-shell";
 import { DevotionSetting } from "@/components/porch/devotion-setting";
 
-function Swatch({ theme }: { theme: Theme }) {
-  return (
-    <span className="ps-swatch" style={{ background: theme.bg }} aria-hidden="true">
-      <span style={{ background: theme.card, color: theme.text }}>Aa</span>
-      <span className="ps-dots">
-        <i style={{ background: theme.main }} />
-        <i style={{ background: theme.second }} />
-      </span>
-    </span>
-  );
-}
 
 /** `only` (9 Dec 2026): Manage → Settings shows one part of this page at a time. */
 export function PorchSettings({ only }: { only?: "accent" } = {}) {
   const look = usePorchLook();
-  const [theme, setTheme] = useState<ThemeId | null>(null);
   const [accent, setAccent] = useState<AccentId | null>(null);
   const [off, setOff] = useState<string[] | null>(null);
   const [note, setNote] = useState("");
@@ -33,7 +19,6 @@ export function PorchSettings({ only }: { only?: "accent" } = {}) {
 
   useEffect(() => {
     if (!look) return;
-    setTheme((current) => current ?? look.theme);
     setAccent((current) => current ?? look.accent ?? "gold");
     setOff((current) => current ?? look.tourOff ?? []);
   }, [look]);
@@ -48,24 +33,6 @@ export function PorchSettings({ only }: { only?: "accent" } = {}) {
     );
   }
 
-  async function chooseTheme(id: ThemeId) {
-    if (busy) return;
-    const before = theme;
-    setTheme(id);
-    applyTheme(id); // show it straight away
-    setBusy(true);
-    setNote("");
-    const result = await setPorchTheme({ data: { theme: id } }).catch(() => null);
-    setBusy(false);
-    if (!result?.ok) {
-      setTheme(before);
-      if (before) applyTheme(before);
-      setNote(result?.error ?? "That didn't go through.");
-      return;
-    }
-    reloadPorchLook();
-    setNote(`Everyone in ${look?.shortName ?? "your porch"} now sees ${THEMES.find((item) => item.id === id)?.name}.`);
-  }
 
   /** Stage 4e: the church's one accent colour (brand/BRAND.md). Olive stays the frame. */
   async function chooseAccent(id: AccentId) {
@@ -198,30 +165,6 @@ export function PorchSettings({ only }: { only?: "accent" } = {}) {
         </div>
       </section>
 
-      {shown("churchThemes") ? (
-      <section>
-        <p className="ofc-sec">Theme</p>
-        <p className="pb-quiet" style={{ margin: "0 4px 10px", fontSize: 14 }}>
-          Only the colours change. Each member can still dim the screen in Your account → Look → Brightness.
-        </p>
-        <div className="ps-themes" role="radiogroup" aria-label="Theme">
-          {THEMES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="radio"
-              aria-checked={theme === item.id}
-              className={`ps-theme${theme === item.id ? " is-on" : ""}`}
-              onClick={() => void chooseTheme(item.id)}
-            >
-              <Swatch theme={item} />
-              <span className="ps-theme-name">{item.name}</span>
-              <span className="ps-theme-hint">{item.light ? "Light" : "Dark"}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-      ) : null}
 
       <section>
         <p className="ofc-sec">Tour doors</p>

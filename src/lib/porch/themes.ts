@@ -30,23 +30,7 @@ export const THEMES: Theme[] = [
 
 export const DEFAULT_THEME: ThemeId = "porch-evening";
 
-export function themeOf(id: string | null | undefined): Theme {
-  return THEMES.find((theme) => theme.id === id) ?? THEMES[0];
-}
 
-/** The CSS variables for a theme. Shades in between are mixed from the six colours. */
-export function themeVars(theme: Theme): Record<string, string> {
-  return {
-    "--pb-bg": theme.bg,
-    "--pb-card": theme.card,
-    "--pb-text": theme.text,
-    "--pb-quiet": theme.quiet,
-    "--pb-main": theme.main,
-    "--pb-on-main": theme.onMain,
-    "--pb-second": theme.second,
-    "--pb-scheme": theme.light ? "light" : "dark",
-  };
-}
 
 /** The key this phone keeps the last theme under, so the right colours show before anything loads. */
 export const THEME_CACHE_KEY = "porch-colours-v2"; // v2: the Porchbook brand (Stage 4e)

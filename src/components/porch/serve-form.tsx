@@ -1,7 +1,6 @@
-import { W, WHint, useWord } from "@/components/porch/words";
+import { W } from "@/components/porch/words";
 import { DoorFace } from "@/components/porch/tour-door";
 import { useEffect, useState, type FormEvent } from "react";
-import { Wrench } from "lucide-react";
 import { fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";

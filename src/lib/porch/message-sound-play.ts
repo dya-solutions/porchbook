@@ -1,5 +1,4 @@
 import { getMessageSound } from "@/lib/porch/message-sound";
-import { duckRadio } from "@/lib/porch/fm-player";
 
 /**
  * The message sound, played gently: never during quiet hours (10 pm–6 am by the phone's own clock), never during
@@ -10,7 +9,6 @@ type Seed = { displayName: string; email: string | null; imageUrl: string | null
 const STORE = "porch-message-sound";
 const QUIET_FROM = 22; // 10 pm
 const QUIET_TO = 6; // 6 am
-const REST_MS = 30_000;
 
 let sound: { audio: string; mime: string; updatedAt: string } | null = null;
 let asked = false;
@@ -54,15 +52,6 @@ function quietNow() {
   return h >= QUIET_FROM || h < QUIET_TO;
 }
 
-/** Play it, if now is a kind moment. Returns whether it played. */
-export function playMessageSound({ reading, inCall }: { reading: boolean; inCall: boolean }) {
-  if (!sound?.audio || reading || inCall || quietNow()) return false;
-  const now = Date.now();
-  if (now - lastPlayed < REST_MS) return false;
-  lastPlayed = now;
-  playData(sound.mime, sound.audio);
-  return true;
-}
 
 // ---- Ringing for unread messages: on opening Porchbook and when new ones come,
 // then twice more, 10 seconds apart (3 rings), and quiet until another message arrives.
@@ -146,7 +135,6 @@ export function ringForUnread(unread: number, { reading, inCall }: { reading: bo
 
 function playData(mime: string, audio: string, blocked?: () => void) {
   try {
-    duckRadio(1800);
     const node = new Audio(`data:${mime || "audio/wav"};base64,${audio}`);
     node.volume = 0.7;
     void node.play().catch((error: unknown) => {

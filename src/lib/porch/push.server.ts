@@ -191,40 +191,7 @@ export async function notifyReaction(
   }
 }
 
-export async function notifyIncomingCall(sql: Sql, recipientId: string, senderId: string, video = false): Promise<void> {
-  if (!recipientId || recipientId === senderId) return;
-  try {
-    const name = await personName(sql, senderId);
-    const rows = await subscriptions(sql, recipientId, true);
-    await deliver(
-      sql,
-      rows,
-      JSON.stringify({
-        title: name,
-        body: video ? "Incoming video call" : "Incoming voice call",
-        url: `/call?userId=${encodeURIComponent(senderId)}&join=1&pick=1${video ? "&video=1" : ""}`,
-        call: true,
-      }),
-    );
-  } catch {
-    // A failed alert must not block the call.
-  }
-}
 
-export async function notifyCallAsk(sql: Sql, recipientId: string, senderId: string): Promise<void> {
-  if (!recipientId || recipientId === senderId) return;
-  try {
-    const name = await personName(sql, senderId);
-    const rows = await subscriptions(sql, recipientId);
-    await deliver(
-      sql,
-      rows,
-      JSON.stringify({ title: "Porchbook", body: `${name} asked to call you`, url: "/" }),
-    );
-  } catch {
-    // A failed alert must not block the request.
-  }
-}
 
 export async function notifyPrivateNote(sql: Sql, recipientId: string, senderId: string): Promise<void> {
   try {
@@ -240,30 +207,6 @@ export async function notifyPrivateNote(sql: Sql, recipientId: string, senderId:
   }
 }
 
-export async function notifyOfficeHead(
-  sql: Sql,
-  headId: string,
-  senderId: string,
-  officeName: string,
-  url: string,
-): Promise<void> {
-  if (!headId || headId === senderId) return;
-  try {
-    const name = await personName(sql, senderId);
-    const rows = await subscriptions(sql, headId);
-    await deliver(
-      sql,
-      rows,
-      JSON.stringify({
-        title: officeName,
-        body: `${name} wrote to ${officeName}`,
-        url: url.startsWith("/") ? url : "/offices",
-      }),
-    );
-  } catch {
-    // A failed alert must not block the note itself.
-  }
-}
 
 export async function notifyTeam(sql: Sql, senderId: string, body: string): Promise<void> {
   try {
@@ -326,32 +269,5 @@ export async function notifyLineCall(sql: Sql, recipientId: string, senderId: st
   return rows.length;
 }
 
-/** Porchbook Radio: "your request is about to play" / "… dedicated a song to you". Tapping opens the radio, playing. */
-export async function notifyRadio(sql: Sql, userId: string, body: string, tag: string): Promise<void> {
-  try {
-    const rows = await subscriptions(sql, userId);
-    await deliver(sql, rows, JSON.stringify({ title: "Porchbook Radio", body, url: "/next?tune=1", tag, renotify: true }));
-  } catch {
-    // A failed alert must not stop the radio.
-  }
-}
 
-/** Porchbook Clinic: an answer, a vote, a new question. Tapping opens the Clinic. */
-export async function notifyClinic(sql: Sql, userId: string, body: string, tag: string): Promise<void> {
-  try {
-    const rows = await subscriptions(sql, userId);
-    await deliver(sql, rows, JSON.stringify({ title: "Porchbook Clinic", body, url: "/next?clinic=1", tag, renotify: true }));
-  } catch {
-    // A failed alert must not get in the way.
-  }
-}
 
-/** For the founder: someone waiting for their radio request is online. Tapping opens the radio's requests. */
-export async function notifyStudio(sql: Sql, userId: string, body: string, tag: string): Promise<void> {
-  try {
-    const rows = await subscriptions(sql, userId);
-    await deliver(sql, rows, JSON.stringify({ title: "Porchbook Radio · Requests", body, url: "/next?radio=requests", tag, renotify: true }));
-  } catch {
-    // A failed alert must not get in the way.
-  }
-}

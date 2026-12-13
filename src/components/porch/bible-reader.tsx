@@ -4,11 +4,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import {
   BOOKS,
-  bookByName,
   bookByNumber,
   chapterCount,
   chapterVerses,
-  importTranslation,
   openBible,
   readPlace,
   searchBible,
@@ -62,16 +60,6 @@ function shortBook(book: { name: string; abbreviation: string }) {
   return book.abbreviation.replace(/^(\d)(\D)/, "$1 $2");
 }
 
-export function passageOf(label: string): { book: number; chapter: number; verse: number } | null {
-  const match = label.trim().match(/^(.+?)\s+(\d+):(\d+)$/);
-  if (!match) return null;
-  const book = bookByName(match[1]);
-  if (!book) return null;
-  const chapter = Number(match[2]);
-  const verse = Number(match[3]);
-  if (chapter < 1 || chapter > book.chapters || verse < 1) return null;
-  return { book: book.number, chapter, verse };
-}
 
 function Words({ text, onPick, study, mark = -1 }: { text: string; onPick: (index: number, word: string) => void; study: boolean; mark?: number }) {
   // Study off: plain reading, tapping words does nothing.

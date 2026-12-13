@@ -91,25 +91,6 @@ export const myPorchLook = createServerFn({ method: "POST" })
     };
   });
 
-/** A porch admin chooses the porch's theme (Porch settings, Stage 4c). */
-export const setPorchTheme = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: unknown) => {
-    const theme = input && typeof input === "object" ? (input as { theme?: unknown }).theme : "";
-    return { theme: THEMES.some((t) => t.id === theme) ? (theme as ThemeId) : null };
-  })
-  .handler(async ({ context, data }) => {
-    if (!data.theme) return { ok: false as const, error: "Choose a theme." };
-    const sql = await getSql();
-    const me = await sql.query<{ admin: unknown }>("select is_porch_admin($1) as admin", [context.userId]);
-    if (!(me[0]?.admin === true || me[0]?.admin === "t")) return { ok: false as const, error: "Only a porch admin can change the theme." };
-    await sql.query(
-      `insert into porch_settings (porch_id, theme, updated_at) values (my_porch($1), $2, now())
-       on conflict (porch_id) do update set theme = excluded.theme, updated_at = now()`,
-      [context.userId, data.theme],
-    );
-    return { ok: true as const };
-  });
 
 /** A porch admin switches Tour doors on or off for everyone in the porch (Stage 4c). */
 export const setTourDoors = createServerFn({ method: "POST" })

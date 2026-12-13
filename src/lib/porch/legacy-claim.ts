@@ -11,18 +11,6 @@ export type LegacyMember = { name: string; email: string; joined: string; posts:
 
 const ROOMS = new Set(["proclaim", "inform", "ask"]);
 
-export async function ensureLegacy(sql: Sql) {
-  await sql`
-    create table if not exists legacy_members (
-      email text primary key,
-      name text not null default '',
-      data text not null default '{}',
-      claimed_by text,
-      claimed_at timestamptz,
-      added_at timestamptz not null default now()
-    )
-  `;
-}
 
 const checked = new Set<string>();
 
@@ -83,18 +71,3 @@ export async function claimLegacy(sql: Sql, userId: string, email: string) {
   }
 }
 
-/** After an import: hand data to everyone already signed up with a matching email. */
-export async function claimAllLegacy(sql: Sql) {
-  const rows = await sql.query<{ user_id: string; email: string }>(
-    `select p.user_id, lower(p.email) as email
-       from profiles p join legacy_members l on l.email = lower(p.email)
-      where l.claimed_by is null`,
-  );
-  let people = 0;
-  for (const row of rows) {
-    checked.delete(`${row.user_id}:${row.email}`);
-    const moved = await claimLegacy(sql, row.user_id, row.email);
-    if (moved >= 0) people += 1;
-  }
-  return people;
-}

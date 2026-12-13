@@ -129,23 +129,7 @@ export function keepStudy(text: string) {
   }
 }
 
-export function peekStudy() {
-  try {
-    return sessionStorage.getItem(STUDY_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
 
-export function takeStudy() {
-  const text = peekStudy();
-  try {
-    sessionStorage.removeItem(STUDY_KEY);
-  } catch {
-    /* already gone */
-  }
-  return text;
-}
 
 /** Split on a separator, but never inside brackets. */
 function splitTop(text: string, separator: RegExp): string[] {

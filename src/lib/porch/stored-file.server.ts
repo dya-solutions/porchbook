@@ -95,21 +95,6 @@ export async function storedResponse(value: string | null | undefined, fallbackM
   return new Response(new Uint8Array(file.bytes), { headers: { "content-type": file.mime || fallbackMime, "cache-control": cache } });
 }
 
-/**
- * For big files (the "previously" video): a short-lived signed address the phone uploads to
- * straight, so the video never has to pass through Porchbook's server (Vercel limits a request
- * to 4.5 MB). Blob only.
- */
-export async function signedUpload(folder: string, mime: string, maxBytes: number): Promise<{ url: string; stored: string } | null> {
-  if (storeMode() !== "blob") return null;
-  const { issueSignedToken, presignUrl } = await import("@vercel/blob");
-  const ext = mime.split("/")[1]?.replace(/[^a-z0-9]/gi, "").slice(0, 8) || "bin";
-  const pathname = `${folder}/${randomUUID()}.${ext}`;
-  const validUntil = Date.now() + 30 * 60 * 1000;
-  const token = await issueSignedToken({ pathname, operations: ["put"], validUntil, allowedContentTypes: [mime], maximumSizeInBytes: maxBytes });
-  const { presignedUrl } = await presignUrl(token, { operation: "put", pathname, access: "private", validUntil, allowedContentTypes: [mime], maximumSizeInBytes: maxBytes });
-  return { url: presignedUrl, stored: `${BLOB_PREFIX}${pathname}` };
-}
 
 /** A short-lived signed address to play a big kept file (video), after the caller has checked who may see it. */
 export async function signedDownload(value: string): Promise<string | null> {

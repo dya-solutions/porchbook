@@ -1,6 +1,7 @@
+import { loadProblem } from "@/lib/auth/connection";
 import { useBackLayer } from "@/lib/porch/back-stack";
 import { forgetShared, shared } from "@/lib/porch/shared-call";
-import { W, WHint, useWord } from "@/components/porch/words";
+import { W } from "@/components/porch/words";
 import { useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { Avatar, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
@@ -368,7 +369,7 @@ export function TransportTeam({ onDownload, busy }: { onDownload: () => void; bu
         }
         setBoard(result);
       })
-      .catch(() => setError("Couldn't load the board."));
+      .catch(() => setError(loadProblem("the board")));
     return () => {
       cancel = true;
     };

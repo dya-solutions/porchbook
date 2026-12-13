@@ -289,11 +289,6 @@ function useNow(on: boolean) {
   return now;
 }
 
-export function DigitalClock() {
-  const now = useNow(true);
-  const label = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
-  return <span className="block text-xs font-semibold tabular-nums text-ink">{label}</span>;
-}
 
 function ClockFace({ now }: { now: Date }) {
   const seconds = now.getSeconds();

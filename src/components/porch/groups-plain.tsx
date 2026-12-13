@@ -1,4 +1,5 @@
-import { W, WHint, useWord } from "@/components/porch/words";
+import { loadProblem } from "@/lib/auth/connection";
+import { W } from "@/components/porch/words";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ChevronLeft } from "lucide-react";
@@ -104,7 +105,7 @@ export function GroupsHome({ onOpen }: { onOpen?: (id: string) => void } = {}) {
           <Fault text={error} />
         </form>
       ) : null}
-      {status === "error" ? <p className="mt-4 text-sm text-muted">Couldn't load groups.</p> : null}
+      {status === "error" ? <p className="mt-4 text-sm text-muted">{loadProblem("groups")}</p> : null}
       {status === "ready" && groups.length === 0 ? (
         <p className="mt-6 text-sm text-muted">{canStart ? <W k="groups.none-leader">You haven't started a group yet.</W> : <W k="groups.none">You're not in a group yet. Your leader adds you.</W>}</p>
       ) : null}

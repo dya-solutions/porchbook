@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/porch/brand-logo";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { HandHeart, Heart, Mail, ThumbsUp, Waves } from "lucide-react";
+import { HandHeart, Heart, ThumbsUp, Waves } from "lucide-react";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import {
   addComment,
@@ -22,7 +22,6 @@ import {
 } from "@/lib/porch/api";
 import { Fault } from "@/components/porch/trouble";
 import { playDropSound } from "@/lib/porch/button-sound-play";
-import { toggleFounderDesk } from "@/components/porch/frame";
 import {
   FILTER_META,
   REACTIONS,
@@ -39,9 +38,7 @@ import {
 } from "@/lib/porch/model";
 import { RhemaChip } from "@/components/porch/rhema";
 import { RestingFly, flyHome, flyToBox } from "@/components/porch/logo-fly";
-import { Avatar, CallLink, LinkText, PersonLink, PostWindow, KeptPhoto, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
-import { PostSlides } from "@/components/porch/post-slides";
-import { ManualCard } from "@/components/porch/manual-card";
+import { Avatar, CallLink, LinkText, PostWindow, KeptPhoto, fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
 import { PbAvatar, PbIcon } from "@/components/porch/pb-shell";
 
 const ICONS = {
@@ -89,13 +86,6 @@ function saveFeed(filter: FeedFilter, mine: boolean, posts: Post[], hasMore: boo
   }
 }
 
-function seedOf(user: { displayName: string | null; primaryEmail: string | null; profileImageUrl: string | null }): Seed {
-  return {
-    displayName: user.displayName ?? "",
-    email: user.primaryEmail,
-    imageUrl: user.profileImageUrl,
-  };
-}
 
 function PostRing({
   posts,
@@ -632,10 +622,8 @@ function shrinkPhoto(file: File): Promise<{ data: string; hash: string } | null>
 
 function Composer({
   filter,
-  mineOn,
   seed,
   onPosted,
-  onToggleMine,
 }: {
   filter: FeedFilter;
   mineOn: boolean;
@@ -683,7 +671,6 @@ function Composer({
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!body.trim() && !photo) {
-      if (founder) toggleFounderDesk();
       return;
     }
     event.preventDefault();
@@ -716,7 +703,6 @@ function Composer({
   if (!open && !body && !photo) {
     return (
       <>
-        <ManualCard />
         <button
           type="button"
           className="pb-card pb-share pointer-events-auto"
@@ -737,7 +723,6 @@ function Composer({
 
   return (
     <form onSubmit={onSubmit} className="pb-card pb-compose pointer-events-auto">
-      <ManualCard />
       <div ref={postBox} className="relative">
         <RestingFly />
         <textarea

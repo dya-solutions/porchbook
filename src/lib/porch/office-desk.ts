@@ -1,3 +1,4 @@
+import { capitalWords } from "@/lib/porch/capitals";
 // 12 Dec 2026 (JT, Part B): Offices, one clear experience (OFFICES.md).
 //
 //   Members (the front desk): each office's name, description, team and up to five plain actions:
@@ -36,7 +37,6 @@ export const DESK_ACTIONS = [
   { key: "letter", name: "Request a letter or document", hint: "For example a recommendation or membership letter" },
   { key: "calendar", name: "Weekly programme", hint: "What the office runs each week" },
 ] as const;
-export type DeskAction = (typeof DESK_ACTIONS)[number]["key"];
 const ACTIONS = new Set<string>(DESK_ACTIONS.map((a) => a.key));
 const REQUEST_ROOMS = ["chat", "appoint", "thanks", "letter"];
 export const deskActionName = (room: string) => DESK_ACTIONS.find((a) => a.key === room)?.name ?? "Message";
@@ -235,7 +235,6 @@ async function access(sql: Sql, userId: string, key: string) {
     },
   };
 }
-type Access = Awaited<ReturnType<typeof access>>;
 
 function positionName(office: Office, position: Position) {
   return text(office.positions[position], 30) || POSITION_NAMES[position];
@@ -1044,7 +1043,8 @@ export const deskCreate = createServerFn({ method: "POST" })
     const raw = rec(input);
     return {
       template: TEMPLATES.some((t) => t.key === raw.template) ? String(raw.template) : "custom",
-      name: words(text(raw.name, 60)),
+      // 13 Dec 2026: office names get capital first letters, as they did before ("St. John's Welcome Desk").
+      name: capitalWords(words(text(raw.name, 60))),
       description: words(text(raw.description, 120)),
       actions: parseActions(raw.actions),
       head: idOf(raw.head),
@@ -1111,4 +1111,4 @@ export async function docAccess(sql: Sql, userId: string, key: string) {
   const me = await access(sql, userId, key);
   return { porch: me.porch, office: me.office, team: me.can.team, upload: me.can.upload };
 }
-export type { Access };
+export type { };

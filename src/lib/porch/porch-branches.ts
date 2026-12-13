@@ -56,17 +56,6 @@ export const branchPanel = createServerFn({ method: "POST" })
     };
   });
 
-/** Lead admins: how many churches are asking to be their branches (for Your account). */
-export const branchRequestCount = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const sql = await getSql();
-    await ensurePublic(sql);
-    const me = await myLedChurch(sql, context.userId);
-    if (!me) return { count: 0, lead: false };
-    const rows = await sql.query<{ n: number }>("select count(*)::int as n from porches where main_porch_id = $1 and branch_status = 'asked'", [me.id]);
-    return { count: Number(rows[0]?.n ?? 0), lead: true };
-  });
 
 /** Churches this church could ask to be a branch of (approved, not itself a branch, not itself). */
 export const findMainChurches = createServerFn({ method: "POST" })

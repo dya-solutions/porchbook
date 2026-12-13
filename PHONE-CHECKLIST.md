@@ -1,0 +1,51 @@
+# Phone checklist (about 10 minutes, after every update)
+
+Run this on your own Android phone, in Chrome, on the live site, after each update.
+The automatic tests can't feel these things. Write down the number of anything that goes wrong
+(a screen recording helps most: swipe down twice from the top, tap Screen record).
+
+**Before you start:** close Porchbook fully (swipe it away), then open it again so it picks up the update.
+
+## Opening and moving around
+1. **Cold open.** Open Porchbook after it has been closed for a while. The page frame should appear at once,
+   with soft grey placeholders, and the Porch should fill in within a few seconds.
+2. **Tabs.** Tap Porch, Tour, Offices, Read, Chat and Manage in turn. Each should open quickly, with nothing
+   saying "could not be loaded", and the bottom menu should stay at the bottom.
+3. **Back.** On a screen that isn't a tab (a person's page, a chat, a book), Back returns where you were.
+
+## Two accounts on one phone (do this every time)
+4. **Sign out** of John Traver Ssali (Your account, at the bottom: Sign out).
+5. **Sign in as John Travis Ssali.** Nothing of the first account shows, not even for a second: no chats,
+   no notes, no Platform tab.
+6. **Chat** shows only this account's conversations, and they open (no "could not be loaded").
+7. **Sign out and back into John Traver Ssali.** The Platform tab is back, and his chats and notes are his.
+
+## Read and typing
+8. **Open a book** on Read, turn a few pages, close it.
+9. **Devotional:** open it, then (as admin) Write devotional. Paste some text, long-press a word: the phone's
+   own Cut / Copy / Paste menu appears.
+10. **Keyboard and the menu:** while typing in the devotional, a note and a post, close the keyboard with Back.
+    The bottom menu comes back at the bottom, never raised in the middle of the screen.
+11. **Turn the phone sideways** while typing, then back upright. The menu is still in its place.
+12. **Switch apps** (open WhatsApp, come back). The screen is as you left it, menu at the bottom.
+
+## Notes offline
+13. **Turn on Airplane mode.** Open Read → My notebook. Your notes are there. Write a new short note.
+14. **Turn Airplane mode off.** Within a minute the note shows as saved (no "waiting to sync").
+
+## Calls (only once calls are switched on)
+15. **Call the other account** on a second phone. It rings, you can hear each other, hang up works on both.
+
+## Offices
+16. **Book an appointment** with an office, then (as the office) suggest another time. The original time
+    can no longer be confirmed; the member sees "That time works".
+
+## After a quiet hour
+17. **Leave Porchbook alone for an hour** (or more), then open it. The first screen may take a few seconds
+    longer (the free database wakes up), but it must load by itself: no error, no need to pull down.
+18. **Pull down / reload** on any screen: it reloads cleanly.
+
+## Other
+19. **Alerts:** send yourself a chat message from the other account with the app closed. An alert arrives,
+    and tapping it opens that chat.
+20. **Look:** text is readable, nothing runs off the right edge, light and dark both look right.

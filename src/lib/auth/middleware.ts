@@ -31,7 +31,23 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // cookie, so forward it to the server. Null when deployed (cookie auth), so
     // this is a no-op there.
     const { getBearerToken } = await import("./client");
-    return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
+    const { waitForSignal, droppedConnection, signInEnded } = await import("./connection");
+    const send = () => next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
+    // 13 Dec 2026 (health check): with no signal, wait for it (up to 20 s) instead of failing at once.
+    await waitForSignal();
+    const started = Date.now();
+    try {
+      return await send();
+    } catch (error) {
+      // The sign-in ended (expired, or signed out on another tab): the app goes back to Log in.
+      if (signInEnded(error)) throw error;
+      // A quick network failure means the request never reached the server: try once more when
+      // the signal is back. (Slow failures are not retried: the server may already have acted.)
+      if (!droppedConnection(error) || Date.now() - started > 4000) throw error;
+      await waitForSignal();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return send();
+    }
   })
   .server(async ({ next, context }) => {
     // ONLY import `*.server` modules here. This file is dual client/server

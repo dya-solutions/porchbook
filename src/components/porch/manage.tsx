@@ -1,4 +1,4 @@
-import { forgetShared, shared } from "@/lib/porch/shared-call";
+import { shared } from "@/lib/porch/shared-call";
 // The Manage dashboard (9 Dec 2026): everything for running a porch in one place, in the brand look.
 // Overview · Members (Followers for a ministry) · Tour · Offices · Public page · Invite · Settings ·
 // Reports · Admin team (ministry). Each admin sees only the sections their level allows: the server
@@ -20,9 +20,7 @@ import { PHANEROO_ONLY_DOORS } from "@/lib/porch/phaneroo-only";
 import { PbAvatar, PbIcon, reloadPorchLook, usePorchLook } from "@/components/porch/pb-shell";
 import { PorchPublicDesk } from "@/components/porch/public-views";
 import { InviteView } from "@/components/porch/invite-view";
-import { OfficesList } from "@/components/porch/office-screens";
 import { ManageOffices } from "@/components/porch/office-desk-view";
-import { shown } from "@/lib/porch/on-hold";
 import { PorchSettings } from "@/components/porch/porch-settings";
 import { DevotionSetting } from "@/components/porch/devotion-setting";
 import { DevotionalList } from "@/components/porch/devotionals-view";
@@ -738,7 +736,7 @@ function TourDoors() {
 /* ---------------- Offices ---------------- */
 function OfficesPart({ access }: { access: ManageAccess }) {
   // 12 Dec 2026 (Part B): the new Manage → Offices (templates, teams, open requests at a glance).
-  if (access.level === "lead") return shown("oldOffices") ? <OfficesList inManage /> : <ManageOffices />;
+  if (access.level === "lead") return <ManageOffices />;
   return (
     <>
       <p className="pb-quiet mg-small mg-pad">The offices you head. Members' requests, announcements and the office's own settings are inside each one.</p>
