@@ -49,7 +49,11 @@ export const porchStanding = createServerFn({ method: "POST" })
   .handler(async ({ context, data: seed }) => {
     const sql = await getSql();
     await ensureRoll(sql);
-    const email = seed.email?.trim().toLowerCase() ?? "";
+    // 16 Dec 2026 (identity audit): the sign-in's own email, never the one the phone sends (which a
+    // removed person could leave out or change to slip past the by-email check).
+    const signIn = await sql.query<{ email: string | null }>('select email from "user" where id = $1', [context.userId]).catch(() => []);
+    const email = (signIn[0]?.email ?? "").trim().toLowerCase();
+    void seed;
     try {
       const blocked = await sql.query<{ user_id: string }>(
         `select user_id from removed_members
@@ -119,7 +123,7 @@ export const removeMember = createServerFn({ method: "POST" })
     }
     // Only someone in the admin's own porch (the one they're switched to).
     const found = await sql.query<{ email: string | null; is_founder: boolean; porch: number; elsewhere: unknown }>(
-      `select email, is_admin_of(user_id, my_porch($2)) as is_founder, my_porch($2) as porch,
+      `select (select u.email from "user" u where u.id = profiles.user_id) as email, is_admin_of(user_id, my_porch($2)) as is_founder, my_porch($2) as porch,
               exists (select 1 from porch_members m where m.user_id = $1 and m.porch_id <> my_porch($2)) as elsewhere
          from profiles where user_id = $1 and in_porch(user_id, my_porch($2))`,
       [data.userId, context.userId],

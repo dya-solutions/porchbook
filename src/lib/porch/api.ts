@@ -1383,10 +1383,12 @@ export const setResponding = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     if (!data.userId || data.userId === context.userId) return { ok: true as const };
     const sql = await getSql();
+    // 16 Dec 2026 (identity audit): only someone in your own church, as for sending a message. Before, any
+    // person's id was accepted, which opened a conversation with someone in another church.
     const people = await sql<{ user_id: string }>`
-      select user_id from profiles where user_id = ${data.userId}
+      select user_id from profiles where user_id = ${data.userId} and same_porch(user_id, ${context.userId})
     `;
-    if (!people.length) return { ok: true as const };
+    if (!people.length) return { ok: false as const };
     const conversationId = await ensureConversation(sql, context.userId, data.userId);
     if (!data.on) {
       await sql`

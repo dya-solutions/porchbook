@@ -26,6 +26,9 @@ import { DevotionTools } from "@/components/porch/devotion-tools";
 import { CompressLine, CompressRefusal } from "@/components/porch/compress-help";
 import { OwnDevotional } from "@/components/porch/devotionals-view";
 const BibleReader = lazy(() => import("@/components/porch/bible-reader").then((mod) => ({ default: mod.BibleReader })));
+/** A /read?open=… request, kept while this visit to Read lasts (see the place where it's read). */
+let askedThisVisit: string | null = null;
+
 const NewNotebook = lazy(() => import("@/components/porch/notebook-view").then((mod) => ({ default: mod.Notebook })));
 const ReportBook = lazy(() => import("@/components/porch/report-book").then((mod) => ({ default: mod.ReportBook })));
 
@@ -189,7 +192,17 @@ function ReadPage() {
   // Back closes the open book (a note saves itself first, through its own back arrow).
   // Back, step by step: a note → the notebook's list → the shelf. (A note saves itself first,
   // through its own back arrow.) Switching between books keeps one step.
-  useBackLayer(Boolean(open), () => setOpen(null), "read:book");
+  // 16 Dec 2026 (the intermittent notebook check): My notebook keeps its own back step (Back closes it
+  // and returns to the shelf), so Read doesn't add a second one for it. When the sign-in arrived at the
+  // same moment the notebook opened, the two steps were saved in the wrong order, and the notebook's
+  // first drawing closed Read's step with it: the shelf showed instead of the notebook.
+  useBackLayer(Boolean(open) && open !== "notebook", () => setOpen(null), "read:book");
+  // The link's request is done with once the person closes the book it opened.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (open) opened.current = true;
+    else if (opened.current) askedThisVisit = null;
+  }, [open]);
   // Refresh keeps your place: the open book or note comes back.
   const where = useRef({ open: null as string | null, noteId: "" });
   where.current = { open, noteId };
@@ -198,13 +211,23 @@ function ReadPage() {
     const kept = takePart<{ open: string; noteId: string }>("read");
     // A link straight to today's devotional (the post box's slide): /read?open=devotion
     // or to My notebook (the old My Space page, 7 Dec 2026): /read?open=notebook
-    const asked = new URLSearchParams(window.location.search).get("open");
+    const fromLink = new URLSearchParams(window.location.search).get("open");
     // 11 Dec 2026: any book too (Manage books → Write pages / Open the book): /read?open=<book>
-    if (asked) {
+    // 16 Dec 2026 (the intermittent notebook check): right after signing in, the frame can draw this
+    // screen twice while the sign-in settles. The link's request is kept for this visit, so the second
+    // drawing opens the same book instead of the shelf. It's forgotten once the book is closed or the
+    // person leaves Read.
+    if (fromLink) {
+      askedThisVisit = fromLink;
       window.history.replaceState(null, "", window.location.pathname);
-      void openBook(asked);
-    } else if (kept?.open) void openBook(kept.open);
-    return drop;
+    }
+    const asked = fromLink ?? askedThisVisit;
+    if (asked) void openBook(asked);
+    else if (kept?.open) void openBook(kept.open);
+    return () => {
+      drop();
+      if (window.location.pathname !== "/read") askedThisVisit = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

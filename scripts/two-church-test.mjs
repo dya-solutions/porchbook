@@ -1266,6 +1266,33 @@ try {
   const lookB = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
   record("sanity", "settings", "Manage → Tour: a Lead admin puts the doors in order; members see that order", annOrder?.ok === true && (lookA?.tourOrder ?? []).join(",") === "feedback,events,pray", (lookA?.tourOrder ?? []).join(","));
   record("isolation", "settings", "…a Membership admin can't, and Porch B's Tour is untouched", moOrder?.ok === false && (lookB?.tourOrder ?? []).length === 0);
+  // ---------------- 16 Dec 2026: identity audit: forged values are refused ----------------
+  // Who someone is always comes from their sign-in on the server. A phone sending another person's id,
+  // email, church or level changes nothing.
+  console.log("\nForged values (identity audit)");
+  const forgedLead = await abe.call(LV, "addAdmin", { userId: abe.userId, level: "lead" });
+  const forgedLevel = await abe.call(LV, "setAdminLevel", { userId: abe.userId, level: "lead" });
+  const forgedAsAnn = await abe.call(LV, "addAdmin", { userId: abe.userId, level: "lead", actorId: ann.userId, context: { userId: ann.userId } });
+  const abeLevelAfter = (await ann.call(LV, "listAdmins"))?.admins?.find((a) => a.userId === abe.userId)?.level ?? null;
+  record("isolation", "admins", "Forged: a member can't make himself an admin or Lead (not even by sending the Lead admin's id)", forgedLead?.ok === false && forgedLevel?.ok === false && forgedAsAnn?.ok === false && abeLevelAfter === null, JSON.stringify({ abeLevelAfter }));
+  const forgedHead = await abe.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head", key: "pastor", userId: abe.userId });
+  const pastorNow = await ann.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  record("isolation", "offices", "Forged: a member can't make himself an office head", forgedHead?.ok === false && !(pastorNow?.team ?? []).some((t) => t.userId === abe.userId && t.position === "head"), JSON.stringify({ refused: forgedHead?.ok === false, team: (pastorNow?.team ?? []).map((t) => t.position) }));
+  const forgedActB = await abe.call("lib/porch/porch-join.ts", "actAs", { porchId: porchB });
+  const abeStateAfter = await abe.call("lib/porch/membership.ts", "accountState");
+  record("isolation", "accounts", "Forged: a member can't act as another church by sending its number", forgedActB?.ok === false && abeStateAfter?.acting === null);
+  const forgedMembersB = await abe.call(MG, "manageMembers", { porchId: porchB });
+  const forgedOverviewB = await ben.call(MG, "manageOverview", { porchId: porchA });
+  record("isolation", "details", "Forged: sending another church's number to Manage changes nothing (Abe still refused; Ben still sees only Porch B)", forgedMembersB?.ok === false && !has(forgedMembersB, "Ben") && forgedOverviewB?.ok === true && !has(forgedOverviewB, "Porch A"), JSON.stringify({ m: forgedMembersB?.ok }));
+  const forgedTyping = await abe.call("lib/porch/api.ts", "setResponding", { userId: ben.userId, on: true });
+  record("isolation", "chat", "Forged: \"typing…\" can't be sent to someone in another church", forgedTyping?.ok === false);
+  await abe.call("lib/porch/api.ts", "getFeed", { filter: "all", email: ann.email, displayName: "Abe" });
+  const abeFacts = await helper("ownerFacts", { email: abe.email });
+  const annFacts = await helper("ownerFacts", { email: ann.email });
+  record("isolation", "accounts", "Forged: a phone sending another person's email doesn't change whose account it is", abeFacts?.email === abe.email && annFacts?.email === ann.email, JSON.stringify({ abe: abeFacts?.email, ann: annFacts?.email }));
+  const forgedPublic = await abe.call(PUB, "createPublicPost", { body: "Forged public post", porchId: porchA });
+  const forgedDesc = await abe.call(PUB, "saveDescription", { porchId: porchB, description: "Forged description for Porch B, long enough to count." });
+  record("isolation", "feed", "Forged: a member can't post publicly for a church, or write another church's description, by sending its number", forgedPublic?.ok === false && forgedDesc?.ok === false);
   // Public page from Manage (without "Continue as"): editors and Lead admins of that church only.
   const patDirect = await pat.call(PUB, "createPublicPost", { body: "Posted from Manage by A's editor", porchId: porchA });
   const miaDirect = await mia.call(PUB, "createPublicPost", { body: "A moderator tries to post publicly", porchId: porchA });
@@ -2471,7 +2498,8 @@ try {
     // My notebook, the way a person opens it (the link can leave you on the shelf).
     const openNotebook = async (ms = 6000) => {
       await open("/read?open=notebook", ms);
-      if (!(await pg.locator(".nbk-body").count())) {
+      // 16 Dec 2026: the notebook's panel is .nbk (.nbk-body is a single note's writing area).
+      if (!(await pg.locator(".nbk").count())) {
         await pg.getByText("My notebook").last().click().catch(() => {});
         await wait(3000);
       }
@@ -2566,6 +2594,12 @@ try {
     await signOutHere();
     await signInAs(ann);
     const annBack = await openNotebook(8000);
+    // 16 Dec 2026: the notebook keeps one back step of its own; the phone's Back still returns to Read's shelf.
+    const wasOpen = (await pg.locator(".nbk").count()) > 0;
+    await pg.goBack().catch(() => {});
+    await wait(1500);
+    const shelfAfterBack = await pg.evaluate(() => ({ closed: !document.querySelector(".nbk"), shelf: /HOLY BIBLE/i.test(document.body.innerText), path: location.pathname })).catch(() => ({}));
+    record("sanity", "notebook", "Back from My notebook returns to Read's shelf (one press)", wasOpen && shelfAfterBack.closed === true && shelfAfterBack.shelf === true && shelfAfterBack.path === "/read", JSON.stringify({ wasOpen, ...shelfAfterBack }));
     const annChats = await open("/messages");
     record("isolation", "accounts", "The reverse: back on Ann, her phone-only note is still hers, and Ben's chats don't show", /Ann's phone-only note/.test(annBack) && /Abe/.test(annChats), JSON.stringify({ note: /Ann's phone-only note/.test(annBack), annNote, ...(/Ann's phone-only note/.test(annBack) ? {} : { screen: annBack.slice(0, 300), held: await pg.evaluate((id) => ({ owner: localStorage.getItem("porch-phone-owner"), mine: (localStorage.getItem(`pb-notebook-v2:${id}`) ?? "").slice(0, 200), keys: Object.keys(localStorage).filter((k) => k.startsWith("pb-notebook")) }), ann.userId).catch((e) => String(e)) }) }));
 

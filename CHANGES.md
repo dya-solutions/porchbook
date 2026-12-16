@@ -1827,6 +1827,29 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - Two-church test: **573 passed, 0 failed**. One older check, "back on Ann, her phone-only note is still hers", failed in 2 of 3 runs before passing. The note was always kept on the phone; the check didn't find it on screen within 8 seconds. It now records the screen when it fails, so the next failure shows why.
 - **Files changed:** `src/lib/porch/porch-foundation.ts`, `src/lib/porch/api.ts`, `src/lib/porch/platform.ts`, `src/lib/db.ts`, `src/routes/api/porch-test.ts`, `scripts/live-guard.mjs`, `scripts/live-guard.test.mjs`, `scripts/migrate.mjs`, `scripts/online-lock-check.mjs`, `scripts/online-test-data.mjs`, `scripts/remove-porch.mjs`, `scripts/tell-phaneroo-waiting.mjs`, `scripts/two-church-test.mjs`, `package.json`, `DEPLOY.md`, `PHONE-CHECKLIST.md`.
 
+### 54. Identity audit: the server decides who you are; the notebook switching check fixed (16 Dec 2026)
+- **Audit:** every server function and web route was checked. Who a person is (account, email, admin level, office position, church, "acting as", platform owner) must come from their sign-in on the server, never from what the phone sends. Where the phone sends a choice (which church to act as, which person to add), the server checks the person may do it.
+- **Three places trusted the phone; all fixed:**
+  - **"typing…"** (`setResponding`): any person's id was accepted, so a member could open a "typing" conversation with someone in another church. Now only people in the same church.
+  - **The removed-member check** (`roll.ts`): it looked a person up by the email the phone sent. Now it uses the sign-in email.
+  - **Removing a member** saved the profile's email (which, before #53, could have come from a phone). Now it saves the sign-in email.
+- **Checked and already safe:** admins and levels, offices, acting as, Manage, branches, joining, starting a church, public posts and descriptions, groups, calls, chats, the platform owner (#53), and the web routes (they read the sign-in). Picture addresses need no sign-in by design: each is a long random code, or a profile face.
+- **Live data check (read-only):** 0 profiles whose saved email differs from their sign-in email; 0 profiles without an account; 0 removed-member records; no admins added by anyone but "started it"; 0 email codes waiting. Nothing needed fixing.
+- **Notebook check, real cause found:** when the sign-in arrived at the same moment as /read?open=notebook, two things went wrong:
+  - Read was drawn twice while the sign-in settled, and the second drawing had forgotten the link's request. Now the request is kept for that visit.
+  - The notebook's Back step and Read's "book is open" step were saved in the wrong order. As the notebook screen started, it closed its own step, and that closed Read's step with it, so the shelf showed. The notebook now has a single Back step of its own; Back still returns to the shelf in one press.
+  - A repeat of the exact steps: before, 1 to 3 rounds lost in every 6 to 16; after, **0 of 16**.
+- **Tests:** new forged-value checks in the two-church test:
+  - a member sends his own id with a Lead level (and the Lead admin's id), or makes himself an office head: refused;
+  - acting as another church, or opening its Manage: refused;
+  - "typing…" to another church: refused;
+  - another person's email: ignored;
+  - a public post or description for another church: refused;
+  - Back from My notebook returns to the shelf.
+  - The test's notebook helper looked for the wrong marker; fixed.
+- Two-church test: **581 passed, 0 failed**. npm test 41 pass.
+- **Files changed:** `src/lib/porch/api.ts`, `src/lib/porch/roll.ts`, `src/routes/read.tsx`, `scripts/two-church-test.mjs`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
