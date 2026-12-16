@@ -1,4 +1,5 @@
-const CACHE = "porch-shell-v5";
+// v6 (16 Dec 2026): a new name drops every copy the older versions kept (their start page included).
+const CACHE = "porch-shell-v6";
 
 self.addEventListener("install", (event) => {
   // Keep the app icon for the offline page.

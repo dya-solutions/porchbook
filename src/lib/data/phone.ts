@@ -18,10 +18,33 @@ export function phonePerson() {
 
 function store(): Storage | null {
   try {
-    return typeof localStorage === "undefined" ? null : localStorage;
+    if (typeof localStorage === "undefined") return null;
+    if (!checked) {
+      checked = true;
+      forgetOldVersion(localStorage, typeof __PORCH_BUILD__ === "string" ? __PORCH_BUILD__ : "");
+    }
+    return localStorage;
   } catch {
     return null;
   }
+}
+
+// 16 Dec 2026 (JT: "make sure every update takes over properly on the next open, with old versions and
+// their saved data cleared"): the first time a new version opens on this phone, everything an older
+// version kept for showing at once is forgotten, so nothing an older version worked out (such as
+// whether to show the Platform tab) can show in the new one. Phone settings and the notebook stay.
+let checked = false;
+const BUILD_KEY = "porch-build-seen";
+/** Copies kept by versions before R1 (the old look copy also carried the Platform flag). */
+const OLD_COPIES = ["porch-look-v1", "porch-build-hidden"];
+
+/** Forget what older versions kept. Returns the keys removed (none when this version was here before). */
+export function forgetOldVersion(box: Storage, build: string): string[] {
+  if (!build || box.getItem(BUILD_KEY) === build) return [];
+  const gone = Object.keys(box).filter((key) => key.startsWith(PREFIX) || OLD_COPIES.includes(key));
+  for (const key of gone) box.removeItem(key);
+  box.setItem(BUILD_KEY, build);
+  return gone;
 }
 
 const keyFor = (name: string, who = person) => `${PREFIX}${who}:${name}`;

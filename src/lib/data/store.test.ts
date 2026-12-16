@@ -21,7 +21,7 @@ const box = new Map<string, string>();
 }) as unknown as Record<string, unknown>;
 
 const { load, peek, subscribe, refreshData, resetData, retry, setData, setRetryDelaysForTests } = await import("./store.ts");
-const { setPhonePerson, phoneGet, phoneSet } = await import("./phone.ts");
+const { setPhonePerson, phoneGet, phoneSet, forgetOldVersion } = await import("./phone.ts");
 const { every, after, stopAll, scheduled } = await import("./live.ts");
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -200,5 +200,22 @@ describe("the shared clock", () => {
     await wait(2200);
     assert.equal(runs, 1);
     assert.ok(!scheduled().includes("once"));
+  });
+
+  it("after an update, nothing an older version kept shows (such as an old Platform tab)", () => {
+    const phone = localStorage as unknown as Storage;
+    phone.setItem("porch-build-seen", "old-build");
+    phone.setItem("porch-look-v1", JSON.stringify({ owner: true }));
+    phone.setItem("porch-data:u1:look", JSON.stringify({ owner: true }));
+    phone.setItem("porch-mode-v1", "dark");
+    phone.setItem("pb-notebook-v2:u1", "{}");
+    const gone = forgetOldVersion(phone, "new-build");
+    assert.deepEqual(gone.sort(), ["porch-data:u1:look", "porch-look-v1"]);
+    assert.equal(phone.getItem("porch-look-v1"), null);
+    assert.equal(phone.getItem("porch-mode-v1"), "dark");
+    assert.equal(phone.getItem("pb-notebook-v2:u1"), "{}");
+    assert.equal(phone.getItem("porch-build-seen"), "new-build");
+    phone.setItem("porch-data:u1:look", "{}");
+    assert.deepEqual(forgetOldVersion(phone, "new-build"), [], "the same version again forgets nothing");
   });
 });

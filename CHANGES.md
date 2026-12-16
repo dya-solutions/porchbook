@@ -1784,6 +1784,23 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
   - Screens not rebuilt yet show inside the new frame exactly as before (the "old-screen adapter", removed stage by stage).
 - Checks: 14 new data-layer checks (`npm test`: 38 pass, 0 fail). Two-church test: **565 passed, 0 failed** (8 more than before: the restored privacy checks). Pictures of 14 main screens at 360 px, 430 px, 768 px and 1440 px, Light and Dark: nothing covers the bars, every page reaches its end, no sideways scrolling. (The picture tool's "end is 60 px under the menu bar" on short screens was a measuring mistake in the tool, counting the menu bar's own labels; fixed.)
 
+### 52. R1 phone check: Platform tab and Manage for office heads (16 Dec 2026)
+- **Platform tab on both accounts (looked into first, read-only):**
+  - The live `platform_owners` table has **two** rows: visionbearer.dya@gmail.com (added 25 Nov) and **johntraver29@gmail.com (added 12 Dec 2026, 05:19 UTC)**. So the Platform tab was showing what the database says. The server gives johntraver29 the Platform data, because it counts as an owner.
+  - Vercel's `PORCH_PLATFORM_OWNERS` holds only visionbearer.dya@gmail.com (all three environments, unchanged since 25 Nov).
+  - The app's only way to add an owner is that setting, so the app didn't add johntraver29. No work session was running at that time either; it may have been added by hand (for example in Neon's SQL editor). **Not removed: waiting for JT.**
+- **Updates on phones:** the first time a new version opens, everything an older version kept for showing at once is forgotten (`forgetOldVersion` in `src/lib/data/phone.ts`), including the old look copy that carried the Platform flag. Phone settings and the notebook stay. The offline helper's store is renamed (`porch-shell-v6`), so older versions' saved start page goes too. It already takes over on the next open and asks for updates without the phone's cache.
+- **Manage for office heads:** an office head who isn't an admin now sees **only Offices**, listing only their own office(s). There is no Overview and no church-wide numbers, and the server refuses them the Overview numbers, the member list, the set-up list and the Tour.
+- **Overview numbers follow the level** (server and screen):
+  - members and who's online: Lead and Membership admins;
+  - posts this week: Lead admins and Moderators;
+  - Public page editors: none.
+- **New tests:**
+  - npm test: forgetting an older version's copies (39 pass).
+  - Two-church test: an office head sees only their office and is refused the rest; Overview numbers per level; Manage follows the porch you're acting as; after an update on a phone with an older version, a non-owner still has no Platform tab and the old copies are gone.
+- Two-church test: **570 passed, 0 failed**.
+- **Files changed:** `src/lib/porch/manage.ts`, `src/components/porch/manage.tsx`, `src/lib/data/phone.ts`, `src/lib/data/store.test.ts`, `src/lib/porch/account-guard.ts`, `public/sw.js`, `scripts/two-church-test.mjs`, `PHONE-CHECKLIST.md`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

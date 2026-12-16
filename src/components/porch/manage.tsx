@@ -111,7 +111,7 @@ export function ManageDashboard() {
     );
   }
   const ministry = access.porch.kind === "ministry";
-  const section: ManageSection = access.sections.includes(asked) ? asked : "overview";
+  const section: ManageSection = access.sections.includes(asked) ? asked : access.sections[0];
   const who = access.offices.length && !access.level ? "Office head" : levelLabel(access.level);
   return (
     <ChurchDial.Provider value={dialFor(access.porch.country)}>
@@ -189,12 +189,12 @@ function Overview({ access }: { access: ManageAccess }) {
           </>
         ) : (
           <>
-            <StatCard number={n(data?.members)} label="Members" hint="In your church" section={can("members") ? "members" : null} />
+            {data?.members !== null ? <StatCard number={n(data?.members)} label="Members" hint="In your church" section={can("members") ? "members" : null} /> : null}
             {data?.waiting !== null && can("members") ? (
               <StatCard number={n(data?.waiting)} label="Waiting to join" hint={data?.waiting ? "Let in or decline" : "Nobody waiting"} section="members" filter="waiting" alert={Boolean(data?.waiting)} />
             ) : null}
-            <StatCard number={n(data?.online)} label="Online now" hint="Showing they're here" to="/presence" />
-            <StatCard number={n(data?.postsThisWeek)} label="Posts this week" hint="On your porch" to="/" />
+            {data?.online !== null ? <StatCard number={n(data?.online)} label="Online now" hint="Showing they're here" to="/presence" /> : null}
+            {data?.postsThisWeek !== null ? <StatCard number={n(data?.postsThisWeek)} label="Posts this week" hint="On your porch" to="/" /> : null}
             {data?.newReports !== null && can("reports") ? (
               <StatCard number={n(data?.newReports)} label="New reports" hint={data?.newReports ? "Waiting for you" : "All handled"} section="reports" alert={Boolean(data?.newReports)} />
             ) : null}

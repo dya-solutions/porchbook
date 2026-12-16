@@ -21,6 +21,7 @@ const KEEP_EXACT = new Set([
   "porch-bibles-look",
   "porch-word-study",
   "porch-hear-lang",
+  "porch-build-seen",
 ]);
 /** Kept by prefix: text sizes per screen, and the notebook (one store per account, keyed by its id). */
 const KEEP_START = ["porch-sizes:", "pb-notebook-v2:"];

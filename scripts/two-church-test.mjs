@@ -1016,9 +1016,13 @@ try {
   const actingPost = await abe.call("lib/porch/api.ts", "createPost", { room: "proclaim", body: "Posted while acting as the ministry" });
   const annFeedNow = await ann.call("lib/porch/api.ts", "getFeed", { filter: "all" });
   record("isolation", "feed", "A post written while acting as the ministry is refused (it never lands in Porch A)", actingPost?.ok === false && !has(annFeedNow, "Posted while acting as the ministry"));
+  // 16 Dec 2026 (JT): Manage only ever shows the porch you're acting as.
+  const abeActingManage = await abe.call("lib/porch/manage.ts", "manageAccess");
   const abeBack = await abe.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
   const abeFeedBack = await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" });
   record("sanity", "feed", "Continue as me: Abe is back in Porch A and sees its posts", abeBack?.ok === true && has(abeFeedBack, "A private post in Porch A"));
+  const abeBackManage = await abe.call("lib/porch/manage.ts", "manageAccess");
+  record("isolation", "admins", "Manage follows who you're acting as: the ministry's Manage while acting as it, and none of it after Continue as me", abeActingManage?.porch?.name === "Abe Ministry" && abeActingManage?.acting === true && (abeActingManage?.sections ?? []).join(",") === "overview,members,public,team" && (abeActingManage?.offices ?? []).length === 0 && abeBackManage?.porch?.name !== "Abe Ministry" && abeBackManage?.acting === false && abeBackManage?.ok === false, JSON.stringify({ acting: abeActingManage?.sections, back: [abeBackManage?.porch?.name, abeBackManage?.sections] }));
   const annToAbeAgain = await ann.call("lib/porch/api.ts", "sendMessage", { userId: abe.userId, body: "Welcome back, Abe" });
   record("sanity", "chat", "N7: back as himself, Abe can be messaged by Ann again (same church)", annToAbeAgain?.ok === true);
   // N4: inside the church, people show by their full name, never their username.
@@ -1216,13 +1220,27 @@ try {
   const patHead = await pat.call(MG, "manageAccess");
   await ann.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head",  key: "pastor", userId: ann.userId });
   record("isolation", "offices", "Manage: an office head also gets Offices (their own office only)", patHeadS === "overview,public,offices" && (patHead?.offices ?? []).length === 1, patHeadS);
+  // 16 Dec 2026 (JT): an office head who isn't an admin sees ONLY their own office in Manage: no Overview,
+  // no church-wide numbers, no member list, and the server refuses them too.
+  await ann.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head", key: "pastor", userId: abe.userId });
+  const abeHeadS = await sectionsOf(abe);
+  const abeHead = await abe.call(MG, "manageAccess");
+  const abeHeadO = await abe.call(MG, "manageOverview");
+  const abeHeadM = await abe.call(MG, "manageMembers");
+  const abeHeadSetup = await abe.call(MG, "manageSetup");
+  const abeHeadOrder = await abe.call(MG, "setTourOrder", { order: ["pray"] });
+  await ann.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head", key: "pastor", userId: ann.userId });
+  record("isolation", "offices", "Manage: an office head who isn't an admin sees only Offices, with only their own office", abeHeadS === "offices" && (abeHead?.offices ?? []).map((o) => o.key).join(",") === "pastor", abeHeadS);
+  record("isolation", "offices", "…and the server refuses them the church-wide Overview numbers, the member list, the set-up list and the Tour", abeHeadO?.ok === false && abeHeadO?.members === 0 && abeHeadM?.ok === false && !has(abeHeadM, "+256 700 000 030") && abeHeadSetup?.ok === false && abeHeadOrder?.ok === false, JSON.stringify({ abeHeadO, m: abeHeadM?.ok }));
   // Members: details only for Lead and Membership admins, and only their own church's members.
   const [annM, moM, miaM, patM, abeM] = await Promise.all([ann, mo, mia, pat, abe].map((p) => p.call(MG, "manageMembers")));
   record("sanity", "details", "Manage → Members: Lead and Membership admins see members with phone and joined date", annM?.ok === true && moM?.ok === true && has(moM, "+256 700 000 030") && (moM?.members ?? []).every((m) => m.joinedAt));
   record("isolation", "details", "Manage → Members: Moderators, Public page editors and members get nothing (no phone numbers)", miaM?.ok === false && patM?.ok === false && abeM?.ok === false && !has([miaM, patM, abeM], "+256 700 000 030"));
   record("isolation", "details", "Manage → Members lists only A's own members (none of Porch B)", !(annM?.members ?? []).some((m) => m.userId === ben.userId) && !has(annM, "A private post in Porch B"));
   // Overview numbers follow the level too.
-  const [annO, moO, miaO] = await Promise.all([ann, mo, mia].map((p) => p.call(MG, "manageOverview")));
+  const [annO, moO, miaO, patO] = await Promise.all([ann, mo, mia, pat].map((p) => p.call(MG, "manageOverview")));
+  // 16 Dec 2026: member numbers only for Lead and Membership admins; posts this week for Lead admins and Moderators.
+  record("isolation", "admins", "Manage → Overview: member and online numbers only for Lead and Membership admins; posts this week only for Lead admins and Moderators", typeof annO?.members === "number" && typeof annO?.postsThisWeek === "number" && typeof moO?.members === "number" && moO?.postsThisWeek === null && miaO?.members === null && miaO?.online === null && typeof miaO?.postsThisWeek === "number" && patO?.ok === true && patO?.members === null && patO?.online === null && patO?.postsThisWeek === null && patO?.waiting === null && patO?.newReports === null, JSON.stringify({ moO, miaO, patO }));
   record("isolation", "admins", "Manage → Overview: waiting count for membership work, report count for moderation, nothing else", annO?.ok === true && typeof annO.waiting === "number" && typeof annO.newReports === "number" && moO?.newReports === null && typeof moO?.waiting === "number" && miaO?.waiting === null && typeof miaO?.newReports === "number");
   // Tour order: Lead admins only, and for their own church only.
   const moOrder = await mo.call(MG, "setTourOrder", { order: ["feedback", "pray"] });
@@ -2462,13 +2480,27 @@ try {
     const oliveScreen = oliveTab ? "" : await screenIs();
     await signOutHere();
     const afterOut = await phoneHolds();
-    const leftKeys = Object.keys(afterOut.local).filter((key) => key !== "better-auth.message").filter((key) => !/^(porch-mode-v1|porch-colours-v2|porch-bright|porch-feel|porch-note-font|porch-note-size|porch-read-mode|porch-bible-night|porch-bibles-look|porch-word-study|porch-hear-lang)$/.test(key) && !key.startsWith("porch-sizes:") && !key.startsWith("pb-notebook-v2:"));
+    const leftKeys = Object.keys(afterOut.local).filter((key) => key !== "better-auth.message").filter((key) => !/^(porch-build-seen|porch-mode-v1|porch-colours-v2|porch-bright|porch-feel|porch-note-font|porch-note-size|porch-read-mode|porch-bible-night|porch-bibles-look|porch-word-study|porch-hear-lang)$/.test(key) && !key.startsWith("porch-sizes:") && !key.startsWith("pb-notebook-v2:"));
     record("isolation", "accounts", "Signing out wipes the person's things from the phone (only phone settings and their own filed notebook stay)", leftKeys.length === 0 && afterOut.session.length === 0, JSON.stringify({ leftKeys, session: afterOut.session }));
     await signInAs(abe);
     await open("/platform");
     await wait(4000);
     const abeTab = await platformTab(false);
     record("isolation", "accounts", "On one phone: the platform owner signs out and a member signs in: the member has no Platform tab", oliveTab === 1 && abeTab === 0, JSON.stringify({ oliveTab, abeTab, oliveScreen }));
+    // 16 Dec 2026 (JT saw a Platform tab on a non-owner's phone): a phone that had an older version, whose
+    // saved copies say "owner", opens the new version: no Platform tab, and the old copies are gone.
+    await pg.evaluate((id) => {
+      localStorage.setItem("porch-build-seen", "an-older-version");
+      localStorage.setItem("porch-look-v1", JSON.stringify({ owner: true, name: "Old copy" }));
+      localStorage.setItem(`porch-data:${id}:look`, JSON.stringify({ data: { owner: true }, at: Date.now() }));
+      localStorage.setItem(`porch-data:${id}:platform:count`, JSON.stringify({ data: { owner: true, waiting: 3 }, at: Date.now() }));
+    }, abe.userId).catch(() => {});
+    await open("/platform");
+    await wait(4000);
+    const abeTabAfterUpdate = await platformTab(false);
+    const abePhoneAfterUpdate = await phoneHolds().catch(() => ({ local: {} }));
+    const oldCopiesLeft = Object.keys(abePhoneAfterUpdate.local).filter((key) => key === "porch-look-v1" || (key.startsWith("porch-data:") && /"owner":true/.test(abePhoneAfterUpdate.local[key])));
+    record("isolation", "accounts", "After an update on a phone that had an older version: a non-owner still has no Platform tab, and the old saved copies are gone", abeTabAfterUpdate === 0 && oldCopiesLeft.length === 0 && abePhoneAfterUpdate.local["porch-build-seen"] !== "an-older-version", JSON.stringify({ abeTabAfterUpdate, oldCopiesLeft, seen: abePhoneAfterUpdate.local["porch-build-seen"] }));
 
     // The server refuses every Platform action for a non-owner, whatever the screen shows.
     const PJ = "lib/porch/porch-join.ts";

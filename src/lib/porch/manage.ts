@@ -85,10 +85,9 @@ async function accessOf(sql: Sql, userId: string): Promise<ManageAccess> {
     [userId],
   );
   const sections = [...(CHURCH_SECTIONS[level ?? ""] ?? [])];
-  if (offices.length && !sections.includes("offices")) {
-    if (!sections.includes("overview")) sections.push("overview");
-    sections.push("offices");
-  }
+  // 16 Dec 2026 (JT): an office head who isn't an admin sees ONLY their own office(s): no Overview,
+  // no church-wide numbers. An admin who also heads an office keeps their level's sections plus Offices.
+  if (offices.length && !sections.includes("offices")) sections.push("offices");
   return { ok: sections.length > 0, porch, acting: false, level, offices: offices.map((o) => ({ key: o.key, name: o.name })), sections };
 }
 
@@ -121,12 +120,13 @@ export const manageAccess = createServerFn({ method: "POST" })
     return accessOf(sql, context.userId);
   });
 
+/** Each number is null when this person's level doesn't cover it (16 Dec 2026). */
 export type ManageOverview = {
   ok: boolean;
-  members: number;
+  members: number | null;
   waiting: number | null;
-  online: number;
-  postsThisWeek: number;
+  online: number | null;
+  postsThisWeek: number | null;
   newReports: number | null;
   admins: number;
 };
@@ -139,7 +139,7 @@ export const manageOverview = createServerFn({ method: "POST" })
     await ensure(sql);
     const access = await accessOf(sql, context.userId);
     const empty: ManageOverview = { ok: false, members: 0, waiting: null, online: 0, postsThisWeek: 0, newReports: null, admins: 0 };
-    if (!access.ok || !access.porch) return empty;
+    if (!access.ok || !access.porch || !access.sections.includes("overview")) return empty;
     const id = access.porch.id;
     const admins = await sql.query<{ n: number }>("select count(*)::int as n from porch_admins where porch_id = $1", [id]);
     if (access.porch.kind === "ministry") {
@@ -167,6 +167,9 @@ export const manageOverview = createServerFn({ method: "POST" })
     );
     const membership = access.sections.includes("members");
     const reports = access.sections.includes("reports");
+    // 16 Dec 2026: the numbers follow the level. Members and who's online: Lead and Membership admins.
+    // Posts this week: Lead admins and Moderators. Public page editors get only their own sections.
+    const posts = access.level === "lead" || access.level === "moderator";
     let waiting: number | null = null;
     if (membership && !access.acting) {
       const w = await sql.query<{ n: number }>("select count(*)::int as n from join_requests where porch_id = $1 and status = 'waiting'", [id]).catch(() => [{ n: 0 }]);
@@ -179,10 +182,10 @@ export const manageOverview = createServerFn({ method: "POST" })
     }
     return {
       ok: true,
-      members: Number(rows[0]?.members ?? 0),
+      members: membership ? Number(rows[0]?.members ?? 0) : null,
       waiting,
-      online: Number(rows[0]?.online ?? 0),
-      postsThisWeek: Number(rows[0]?.posts ?? 0),
+      online: membership ? Number(rows[0]?.online ?? 0) : null,
+      postsThisWeek: posts ? Number(rows[0]?.posts ?? 0) : null,
       newReports,
       admins: Number(admins[0]?.n ?? 0),
     };
