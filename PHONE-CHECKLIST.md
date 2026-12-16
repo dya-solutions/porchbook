@@ -67,3 +67,6 @@ The automatic tests can't feel these things. Write down the number of anything t
     documents and settings.
 27. **Manage while acting as a ministry:** after "Continue as [ministry]", Manage shows that ministry only.
     After "Continue as me", it shows your church (or no Manage at all if you have no role there).
+28. **My notebook after switching accounts:** write a note with no data (phone only), sign out, sign in as
+    the other account, then back. Open "Open My notebook" from a chat: the notebook opens (not the Read shelf)
+    and your phone-only note is there. Press the phone's Back once: you are on the Read shelf.
