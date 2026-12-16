@@ -52,9 +52,6 @@ function hintFor(shown: string): string {
   if (text.includes("nine") || text.includes("red number") || text.includes("not finished")) {
     return "A red number needs 9 digits. Finish it, then send again.";
   }
-  if (text.includes("manifest centre") || text.includes("manifest center")) {
-    return "Type the Manifest centre you are in, at the top of My 20, then save.";
-  }
   if (text.includes("one name and number")) {
     return "Put one name and one number on each line, then tap Fill.";
   }

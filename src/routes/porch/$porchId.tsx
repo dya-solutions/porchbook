@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { PorchPublicPage } from "@/components/porch/public-views";
 import { useAccount } from "@/components/porch/account-screens";
 import { useCurrentUser } from "@/lib/auth/use-current-user";

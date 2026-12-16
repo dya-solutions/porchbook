@@ -1,4 +1,6 @@
-import { shared } from "@/lib/porch/shared-call";
+import { ask, refreshData } from "@/lib/data/store";
+import { every } from "@/lib/data/live";
+import { useData } from "@/lib/data/use-data";
 // The Manage dashboard (9 Dec 2026): everything for running a porch in one place, in the brand look.
 // Overview · Members (Followers for a ministry) · Tour · Offices · Public page · Invite · Settings ·
 // Reports · Admin team (ministry). Each admin sees only the sections their level allows: the server
@@ -16,7 +18,6 @@ import { removeMember } from "@/lib/porch/roll";
 import { handleTrouble, loadTrouble, type TroubleReport } from "@/lib/porch/trouble";
 import { sendToAll } from "@/lib/porch/api";
 import { setTourDoors, TOUR_DOORS } from "@/lib/porch/porch-look";
-import { PHANEROO_ONLY_DOORS } from "@/lib/porch/phaneroo-only";
 import { PbAvatar, PbIcon, reloadPorchLook, usePorchLook } from "@/components/porch/pb-shell";
 import { PorchPublicDesk } from "@/components/porch/public-views";
 import { InviteView } from "@/components/porch/invite-view";
@@ -35,40 +36,13 @@ import { TeamMessages } from "@/components/porch/act-as";
 import { formatWhen } from "@/lib/porch/model";
 import "./manage.css";
 
-/* ---------------- Who may manage (cached for the visit) ---------------- */
-let accessMemory: ManageAccess | null = null;
-let accessLoading: Promise<ManageAccess> | null = null;
-const accessWatchers = new Set<(value: ManageAccess) => void>();
-function loadAccess(force = false) {
-  if (force) accessLoading = null;
-  accessLoading ??= manageAccess()
-    .then((value) => {
-      accessMemory = value;
-      accessWatchers.forEach((fn) => fn(value));
-      return value;
-    })
-    .catch((error) => {
-      accessLoading = null;
-      throw error;
-    });
-  return accessLoading;
-}
+/* ---------------- Who may manage (R1: on the shared data layer, shared with the Manage tab) ---------------- */
 export function reloadManageAccess() {
-  void loadAccess(true).catch(() => undefined);
+  void refreshData("manage:access");
 }
-/** What this person may manage (null until known). Used for the Manage tab too. */
+/** What this person may manage (null until known). */
 export function useManageAccess(userId: string | undefined) {
-  const [value, setValue] = useState<ManageAccess | null>(accessMemory);
-  useEffect(() => {
-    if (!userId) return;
-    accessWatchers.add(setValue);
-    if (accessMemory) setValue(accessMemory);
-    else void loadAccess().catch(() => undefined);
-    return () => {
-      accessWatchers.delete(setValue);
-    };
-  }, [userId]);
-  return value;
+  return useData(userId ? "manage:access" : null, () => manageAccess(), { fresh: 5 * 60_000, what: "Manage" }).data ?? null;
 }
 
 const SECTION_NAMES: Record<ManageSection, string> = {
@@ -192,14 +166,14 @@ function Overview({ access }: { access: ManageAccess }) {
   useEffect(() => {
     let cancel = false;
     const load = () =>
-      shared("manageOverview", () => manageOverview())
+      ask("manage:overview", () => manageOverview())
         .then((value) => !cancel && setData(value))
         .catch(() => undefined);
     void load();
-    const timer = window.setInterval(load, 30000);
+    const stop = every("manage:overview-screen", 30000, () => void load());
     return () => {
       cancel = true;
-      window.clearInterval(timer);
+      stop();
     };
   }, []);
   const n = (value: number | null | undefined) => (data ? String(value ?? 0) : "…");
@@ -615,20 +589,16 @@ function Followers() {
 const DOOR_EDIT: Record<string, { to: string; search?: Record<string, string>; hint: string }> = {
   // 11 Dec 2026: the Pray door's Edit opens the Prayer music page (the same page as the door's own button).
   pray: { to: "/prayer-music", hint: "Prayer music" },
-  my20: { to: "/next", search: { door: "twenty" }, hint: "The 20 list" },
   events: { to: "/next", search: { door: "events" }, hint: "Add and change events" },
   groups: { to: "/groups", hint: "Groups and their leaders" },
   serve: { to: "/next", search: { door: "serve" }, hint: "Departments and volunteers" },
-  transport: { to: "/next", search: { door: "transport" }, hint: "Buses, stops and rides" },
   feedback: { to: "/manage", search: { s: "reports" }, hint: "Read what members sent" },
 };
 const DOOR_HINTS: Record<string, string> = {
   pray: "Let the porch know you're praying",
-  my20: "The 20 people each member is reaching",
   events: "What's coming up and who's going",
   groups: "Fellowship and study groups",
   serve: "Volunteer in a department",
-  transport: "Rides to church",
   feedback: "Tell your church what could be better",
 };
 
@@ -644,8 +614,7 @@ function TourDoors() {
     setOrder((current) => current ?? look.tourOrder ?? []);
   }, [look]);
   if (!look || !off || !order) return <p className="pb-quiet mg-pad">Opening the Tour…</p>;
-  // Phaneroo-only doors show for Phaneroo only.
-  const doors = TOUR_DOORS.filter((door) => look.phaneroo || !(PHANEROO_ONLY_DOORS as readonly string[]).includes(door.key));
+  const doors = TOUR_DOORS;
   const keys = [...order.filter((key) => doors.some((door) => door.key === key)), ...doors.map((door) => door.key).filter((key) => !order.includes(key))];
 
   async function toggle(key: string) {
@@ -1235,23 +1204,3 @@ function ReportCard({ report, onDone }: { report: TroubleReport; onDone: () => v
   );
 }
 
-/** For the Manage tab in the bottom bar: is there something waiting (join requests, new reports)? */
-export function useManageWaiting(access: ManageAccess | null) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!access?.ok || access.acting) return;
-    if (!access.sections.includes("members") && !access.sections.includes("reports")) return;
-    let cancel = false;
-    const load = () =>
-      shared("manageOverview", () => manageOverview())
-        .then((value) => !cancel && setCount((value.waiting ?? 0) + (value.newReports ?? 0)))
-        .catch(() => undefined);
-    void load();
-    const timer = window.setInterval(load, 60000);
-    return () => {
-      cancel = true;
-      window.clearInterval(timer);
-    };
-  }, [access?.ok, access?.acting, access?.sections.join(",")]);
-  return count;
-}

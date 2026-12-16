@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { ManageDashboard } from "@/components/porch/manage";
 
 /** 9 Dec 2026: the Manage dashboard (?s= section, ?f= filter or sub-page). */

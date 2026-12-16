@@ -155,6 +155,11 @@ try {
   const ann = await person("Ann Admin", "ann@two-church.test"); // the very first account in this database
   const annState = await helper("person", { email: ann.email });
   record("foundation", "joining", "A new account joins no church by itself (no more \"everyone joins Phaneroo\")", annState.porch_id === null || annState.porch_id === undefined, `porch ${annState.porch_id}`);
+  // 16 Dec 2026: restored on today's code (these privacy checks were lost when their old functions were removed).
+  const wrongCode = await ann.call("lib/porch/porch-join.ts", "checkInvite", { code: "NOT-A-CODE" });
+  const wrongAsk = await ann.call("lib/porch/membership.ts", "requestToJoin", { code: "NOT-A-CODE", fullName: "Ann Admin", phone: "+256700000001", city: "Mbarara" }).catch(() => ({ ok: false }));
+  const annAfterWrong = await helper("person", { email: ann.email });
+  record("foundation", "joining", "A wrong invite code finds no church and joins nothing", wrongCode?.ok === false && wrongAsk?.ok === false && (annAfterWrong.porch_id === null || annAfterWrong.porch_id === undefined));
   const oldName = await ann.call("lib/porch/porch-join.ts", "checkInvite", { code: "PHANEROO-MBARARA" });
   const phanerooCode = (await helper("porchInfo", { name: "Phaneroo Ministries Mbarara" })).porch?.invite_code;
   record("foundation", "joining", "Invite codes are random (no more name codes like PHANEROO-MBARARA)", /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(phanerooCode ?? "") && oldName?.ok === false, `${phanerooCode} ${JSON.stringify(oldName).slice(0, 120)}`);
@@ -407,6 +412,9 @@ try {
   record("isolation", "people", "Ben can't open Ann's profile", !JSON.stringify(benSees ?? {}).includes("Ann Admin"));
 
   await helper("makeAdmin", { email: ben.email, porchId: porchB }); // Ben runs Porch B, so his admin tools are tested too
+  // 16 Dec 2026: restored on today's code (these privacy checks were lost when their old functions were removed).
+  const benMembers = await ben.call("lib/porch/manage.ts", "manageMembers");
+  record("isolation", "people", "Ben's member list in Manage (as Porch B's admin) does not list Ann or Abe", !has(benMembers, "Ann Admin") && !has(benMembers, "Abe Member"), JSON.stringify(benMembers).slice(0, 120));
 
   // ---- Feed: Ben must be refused, not just kept from seeing ----
   const abeReply = await abe.call("lib/porch/api.ts", "addComment", { postId, body: "Amen from Abe" });
@@ -491,6 +499,9 @@ try {
   // 13 Dec 2026: Porch A's office is made on the new Offices (the old offices code is gone).
   const abeMakes = await abe.call("lib/porch/office-desk.ts", "deskCreate", { template: "pastor", name: "Abe's office", actions: ["chat"] });
   record("sanity", "offices", "A member (Abe) can't create an office", abeMakes?.ok === false);
+  // 16 Dec 2026: restored on today's code (these privacy checks were lost when their old functions were removed).
+  const annStart = await ann.call("lib/porch/office-desk.ts", "deskHome");
+  record("isolation", "offices", "A new church starts with no offices (Phaneroo's are not copied in)", Array.isArray(annStart?.offices) && annStart.offices.length === 0, JSON.stringify(annStart?.offices ?? annStart).slice(0, 120));
   const annMakes = await ann.call("lib/porch/office-desk.ts", "deskCreate", { template: "pastor", name: "Office of the Pastor", description: "Porch A's pastor", actions: ["thanks", "chat", "appoint", "calendar", "account", "official"], head: ann.userId });
   record("sanity", "offices", "Ann (A's Lead admin) creates the Office of the Pastor and heads it", annMakes?.ok === true && annMakes.key === "pastor", JSON.stringify(annMakes));
   // 12 Dec 2026 (Part B): members write through the new offices (office-desk.ts); Ann (the head) is on its team.
@@ -511,6 +522,17 @@ try {
   const benOffices = await ben.call("lib/porch/office-desk.ts", "deskHome");
   record("isolation", "offices", "Ben's offices list shows none of Porch A's heads", Array.isArray(benOffices?.offices) && !has(benOffices, "Ann Admin"));
   await ben.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head",  key: "pastor", userId: ben.userId });
+  // 16 Dec 2026: restored on today's code (these privacy checks were lost when their old functions were removed).
+  const annRenamesB = await ann.call("lib/porch/offices.ts", "updateOffice", { key: "youth-desk-b", name: "Taken over", actions: ["chat"] }).catch(() => ({ ok: false }));
+  const annRemovesB = await ann.call("lib/porch/offices.ts", "removeOffice", { key: "youth-desk-b" }).catch(() => ({ ok: false }));
+  const benStill = await ben.call("lib/porch/office-desk.ts", "deskHome");
+  record("isolation", "offices", "Ann can't rename or remove Porch B's office", annRenamesB?.ok === false && annRemovesB?.ok === false && has(benStill, "Youth Desk B") && !has(benStill, "Taken over"));
+  const benPicker = await ben.call("lib/porch/office-desk.ts", "deskPeople", { key: "pastor" });
+  record("isolation", "offices", "Ben's office-team picker shows only his own church", benPicker?.ok === true && !has(benPicker, "Ann Admin") && !has(benPicker, "Abe Member"), JSON.stringify(benPicker).slice(0, 120));
+  const benHeadsAnn = await ben.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head", key: "pastor", userId: ann.userId });
+  record("isolation", "offices", "Ben is refused when he makes Ann (Porch A) a head", benHeadsAnn?.ok === false);
+  const annStillHead = await ann.call("lib/porch/office-desk.ts", "deskOffice", { key: "pastor" });
+  record("isolation", "offices", "Ben choosing B's head doesn't change A's head", has(annStillHead, "Ann Admin") && !has(annStillHead, "Ben Other"));
   const abeOpensB = await abe.call("lib/porch/office-desk.ts", "deskOffice", { key: "youth-desk-b" });
   record("isolation", "offices", "Abe can't open Porch B's office by its name", abeOpensB?.ok === false);
   const abeWritesB = await abe.call("lib/porch/office-desk.ts", "deskSend", { key: "youth-desk-b", room: "chat", body: "Sneaking into B" });
@@ -585,11 +607,11 @@ try {
   const faqAfterRemove = await abe.call("lib/porch/faq.ts", "loadFaq");
   record("sanity", "settings", "The platform owner removes it again", !has(faqAfterRemove, "A test question?"));
   record("sanity", "settings", "Members never see the owner's \"to check\" marks", (abeFaq ?? []).every((item) => item.check === false));
-  const abeDoors = await abe.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["my20"] });
+  const abeDoors = await abe.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["events"] });
   record("sanity", "settings", "A member (Abe) can't switch Tour doors off", abeDoors?.ok === false);
-  const allOff = await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["pray", "my20", "events", "groups", "serve", "transport", "feedback"] });
+  const allOff = await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["pray", "events", "groups", "serve", "feedback"] });
   record("sanity", "settings", "A porch must keep at least one Tour door", allOff?.ok === false);
-  // My 20 and Transport are always off outside Phaneroo (7 Dec 2026), so Ben switches off Pray.
+  // Ben switches off Pray for Porch B.
   const benDoors = await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: ["pray"] });
   const benDoorLook = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
   const abeDoorLook = await abe.call("lib/porch/porch-look.ts", "myPorchLook");
@@ -658,26 +680,14 @@ try {
   const benServeForm = await ben.call("lib/porch/serve.ts", "loadServe");
   record("isolation", "serve", "A Serve form belongs to its church: Abe sees his A form; Ben (B) has none", abeServeForm?.sent === true && abeServeForm?.form?.lastName === "Servant" && benServeForm?.sent === false);
 
-  // ---- Transport, My 20 and its text messages ----
-  // 7 Dec 2026 (JT's decision A01–A04): these are Phaneroo Ministries Mbarara's alone. Porch A and
-  // Porch B are other churches, so every one of these is now refused for them (the old checks of
-  // A-versus-B privacy became "nobody outside Phaneroo gets in").
-  const outside = (p) => p.then((r) => r?.ok === false).catch((e) => String(e).includes("only for Phaneroo"));
-  const transportRefused = [
-    await outside(abe.call("lib/porch/transport.ts", "saveTransport", { place: "Kakoba", venue: "pmm" })),
-    await outside(ann.call("lib/porch/transport.ts", "loadTransport")),
-    await outside(ben.call("lib/porch/transport.ts", "loadTransport")),
-    await outside(ben.call("lib/porch/transport-board.ts", "setTransportTeam", { userId: abe.userId, on: true })),
-    await outside(ann.call("lib/porch/transport-board.ts", "listTransportTeam")),
+  // ---- My 20 and Transport (16 Dec 2026): Phaneroo's alone, removed for good with the Phaneroo porch ----
+  const removed = (p) => p.then(() => false).catch(() => true);
+  const removedAddresses = [
+    await removed(abe.call("lib/porch/transport.ts", "loadTransport")),
+    await removed(ben.call("lib/porch/transport-board.ts", "listTransportTeam")),
+    await removed(abe.call("lib/porch/my20.ts", "loadMyTwenty")),
   ];
-  record("isolation", "transport", "Transport is refused to Porch A and Porch B (Phaneroo only)", transportRefused.every(Boolean), transportRefused.join(","));
-  const my20Refused = [
-    await outside(abe.call("lib/porch/my20.ts", "saveMyTwenty", { rows: [{ name: "Abe friend", phone: "+256700000001" }], centre: "Kakoba" })),
-    await outside(ann.call("lib/porch/my20.ts", "downloadMyTwenty")),
-    await outside(ben.call("lib/porch/my20.ts", "resetMyTwenty")),
-    await outside(abe.call("lib/porch/my20.ts", "loadMyTwenty")),
-  ];
-  record("isolation", "my20", "My 20 is refused to Porch A and Porch B (Phaneroo only)", my20Refused.every(Boolean), my20Refused.join(","));
+  record("isolation", "transport", "My 20 and Transport are gone: nobody in any church can reach their old server actions", removedAddresses.every(Boolean), removedAddresses.join(","));
   await ben.call("lib/porch/office-desk.ts", "deskSetTeam", { position: "head",  key: "missions", userId: ben.userId });
 
   // ---- Pray (prayer music) ----
@@ -992,6 +1002,8 @@ try {
   // N7: while Abe acts as the ministry, nobody reaches him as a church member, and he reaches nobody.
   const annToActing = await ann.call("lib/porch/api.ts", "sendMessage", { userId: abe.userId, body: "Are you there, Abe?" });
   const actingToAnn = await abe.call("lib/porch/api.ts", "sendMessage", { userId: ann.userId, body: "Sent as the ministry" });
+  // 16 Dec 2026: restored on today's code (these privacy checks were lost when their old functions were removed).
+  record("isolation", "chat", "N7: acting as a ministry, Abe can't message his church (and Ann can't message him)", annToActing?.ok === false && actingToAnn?.ok === false);
   const teamNote = await abe.call("lib/porch/porch-join.ts", "sendMinistryTeamMessage", { body: "Team note from Abe" });
   const teamList = await abe.call("lib/porch/porch-join.ts", "ministryTeamMessages");
   record("sanity", "chat", "N7: the ministry's admins write to each other in Team messages", teamNote?.ok === true && has(teamList, "Team note from Abe"));
@@ -1443,6 +1455,9 @@ try {
   const benSeesAbe = await ben.call(MB, "memberDetailsOf", { userId: abe.userId });
   record("isolation", "branches", "Neither church's admins see the other's member details (phones)", brAnnSeesCara?.ok === false && benSeesAbe?.ok === false);
   const annOfficesLinked = await ann.call("lib/porch/office-desk.ts", "deskHome");
+  // 16 Dec 2026: restored on today's code (these privacy checks were lost when their old functions were removed).
+  const annOpensB = await ann.call("lib/porch/office-desk.ts", "deskOffice", { key: "youth-desk-b" });
+  record("isolation", "branches", "The main church can't see or open the branch's offices", !has(annOfficesLinked, "Youth Desk B") && annOpensB?.ok !== true);
   const annDmCara = await ann.call("lib/porch/api.ts", "sendMessage", { userId: cara.userId, body: "Main church writing to a branch member" });
   record("isolation", "branches", "The main church's admin can't message the branch's members", annDmCara?.ok !== true);
   const caraNow = await helper("person", { email: cara.email });
@@ -1528,11 +1543,6 @@ try {
   // ---------------- 7 Dec 2026: JT's decisions after the feature audit ----------------
   console.log("\nAfter the feature audit (7 Dec)");
   const a7_refused = (promise) => promise.then((r) => r?.ok === false).catch(() => true);
-  // A01–A04: My 20, Transport, the H.O.O board and "Message the My 20s" are Phaneroo's alone.
-  const a7_benMy20 = await a7_refused(ben.call("lib/porch/my20.ts", "loadMyTwenty"));
-  const a7_benTransport = await a7_refused(ben.call("lib/porch/transport.ts", "loadTransport"));
-  const a7_oliveMy20 = await olive.call("lib/porch/my20.ts", "loadMyTwenty").then(() => true).catch((e) => !String(e).includes("only for Phaneroo"));
-  record("sanity", "audit", "My 20 and Transport answer Phaneroo's members but refuse another church", a7_benMy20 && a7_benTransport && a7_oliveMy20);
   const a7_benLook = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
   await ben.call("lib/porch/porch-look.ts", "setTourDoors", { off: [] }).catch(() => null);
   const a7_benLookAfter = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
@@ -1540,8 +1550,8 @@ try {
   record(
     "sanity",
     "audit",
-    "Another church can't see or switch on the My 20 and Transport doors; Phaneroo can",
-    ["my20", "transport"].every((d) => a7_benLook?.tourOff?.includes(d) && a7_benLookAfter?.tourOff?.includes(d)) && a7_benLook?.phaneroo === false && a7_oliveLook?.phaneroo === true,
+    "Phaneroo's own wording is Phaneroo's alone; another church's Tour shows only the usual doors",
+    a7_benLook?.phaneroo === false && a7_oliveLook?.phaneroo === true && !["my20", "transport"].some((d) => JSON.stringify(a7_benLookAfter?.tourOrder ?? []).includes(d)),
   );
   // A05, A06, R01: switched off on the server too, not just hidden.
   // A11: My Space is off; what people wrote there is now in their My notebook.
@@ -1753,6 +1763,8 @@ try {
   record("sanity", "details", "…a church with no country set keeps an old number as it was (no guessed code)", annTidied?.details?.phone === "0700 000098", annTidied?.details?.phone ?? "");
   record("sanity", "settings", "Church names already saved get capital first letters (small joining words stay)", kName === "Porch K of the Hills", kName ?? "");
   const kOffice = await kim.call("lib/porch/office-desk.ts", "deskCreate", { template: "custom",  name: "office of the treasurer", description: "", actions: ["chat"] });
+  const kOffices = await kim.call("lib/porch/office-desk.ts", "deskHome").catch(() => null);
+  record("sanity", "offices", "A new office's name gets capital first letters", kOffice?.ok === true && JSON.stringify(kOffices ?? "").includes("Office of the Treasurer"), kOffice?.error ?? "");
   const kMinistry = await kit.call("lib/porch/porch-join.ts", "startPorch", { kind: "ministry", name: "voices of kisumu", country: "Kenya", ministryType: "music", description: ABE_WHAT });
   const kMinistryRow = (await helper("porchInfo", { name: "Voices of Kisumu" }))?.porch;
   record("sanity", "starting", "A new ministry's name gets capital first letters", kMinistry?.ok === true && kMinistryRow?.name === "Voices of Kisumu", kMinistry?.error ?? "");
@@ -1796,7 +1808,7 @@ try {
     await ux.setViewportSize({ width: 360, height: 740 });
     const open = async (path) => {
       await ux.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-      await ux.waitForSelector(".pb-nav, .pb-convo-head", { timeout: 60000 }).catch(() => {});
+      await ux.waitForSelector(".fr-menu, .pb-convo-head", { timeout: 60000 }).catch(() => {});
       await wait(1500);
     };
     const backAt = () =>
@@ -1809,7 +1821,7 @@ try {
       );
     const navCovered = () =>
       ux.evaluate(() => {
-        const nav = document.querySelector(".pb-nav");
+        const nav = document.querySelector(".fr-menu");
         if (!nav) return "";
         const r = nav.getBoundingClientRect();
         if (r.height < 1) return "";
@@ -1885,7 +1897,7 @@ try {
         const list = document.querySelector(".pc-chat-list")?.getBoundingClientRect();
         const convo = document.querySelector(".pc-chat-open .pc-thread")?.getBoundingClientRect();
         const box = document.querySelector(".pc-chat-open textarea, .pc-chat-open [contenteditable='true']")?.getBoundingClientRect();
-        const nav = document.querySelector(".pb-nav")?.getBoundingClientRect();
+        const nav = document.querySelector(".fr-menu")?.getBoundingClientRect();
         return {
           side: Boolean(list && convo && list.width > 200 && convo.left >= list.right - 1 && convo.width > 300),
           box: Boolean(box && box.height > 0 && nav && box.bottom <= nav.top + 1),
@@ -1974,7 +1986,7 @@ try {
     });
     await pr.setViewportSize({ width: 360, height: 740 });
     await pr.goto(`${BASE}/next`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await pr.waitForSelector(".pb-nav", { timeout: 60000 }).catch(() => {});
+    await pr.waitForSelector(".fr-menu", { timeout: 60000 }).catch(() => {});
     await wait(2500);
     await pr.getByText(/^Pray\b/).first().click({ timeout: 8000 }).catch(() => {});
     await wait(2500);
@@ -1983,7 +1995,7 @@ try {
         const a = document.getElementById("pb-bg-player");
         const md = navigator.mediaSession?.metadata;
         const mini = document.querySelector(".mini-player");
-        const nav = document.querySelector(".pb-nav");
+        const nav = document.querySelector(".fr-menu");
         const m = mini?.getBoundingClientRect();
         const n = nav?.getBoundingClientRect();
         return {
@@ -2036,7 +2048,7 @@ try {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     record("sanity", "prayer", "…it keeps playing while the app is hidden (another app, or the screen locked)", hidden.playing, JSON.stringify(hidden));
-    await pr.locator(".pb-nav a[href^='/read']").first().click().catch(() => {});
+    await pr.locator(".fr-menu a[href^='/read']").first().click().catch(() => {});
     await wait(2500);
     const elsewhere = await state();
     record("sanity", "prayer", "…and on other screens, with a mini-player just above the menu bar (not over it)", elsewhere.playing && /Praying/.test(elsewhere.mini) && elsewhere.miniAbove, JSON.stringify(elsewhere));
@@ -2052,7 +2064,7 @@ try {
     const stopped = await state();
     record("sanity", "prayer", "…lock-screen Stop stops it cleanly (silence, no controls, no mini-player)", !stopped.playing && !stopped.src && !stopped.title && !stopped.mini, JSON.stringify(stopped));
     await pr.goto(`${BASE}/next`, { waitUntil: "domcontentloaded" }).catch(() => {});
-    await pr.waitForSelector(".pb-nav", { timeout: 60000 }).catch(() => {});
+    await pr.waitForSelector(".fr-menu", { timeout: 60000 }).catch(() => {});
     await wait(2500);
     await pr.getByText(/^Pray\b/).first().click({ timeout: 8000 }).catch(() => {});
     await wait(2000);
@@ -2072,7 +2084,7 @@ try {
     const musicPage = await pr.evaluate(() => ({
       url: location.pathname,
       text: document.querySelector(".pm-page")?.textContent ?? "",
-      back: Boolean(document.querySelector(".pb-top-back")),
+      back: Boolean(document.querySelector(".fr-back")),
     }));
     record("sanity", "prayer", "Admins have \"Change prayer music\" in the Pray door; it opens the Prayer music page (with Back)", changeText === "Change prayer music" && musicPage.url === "/prayer-music" && musicPage.back, JSON.stringify({ changeText, url: musicPage.url, back: musicPage.back }));
     record("sanity", "prayer", "…the page shows the current music (with Play), Upload, Paste link (with Preview) and Remove", ["our-prayer.mp3", "Play", "Upload a sound file", "Paste a link", "Preview", "Save link", "Remove (use the built-in music)"].every((w) => musicPage.text.includes(w)), musicPage.text.slice(0, 400));
@@ -2231,7 +2243,7 @@ try {
     record("isolation", "read", "Another church can't open Porch A's book cover", benCover.status === 404, String(benCover.status));
     await abe.page.locator(".read-book", { hasText: "Test Book Alpha" }).click({ timeout: 5000 }).catch(() => {});
     await wait(2500);
-    const opened = await abe.page.evaluate(() => ({ reading: document.body.classList.contains("pc-reading"), back: Boolean(document.querySelector(".pb-top-back")), full: Boolean(document.querySelector(".read-full-btn")) }));
+    const opened = await abe.page.evaluate(() => ({ reading: document.body.classList.contains("pc-reading"), back: Boolean(document.querySelector(".fr-back")), full: Boolean(document.querySelector(".read-full-btn")) }));
     record("sanity", "read", "…tapping a cover opens the book in the reader, with Back and full screen", opened.reading && opened.back && opened.full, JSON.stringify(opened));
     await abe.page.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
     await abe.page.waitForSelector(".mbk-page", { timeout: 60000 }).catch(() => {});
@@ -2289,7 +2301,7 @@ try {
     // What the person sees: is the menu showing anywhere but the very bottom of the screen?
     const menu = (pg) =>
       pg.evaluate(() => {
-        const nav = document.querySelector(".pb-nav");
+        const nav = document.querySelector(".fr-menu");
         if (!nav) return { shown: false, typing: document.body.classList.contains("pb-typing") };
         const box = nav.getBoundingClientRect();
         const shown = getComputedStyle(nav).display !== "none" && box.height > 0;
@@ -3026,10 +3038,10 @@ try {
     const pamDev = await pam.call("lib/porch/read.ts", "loadDevotionSetting").catch(() => null);
     const officeCount = Array.isArray(pamOffices) ? pamOffices.length : (pamOffices?.offices ?? []).length;
     record("sanity", "starting", "A new church called \"Phaneroo Ministries Mbarara\" starts normally, as an ordinary church (not number 1)", pamStarts?.ok === true && Number(pamPorch?.id) > 1, `${pamStarts?.error ?? ""} #${pamPorch?.id}`);
-    record("isolation", "starting", "It gets no old Phaneroo leftovers: no offices, no posts, Phaneroo-only doors off, no automatic phaneroo.org devotional", !pamOffices?.error && officeCount === 0 && (pamFeed?.posts ?? []).length === 0 && pamLook?.phaneroo !== true && (pamLook?.tourOff ?? []).includes("my20") && pamDev?.canFollowPhaneroo !== true, JSON.stringify({ officeCount, posts: (pamFeed?.posts ?? []).length, phaneroo: pamLook?.phaneroo, dev: pamDev?.canFollowPhaneroo }));
+    record("isolation", "starting", "It gets no old Phaneroo leftovers: no offices, no posts, no Phaneroo wording, no automatic phaneroo.org devotional", !pamOffices?.error && officeCount === 0 && (pamFeed?.posts ?? []).length === 0 && pamLook?.phaneroo !== true && pamDev?.canFollowPhaneroo !== true, JSON.stringify({ officeCount, posts: (pamFeed?.posts ?? []).length, phaneroo: pamLook?.phaneroo, dev: pamDev?.canFollowPhaneroo }));
     const zedLook = await zed.call("lib/porch/porch-look.ts", "myPorchLook").catch((e) => ({ error: String(e) }));
     const zedOff = zedLook?.tourOff ?? [];
-    record("isolation", "transport", "Phaneroo's own doors (My 20, Transport) stay switched off for a new church", !zedLook?.error && zedLook?.phaneroo !== true && zedOff.includes("my20") && zedOff.includes("transport"), zedLook?.error ?? JSON.stringify(zedOff));
+    record("isolation", "starting", "A new church starts with every usual Tour door on and nothing of Phaneroo's", !zedLook?.error && zedLook?.phaneroo !== true && zedOff.length === 0, zedLook?.error ?? JSON.stringify(zedOff));
     const setupErrors = serverLog.split("\n").filter((l) => /violates foreign key|error:|Error:/.test(l) && !/SSL modes|ECONNRESET|favicon/.test(l));
     record("sanity", "porches", "No errors in this copy's log", setupErrors.length === 0, setupErrors.slice(0, 3).join(" | ").slice(0, 400));
   }

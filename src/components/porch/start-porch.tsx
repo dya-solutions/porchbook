@@ -11,7 +11,7 @@ import { DESCRIPTION_MAX, DESCRIPTION_MIN, MINISTRY_TYPES, PORCH_KINDS, kindName
 import { reloadPorchLook } from "@/components/porch/pb-shell";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { CountryPicker } from "@/components/porch/country-picker";
-import { Welcome } from "@/components/porch/frame";
+import { Welcome } from "@/components/porch/auth-card";
 import { capitalWords } from "@/lib/porch/capitals";
 
 type Draft = {

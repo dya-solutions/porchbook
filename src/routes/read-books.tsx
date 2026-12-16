@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { ManageBooks } from "@/components/porch/manage-books";
 
 // 11 Dec 2026: Manage books, its own page (Back goes to Read).

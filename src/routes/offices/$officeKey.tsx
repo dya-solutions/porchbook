@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { DeskOffice } from "@/components/porch/office-desk-view";
 
 type Search = { member: string; room: string; request?: number; mine?: number; team?: boolean };

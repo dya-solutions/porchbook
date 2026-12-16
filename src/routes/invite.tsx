@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { InviteView } from "@/components/porch/invite-view";
 
 export const Route = createFileRoute("/invite")({

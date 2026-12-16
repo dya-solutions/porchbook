@@ -339,7 +339,6 @@ function EventCard({ event, founder, board, onChange }: { event: PorchEvent; fou
             {event.travel ? <W k="events.your-travel">Your travel & stay</W> : <W k="events.plan-travel">Travelling to it? Plan travel & stay</W>} {panel === "travel" ? "▴" : "→"}
           </button>
           {event.travel && panel !== "travel" ? <StayLine travel={event.travel} /> : null}
-          <p className="ev-mut"><W k="events.local-bus">Local bus from your stage? Use Transport.</W></p>
         </>
       )}
       {panel === "travel" ? <TravelPanel event={event} onSaved={onChange} /> : null}

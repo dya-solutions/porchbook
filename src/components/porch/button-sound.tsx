@@ -202,7 +202,7 @@ export function ButtonSoundSetter() {
           ? "This plays when any office in the Offices compartment is tapped. Keep it to about one second."
           : slot === 5
             ? "This plays while a finger is on a post edge, and stops when the finger lifts. A long hold plays the whole sound. Keep it very short."
-            : "This plays when Home, Tour, My 20, Pray, Previously, or Serve is pressed. Keep it under two seconds.";
+            : "This plays when Home, Tour, Pray or Serve is pressed. Keep it under two seconds.";
 
   return (
     <div className="mt-3 grid gap-2">

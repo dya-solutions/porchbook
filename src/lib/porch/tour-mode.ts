@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 
 import { closeLayer, currentLayerTag, dropLayer, openLayer, retagLayer } from "@/lib/porch/back-stack";
 import { createPortal } from "react-dom";
 
-export type TourMode = "twenty" | "events" | "worship" | "serve" | "transport" | "groups" | "offices" | "feedback" | "clinic" | "call";
+export type TourMode = "events" | "worship" | "serve" | "groups" | "offices" | "feedback" | "clinic" | "call";
 
 let mode: TourMode | null = null;
 const listeners = new Set<() => void>();
@@ -57,7 +57,7 @@ export function closeTourMode() {
   emit();
 }
 
-const MODES = new Set<string>(["twenty", "events", "worship", "serve", "transport", "groups", "offices", "feedback", "clinic", "call"]);
+const MODES = new Set<string>(["events", "worship", "serve", "groups", "offices", "feedback", "clinic", "call"]);
 /** Back on Tour: reopen the panel that was open when we left. */
 export function restoreTourMode() {
   const tag = currentLayerTag();

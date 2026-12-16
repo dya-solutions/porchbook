@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { MessagesRail } from "@/components/porch/messages-view";
 import { ChatList } from "@/components/porch/chat-screens";
 

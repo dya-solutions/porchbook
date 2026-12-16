@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { getBearerToken } from "@/lib/auth/client";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { fieldClass, primaryButtonClass } from "@/components/porch/bits";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { DevotionRead } from "@/components/porch/devotion-read";

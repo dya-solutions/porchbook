@@ -100,6 +100,10 @@ function ensure(sql: Sql) {
     // "Get your porch ready": a Lead admin can hide the checklist before it's finished.
     await sql.query("alter table porch_settings add column if not exists setup_hidden boolean not null default false");
     await sql.query("alter table porch_settings add column if not exists accent_chosen boolean not null default false");
+    // 16 Dec 2026: the member list shows each person's offices, so the offices table must be set up for
+    // churches first (on a new database, Manage can open before any office screen has).
+    const { officesReady } = await import("@/lib/porch/offices");
+    await officesReady(sql, "");
     const { ensurePublic } = await import("@/lib/porch/public-porch");
     await ensurePublic(sql);
   })().catch((error) => {

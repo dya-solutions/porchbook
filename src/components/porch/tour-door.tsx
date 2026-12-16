@@ -12,7 +12,6 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M9 10h6v11H9z" />
     </>
   ),
-  twenty: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   events: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -28,14 +27,6 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   serve: <path d="M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V4a1.5 1.5 0 0 1 3 0v6M13 10V5a1.5 1.5 0 0 1 3 0v7M16 12a1.5 1.5 0 0 1 3 0v1a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.5L7 13" />,
-  transport: (
-    <>
-      <rect x="4" y="4" width="16" height="13" rx="2" />
-      <path d="M4 11h16" />
-      <circle cx="8" cy="19" r="1.5" />
-      <circle cx="16" cy="19" r="1.5" />
-    </>
-  ),
   feedback: <path d="M4 4h16v12H8l-4 4z" />,
   offices: (
     <>

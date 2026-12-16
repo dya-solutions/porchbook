@@ -12,7 +12,7 @@ import { pauseSound, resumeSound, stopSound, useBgPlayer } from "@/lib/porch/bg-
  */
 export function measureBottomBars() {
   const height = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
-  const total = Math.round(height(".pb-nav") + height(".mini-player"));
+  const total = Math.round(height(".fr-menu") + height(".mini-player"));
   document.documentElement.style.setProperty("--pb-bottom-bars", `${total}px`);
 }
 
@@ -29,7 +29,7 @@ export function MiniPlayer() {
     const again = () => measureBottomBars();
     window.addEventListener("resize", again);
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(again);
-    const nav = document.querySelector(".pb-nav");
+    const nav = document.querySelector(".fr-menu");
     if (watch && nav) watch.observe(nav);
     return () => {
       window.removeEventListener("resize", again);

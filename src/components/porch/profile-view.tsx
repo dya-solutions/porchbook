@@ -9,7 +9,7 @@ import { getPerson, updateMe } from "@/lib/porch/api";
 import { ROOM_META, clipWords, formatWhen, wordCount, type PersonPage, type Profile } from "@/lib/porch/model";
 import { FacePicker, FounderRemoveFace } from "@/components/porch/face-picker";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
-import { AccountCard } from "@/components/porch/frame";
+import { AccountCard } from "@/components/porch/account-card";
 import { Avatar, CallLink, LinkText, PostWindow, KeptPhoto, fieldClass, quietButtonClass } from "@/components/porch/bits";
 
 export function ProfileView({ userId }: { userId: string }) {

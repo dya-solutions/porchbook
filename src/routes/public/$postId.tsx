@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { PublicPostCard } from "@/components/porch/public-views";
 import { publicPostById, type PublicPost } from "@/lib/porch/public-porch";
 

@@ -1,4 +1,4 @@
-# Phone checklist (about 10 minutes, after every update)
+# Phone checklist (about 12 minutes, after every update)
 
 Run this on your own Android phone, in Chrome, on the live site, after each update.
 The automatic tests can't feel these things. Write down the number of anything that goes wrong
@@ -49,3 +49,13 @@ The automatic tests can't feel these things. Write down the number of anything t
 19. **Alerts:** send yourself a chat message from the other account with the app closed. An alert arrives,
     and tapping it opens that chat.
 20. **Look:** text is readable, nothing runs off the right edge, light and dark both look right.
+
+## The frame (new in R1, 16 Dec 2026)
+21. **Top bar and menu bar** look as before: olive top bar with your church's name and what the screen is;
+    the menu bar at the bottom with the tab you're on in a soft olive pill. In Dark too (Your account → Look).
+22. **Counts:** send a message from the other account. Within about 10 seconds the Chat tab shows a count.
+    Admins: the Manage count appears for a join request.
+23. **No signal:** turn on Airplane mode, open a tab you haven't opened yet, then turn it off. The screen
+    says it's trying again and fills in by itself within a few seconds (no reload needed).
+24. **Something new:** after an update, a small note "Something new on Porchbook · tap Refresh" appears
+    above the menu bar (never on top of it). Refresh keeps you on the same screen.

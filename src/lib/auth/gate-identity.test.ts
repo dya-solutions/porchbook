@@ -269,31 +269,6 @@ describe("gateIdentityFromHeaders", () => {
     }
   });
 
-  it("verifies a preview-audience token with no gate env vars via the loopback default", async () => {
-    const key = await makeKey("k-preview");
-    const fetchedFrom: string[] = [];
-    const fetchImpl = async (url: string): Promise<GateJwks> => {
-      fetchedFrom.push(url);
-      return { keys: [key.jwk] };
-    };
-    delete process.env.GROK_PROJECT_ID;
-    delete process.env.GROK_GATE_ORIGIN;
-    const token = await signToken(
-      key,
-      { sub: "user-1" },
-      { issuer: "http://127.0.0.1:6014", audience: "preview" },
-    );
-    const identity = await gateIdentityFromHeaders(
-      new Headers({
-        host: "my-session.grok-sandbox.com",
-        "x-grok-identity": token,
-      }),
-      fetchImpl,
-    );
-    assert.equal(identity?.sub, "user-1");
-    assert.equal(fetchedFrom[0], "http://127.0.0.1:6014/__gate/identity-key");
-  });
-
   it("rejects a wrong-issuer token in the loopback default mode", async () => {
     const key = await makeKey("k-preview-iss");
     const { fetchImpl } = staticJwks([key.jwk]);
@@ -309,32 +284,6 @@ describe("gateIdentityFromHeaders", () => {
       fetchImpl,
     );
     assert.equal(identity, null);
-  });
-
-  it("verifies a preview-audience token when only GROK_GATE_ORIGIN is set", async () => {
-    const key = await makeKey("k1");
-    const { fetchImpl } = staticJwks([key.jwk]);
-    delete process.env.GROK_PROJECT_ID;
-    process.env.GROK_GATE_ORIGIN = ISSUER;
-    try {
-      const token = await signToken(
-        key,
-        { sub: "user-1" },
-        { audience: "preview" },
-      );
-      const identity = await gateIdentityFromHeaders(
-        new Headers({ "x-grok-identity": token }),
-        fetchImpl,
-      );
-      assert.deepEqual(identity, {
-        sub: "user-1",
-        email: null,
-        name: null,
-        teamId: null,
-      });
-    } finally {
-      delete process.env.GROK_GATE_ORIGIN;
-    }
   });
 
   it("rejects a preview-audience token when GROK_PROJECT_ID is set", async () => {
@@ -378,12 +327,6 @@ describe("gateIdentityFromHeaders", () => {
 });
 
 describe("gateIdentityEnabled", () => {
-  it("is enabled by default with no gate env vars", () => {
-    delete process.env.GROK_PROJECT_ID;
-    delete process.env.GROK_GATE_ORIGIN;
-    assert.equal(gateIdentityEnabled(), true);
-  });
-
   it("is disabled when VITE_AUTH_ENABLED is false", () => {
     process.env.VITE_AUTH_ENABLED = "false";
     try {

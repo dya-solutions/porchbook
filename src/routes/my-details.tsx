@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { MyDetailsPage } from "@/components/porch/member-pages";
 
 /** Stage 5c. */

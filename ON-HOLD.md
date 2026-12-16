@@ -55,6 +55,27 @@ human Runyankore and Luganda devotionals were separate and are not affected.
 Calls with many people, including an "open porch call" anyone in the church could join from the
 Call door on the tour. (One-to-one calls are separate and stay.)
 
+### My 20 (removed 16 Dec 2026)
+A Tour door built for Phaneroo Ministries Mbarara's "31st Night of Prayer". Each member wrote the
+20 people they were reaching (a name and a phone number each, Uganda's code unless changed), could
+paste a whole list at once, named their Manifest centre, and downloaded their own list as a PDF.
+The church's admins downloaded everyone's lists as one PDF (and a "same people" PDF of names
+listed by more than one member), and could reset every list after downloading "All before Delete".
+The Missions office could text the people on the lists. Saved lists (the `my_twenty` table) are
+kept in the database.
+
+### Transport (removed 16 Dec 2026)
+A Tour door built for Phaneroo: members asked for a free ride to a church event (their division,
+pickup point, which venue, whether they needed a ride back, and a phone number if they wanted a
+call). The Transport team saw the pickup points, grouped people into buses and stops, sent each
+person their bus and pickup time ("ride news" popped up in the app), and downloaded driver sheets.
+Members could ask to join the Transport team ("ask news" told the team). Saved data (the
+`transport_*` tables and the Transport-team flag on profiles) is kept in the database. The
+Transport team still sees the Events guest board, as Hospitality does.
+
+To bring either back for every church, build it fresh on the new foundations (REBUILD-PLAN.md)
+with church tags and the two-church test.
+
 ## Removed for good (replaced by something better)
 
 - **Old offices**: the old office page with rooms, "Accountability" and "Official" (office-holder

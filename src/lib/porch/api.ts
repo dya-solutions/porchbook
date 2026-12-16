@@ -1493,27 +1493,3 @@ async function waitingForAnswer(sql: Sql, postId: number, askedTo: string, userI
   return answered.length === 0;
 }
 
-/** The porch guy tells someone once that a question was asked of them. */
-export const askNews = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const sql = await getSql();
-    await ensurePostPhoto(sql);
-    const rows = await sql.query<{ id: number; name: string | null }>(
-      `select p.id, a.display_name as name from posts p join profiles a on a.user_id = p.author_id
-        where p.asked_to = $1 and not p.asked_seen
-          and not exists (select 1 from comments c where c.post_id = p.id and c.author_id = p.asked_to)
-        order by p.created_at desc limit 5`,
-      [context.userId],
-    );
-    return { asks: rows.map((r) => ({ id: num(r.id), name: r.name || "Someone" })) };
-  });
-
-export const seenAskNews = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const sql = await getSql();
-    await ensurePostPhoto(sql);
-    await sql.query("update posts set asked_seen = true where asked_to = $1", [context.userId]);
-    return { ok: true as const };
-  });

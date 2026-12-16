@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { shown } from "@/lib/porch/on-hold";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { CallsHome } from "@/components/porch/calls-home";
 import { answeringFromNotification } from "@/components/porch/call-screen";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";

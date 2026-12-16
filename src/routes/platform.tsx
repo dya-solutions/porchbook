@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { PorchApprovals } from "@/components/porch/porch-approvals";
 
 /** 10 Dec 2026: the platform owner's Platform section (waiting porches, all porches, owner tools). */

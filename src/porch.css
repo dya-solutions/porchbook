@@ -1,0 +1,521 @@
+/*
+ * Porchbook's clean styles (R1, 16 December 2026, REBUILD-PLAN.md rule 9).
+ *
+ * The one stylesheet for everything rebuilt. It replaces the old styles.css and pb.css area by area:
+ * each stage adds its own section here and deletes its old rules there; R9 deletes the old files.
+ *
+ * Colours: always the --pb-* variables, which brand.ts puts on the page from brand/BRAND.md (Light or
+ * Dark, chosen by each member; the church's accent for its own touches only). Fonts: Fredoka for titles,
+ * Source Sans 3 for text. Every tap target is at least 44 px (UX-RULES.md rule 5).
+ *
+ * Class names: fr-… the frame around every screen; ui-… shared pieces (buttons, cards, notes).
+ */
+
+/* ===================== 1. Tokens ===================== */
+:root {
+  /* Brand, Light (brand/BRAND.md), until the member's own look is put on the page. */
+  --pb-bg: #f7f5ee;
+  --pb-card: #ffffff;
+  --pb-text: #1f2416;
+  --pb-quiet: #5c6452;
+  --pb-main: #576c31;
+  --pb-on-main: #ffffff;
+  --pb-olive-deep: #3f4f22;
+  --pb-olive-tint: #e6ebd8;
+  --pb-border: #e2e5d6;
+  --pb-bar: #576c31;
+  --pb-on-bar: #ffffff;
+  --pb-accent: #8a5e0e;
+  --pb-on-accent: #ffffff;
+
+  --font-title: Fredoka, "Source Sans 3", system-ui, sans-serif;
+  --font-text: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --tap: 44px;
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 24px;
+  --round-s: 12px;
+  --round-m: 18px;
+  --round-l: 24px;
+  --column: 45rem; /* reading screens on tablets and computers (UX-RULES.md rule 7) */
+  --menu-h: calc(4.25rem + env(safe-area-inset-bottom));
+  --danger: #b3261e;
+}
+html.pb-dark {
+  --danger: #f0907e;
+}
+
+/* ===================== 2. The frame around every screen ===================== */
+
+/* The whole screen: top bar, screen area, menu bar. Exactly the phone's height; the screen area scrolls. */
+.fr-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  padding-top: var(--radio-strip, 0px);
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+}
+.fr-head {
+  flex: none;
+}
+
+/* ---- Top bar: olive with white words in Light; the night card in Dark ---- */
+.fr-top {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+  background: var(--pb-bar);
+  color: var(--pb-on-bar);
+}
+.fr-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 13px;
+  padding: 0;
+  background: var(--pb-accent);
+  color: var(--pb-on-accent);
+  font: 700 15px var(--font-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pb-on-bar) 55%, transparent);
+}
+button.fr-logo {
+  cursor: pointer;
+}
+.fr-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  margin-left: -8px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fr-back:active {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.fr-title {
+  flex: 1;
+  min-width: 0;
+}
+.fr-church {
+  margin: 0;
+  font: 500 19px/1.15 var(--font-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fr-screen-name {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--pb-on-bar) 78%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fr-bell {
+  flex: none;
+  display: flex;
+}
+/* The notifications bell (rebuilt with the Porch in R2) wears the bar's colours. */
+.fr-bell .note-bell {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap) !important;
+  height: var(--tap) !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid color-mix(in srgb, var(--pb-on-bar) 35%, transparent) !important;
+  background: transparent !important;
+  color: var(--pb-on-bar) !important;
+  box-shadow: none !important;
+}
+.fr-bell .note-bell b {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--pb-accent) !important;
+  color: var(--pb-on-accent) !important;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.fr-me {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pb-on-bar) 18%, transparent);
+  color: var(--pb-on-bar);
+  font: 700 14px var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.fr-me img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fr-top :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* ---- The screen area ---- */
+.fr-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.fr-body.is-full {
+  display: flex;
+  flex-direction: column;
+}
+/* Every other screen: a column in the middle, with a side panel on computers when the screen has one. */
+.fr-body.is-column {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap-4);
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+}
+.fr-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.fr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.fr-rail {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .fr-body.is-column {
+    padding-inline: 24px;
+  }
+  .fr-body.has-rail {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+  .fr-rail {
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* ---- The menu bar: the card colour with an olive line; the tab you're on is a soft olive pill ---- */
+.fr-menu {
+  flex: none;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px max(4px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  background: var(--pb-card);
+  border-top: 2px solid var(--pb-main);
+}
+.fr-menu a {
+  flex: 0 1 96px;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 16px;
+  color: color-mix(in srgb, var(--pb-quiet) 80%, var(--pb-card));
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+/* Seven tabs (an admin who is also the platform owner): smaller words so every label still shows. */
+.fr-menu.is-crowded a {
+  padding-inline: 2px;
+  font-size: 11px;
+}
+.fr-menu a > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fr-menu a.is-on {
+  background: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card));
+  color: var(--pb-olive-deep);
+  font-weight: 800;
+}
+.fr-menu a.is-on svg {
+  fill: var(--pb-main);
+  stroke: var(--pb-main);
+}
+/* Little details inside a filled icon (a door knob, windows) are cut out in the pill's colour. */
+.fr-menu a svg .pb-ico-cut {
+  fill: none;
+}
+.fr-menu a.is-on svg .pb-ico-cut {
+  stroke: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card));
+}
+html.pb-dark .fr-menu a {
+  color: color-mix(in srgb, var(--pb-quiet) 85%, var(--pb-card));
+}
+html.pb-dark .fr-menu a.is-on {
+  background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
+  color: var(--pb-text);
+}
+html.pb-dark .fr-menu a.is-on svg .pb-ico-cut {
+  stroke: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
+}
+.fr-menu a:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 1px;
+}
+.fr-tab-icon {
+  position: relative;
+  display: flex;
+}
+/* Unread counts wear the church's accent. */
+.fr-count {
+  position: absolute;
+  top: -6px;
+  left: calc(100% - 8px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pb-accent);
+  color: var(--pb-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* When the bars step aside (the contracts old screens rely on until their own stage). */
+@media (pointer: coarse) {
+  body.pb-typing .fr-menu {
+    display: none;
+  }
+}
+body.pb-read-full .fr-top,
+body.pb-read-full .fr-menu {
+  display: none;
+}
+/* Inside a conversation on a phone, the conversation's own header is the top bar and the typing box
+   sits at the bottom; on a tablet Chat shows two panels with the bars (except outside Chat). */
+@media (max-width: 1023px) {
+  body.pb-in-convo:not(:has(.pc-chat)) .fr-top,
+  body.pb-in-convo:not(:has(.pc-chat)) .fr-menu {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  body.pb-in-convo .fr-top,
+  body.pb-in-convo .fr-menu {
+    display: none;
+  }
+}
+
+/* "Something new on Porchbook": a quiet note just above the menu bar (never over it). */
+.fr-update {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--pb-bottom-bars, var(--menu-h)) + 10px);
+  z-index: 40;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100vw - 24px);
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--pb-main);
+  border-radius: 22px;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.fr-update button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 14px var(--font-text);
+  cursor: pointer;
+}
+
+/* "You are no longer on this porch." */
+.fr-alone {
+  min-height: 100dvh;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--gap-5);
+  text-align: center;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+}
+.fr-alone h1 {
+  margin: 0;
+  font: 500 28px/1.2 var(--font-title);
+}
+
+/* ===================== 3. Shared pieces ===================== */
+
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap-2);
+}
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-2);
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: 1px solid var(--pb-main);
+  border-radius: 22px;
+  background: var(--pb-main);
+  color: var(--pb-on-main);
+  font: 700 15px var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-btn:active {
+  background: var(--pb-olive-deep);
+}
+.ui-btn.is-quiet {
+  background: transparent;
+  color: var(--pb-main);
+}
+html.pb-dark .ui-btn.is-quiet {
+  color: var(--pb-text);
+}
+.ui-btn:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 2px;
+}
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ui-card {
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+}
+
+/* A screen's data couldn't load: kind words and Try again. */
+.ui-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2) var(--gap-3);
+  margin: var(--gap-3) 0;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+}
+.ui-problem p {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
+/* A screen that went wrong: the frame stays, this card fills the screen area. */
+.ui-problem-card {
+  max-width: 28rem;
+  margin: 12vh auto 24px;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-3);
+  text-align: center;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-l);
+  background: var(--pb-card);
+  color: var(--pb-text);
+}
+.ui-problem-card svg {
+  color: var(--pb-main);
+}
+.ui-problem-card h2 {
+  margin: 0;
+  font: 500 22px/1.25 var(--font-title);
+}
+.ui-problem-card p {
+  margin: 0;
+  color: var(--pb-quiet);
+}
+
+/* Loading: gentle grey shapes where the content will be (UX-RULES.md rule 5). */
+.ui-shape {
+  border-radius: var(--round-s);
+  background: color-mix(in srgb, var(--pb-text) 8%, var(--pb-card));
+  animation: ui-breathe 1.4s ease-in-out infinite;
+}
+@keyframes ui-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-shape {
+    animation: none;
+  }
+}
+
+/* An empty screen says what to do next. */
+.ui-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--pb-quiet);
+}

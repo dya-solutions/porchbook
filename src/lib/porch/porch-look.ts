@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { DEFAULT_THEME, THEMES, type ThemeId } from "@/lib/porch/themes";
-import { PHANEROO_ONLY_DOORS, PHANEROO_PORCH_ID } from "@/lib/porch/phaneroo-only";
+import { PHANEROO_PORCH_ID } from "@/lib/porch/phaneroo-only";
 import { DEFAULT_ACCENT, isAccent, type AccentId, type LookMode } from "@/lib/porch/brand";
 
 /** The viewer's church porch as the top bar shows it: its name, initials and theme (Stage 4a). */
@@ -21,7 +21,7 @@ export type PorchLook = {
   /** Stage 4e: the church's accent colour, and this member's own Light or Dark. */
   accent: AccentId;
   mode: LookMode;
-  /** 7 Dec 2026: Phaneroo Ministries Mbarara only (My 20, Transport, H.O.O board, Missions texts). */
+  /** 7 Dec 2026: Phaneroo Ministries Mbarara only (Phaneroo's own wording). */
   phaneroo: boolean;
   /** 10 Dec 2026: church or ministry, for wording ("our church" / "our ministry"). */
   kind?: "church" | "ministry";
@@ -30,11 +30,9 @@ export type PorchLook = {
 /** The Tour doors a porch can switch on or off in Porch settings (Stage 4c). */
 export const TOUR_DOORS = [
   { key: "pray", name: "Pray" },
-  { key: "my20", name: "My 20" },
   { key: "events", name: "Events" },
   { key: "groups", name: "Groups" },
   { key: "serve", name: "Serve" },
-  { key: "transport", name: "Transport" },
   { key: "feedback", name: "Feedback" },
 ] as const;
 const DOOR_KEYS = new Set<string>(TOUR_DOORS.map((door) => door.key));
@@ -77,8 +75,7 @@ export const myPorchLook = createServerFn({ method: "POST" })
       initials: initialsOf(shortName),
       theme,
       admin,
-      // My 20 and Transport are Phaneroo's alone: always off for every other church.
-      tourOff: phaneroo ? doorList(row?.tour_off) : [...new Set([...doorList(row?.tour_off), ...PHANEROO_ONLY_DOORS])],
+      tourOff: doorList(row?.tour_off),
       phaneroo,
       kind: row?.kind === "ministry" ? "ministry" : "church",
       tourOrder: doorList(row?.tour_order),
@@ -100,8 +97,6 @@ export const setTourDoors = createServerFn({ method: "POST" })
     const sql = await getSql();
     const me = await sql.query<{ admin: unknown }>("select is_porch_admin($1) as admin", [context.userId]);
     if (!isTrue(me[0]?.admin)) return { ok: false as const, error: "Only a porch admin can change the Tour." };
-    const isPhaneroo = await sql.query<{ yes: unknown }>("select my_porch($1) = $2 as yes", [context.userId, PHANEROO_PORCH_ID]);
-    if (!isTrue(isPhaneroo[0]?.yes)) data.off = [...new Set([...data.off, ...PHANEROO_ONLY_DOORS])];
     if (data.off.length >= TOUR_DOORS.length) return { ok: false as const, error: "Keep at least one door on the Tour." };
     await sql.query(
       `insert into porch_settings (porch_id, tour_off, updated_at) values (my_porch($1), $2, now())

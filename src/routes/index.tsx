@@ -4,7 +4,7 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { PublicFeed } from "@/components/porch/public-views";
 import { useCallback, useEffect, useState } from "react";
 import { waitingJoinCount } from "@/lib/porch/membership";
-import { AppFrame } from "@/components/porch/frame";
+import { AppFrame } from "@/frame/app-frame";
 import { FeedView } from "@/components/porch/feed-view";
 import { PorchSwitch, PresenceStrip } from "@/components/porch/pb-shell";
 import { PresenceInvite } from "@/components/porch/porch-online";

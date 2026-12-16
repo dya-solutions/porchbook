@@ -20,6 +20,7 @@ import { PrayerBed } from "@/components/porch/prayer";
 import appCss from "../styles.css?url";
 import utilCss from "../tailwind-utilities.css?url";
 import pbCss from "../pb.css?url";
+import porchCss from "../porch.css?url";
 // 13 Dec 2026 (speed): the three style files load once, from the links in head() below. Importing them
 // here as well made every first visit download them twice (once more inside the scripts' own style file).
 
@@ -44,6 +45,8 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: utilCss },
       { rel: "stylesheet", href: pbCss },
+      // R1 (16 Dec 2026): the clean styles (REBUILD-PLAN.md); last, so they win.
+      { rel: "stylesheet", href: porchCss },
       // Stage 4e + brand sweep (8 Dec 2026): the Porchbook app icon (brand/) at every size a browser asks for.
       { rel: "icon", href: "/favicon.ico?v=6", sizes: "48x48" },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=6" },

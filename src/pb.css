@@ -131,48 +131,7 @@ html.pb-on body.tour-ground::after {
 .pb-me img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---- Bottom bar ---- */
-.pb-nav {
-  flex: none;
-  border-top: 1px solid var(--pb-line);
-  background: var(--pb-nav);
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-start;
-  padding: 8px 4px calc(10px + env(safe-area-inset-bottom));
-}
-.pb-nav a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 60px;
-  min-height: 48px;
-  color: var(--pb-quiet);
-  font-size: 12px;
-  font-weight: 600;
-  position: relative;
-}
-.pb-nav a.is-on { color: var(--pb-main); }
 /* 10 Dec 2026: the platform owner can have seven tabs (Manage and Platform): they share the width. */
-.pb-nav.has-manage.has-platform a { min-width: 0; flex: 1 1 0; font-size: 11px; }
-.pb-nav.has-manage.has-platform .pb-badge { right: 4px; }
-.pb-badge {
-  position: absolute;
-  top: -2px;
-  right: 10px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--pb-main);
-  color: var(--pb-on-main);
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* ---- My porch / Public porch switch ---- */
 .pb-seg { display: flex; background: var(--pb-card); border-radius: 14px; padding: 4px; margin: 0 16px 4px; flex: none; }
@@ -358,22 +317,6 @@ html.pb-on body.tour-ground::after {
 .pb-column { width: 100%; max-width: 640px; margin: 0 auto; }
 
 /* "Something new on Porchbook": a quiet line just above the bottom bar. */
-.pb-update {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(5rem + env(safe-area-inset-bottom));
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px 2px 10px;
-  border-radius: 22px;
-  background: var(--pb-card);
-  border: 1px solid var(--pb-main);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-}
-.pb-update .pb-link { color: var(--pb-text); }
 
 /* The old porch photograph behind every page gives way to the plain theme background (decision 2). */
 html.pb-on body::before {
@@ -381,7 +324,6 @@ html.pb-on body::before {
   background-image: none !important;
 }
 /* The new top bar sits in the page, so nothing is kept free for the old fixed header. */
-html.pb-on .porch-shell { padding-top: var(--radio-strip, 0px) !important; }
 
 /* The avatar in "Share with your porch…" keeps its round size. */
 .pb-share > .pb-av { flex: none; }
@@ -609,11 +551,9 @@ html.pb-on .pb-tour .tour-doors .pb-door-tile svg { color: inherit !important; }
 /* 11 Dec 2026: on a tablet, Chat shows two panels (list and conversation) with the menu bar, like a
    computer; only a phone (or a conversation outside Chat) gives the whole screen to the conversation. */
 @media (width < 64rem) {
-  body.pb-in-convo:not(:has(.pc-chat)) .pb-nav { display: none; }
   body.pb-in-convo:not(:has(.pc-chat)) .pc-thread { bottom: 0; }
 }
 @media (width < 48rem) {
-  body.pb-in-convo .pb-nav { display: none; }
   body.pb-in-convo .pc-thread { bottom: 0; }
 }
 
@@ -786,10 +726,7 @@ html.pb-on .pb-logo { background: var(--pb-accent); color: var(--pb-on-accent); 
 html.pb-on .pb-top .pb-logo { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pb-on-bar) 55%, transparent); }
 
 /* Bottom bar: the card colour with an olive line; the selected tab is olive. */
-html.pb-on .pb-nav { background: var(--pb-card); border-top: 2px solid var(--pb-main); }
-html.pb-on .pb-nav a.is-on { color: var(--pb-main); }
 /* Notification badges and unread counts wear the accent. */
-html.pb-on .pb-badge,
 html.pb-on .pb-count { background: var(--pb-accent); color: var(--pb-on-accent); }
 
 /* Selected chips and switches are olive; the My porch / Public porch track is the olive tint. */
@@ -982,7 +919,6 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 
 /* ---- The app's one scrolling area (frame.tsx). Older iPhones need momentum scrolling switched on;
    "contain" stops a long swipe from dragging the whole app (and the bars) with it. ---- */
-.app-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
 
 /* ---- Admins: people waiting to join (top of My porch, and the bell's first row) ---- */
 .pb-waiting-card {
@@ -1306,19 +1242,6 @@ html .welcome.is-olive .welcome-card .pb-phone-code { background: #f7f5ee; borde
 
 /* ---- 10 Dec 2026: UX rules (UX-RULES.md) ---- */
 /* Rule 1: the Back arrow at the top left of every non-tab screen. Finger-sized (44px). */
-.pb-top-back {
-  width: 44px;
-  height: 44px;
-  margin-left: -8px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 22px;
-  color: inherit;
-  background: transparent;
-}
-.pb-top-back:active { background: color-mix(in srgb, currentColor 14%, transparent); }
-.pb-top-back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 /* Inside a conversation the conversation's own header (Back, face, name, calls) is the top bar. */
 @media (max-width: 1023px) {
   body.pb-in-convo:not(:has(.pc-chat)) .pb-top { display: none; }
@@ -1434,7 +1357,7 @@ html.pb-dark { --pb-danger: #f0907e; }
 .bv-saved strong { font-size: 14px; color: var(--pb-main); }
 .bv-saved span { font-family: Georgia, serif; font-size: 15px; line-height: 1.5; }
 /* Full screen: the reader fills the phone; the app's bars step aside. */
-body.pb-read-full .pb-top, body.pb-read-full .pb-nav { display: none !important; }
+body.pb-read-full .pb-top { display: none !important; }
 body.pb-read-full .bv { position: fixed; inset: 0; z-index: 75; margin: 0; overflow-y: auto; padding-top: env(safe-area-inset-top); }
 .bv.is-quiet .bv-bar { transform: translateY(-110%); opacity: 0; pointer-events: none; }
 body.pb-read-full .bv-toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
@@ -1570,15 +1493,7 @@ html.pb-dark .ev-tabs { background: var(--pb-card); }
 /* 10 Dec 2026 (five changes): the tab you're on is unmistakable. A soft olive pill behind the icon
    and label, the icon filled, the label bold and darker. Other tabs stay plain and lighter. The
    change is instant (no transition). The church accent stays only in the badges. */
-html.pb-on .pb-nav a { color: color-mix(in srgb, var(--pb-quiet) 80%, var(--pb-card)); font-weight: 500; border-radius: 16px; padding: 4px 6px; transition: none; }
-html.pb-on .pb-nav a.is-on { background: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card)); color: var(--pb-olive-deep); font-weight: 800; }
-html.pb-on .pb-nav a.is-on svg { fill: var(--pb-main); stroke: var(--pb-main); }
 /* Little details inside a filled icon (a door knob, windows) are cut out in the pill's colour. */
-html.pb-on .pb-nav a.is-on svg .pb-ico-cut { fill: none; stroke: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card)); }
-html.pb-on .pb-nav a svg .pb-ico-cut { fill: none; }
-html.pb-on.pb-dark .pb-nav a { color: color-mix(in srgb, var(--pb-quiet) 85%, var(--pb-card)); }
-html.pb-on.pb-dark .pb-nav a.is-on { background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card)); color: var(--pb-text); }
-html.pb-on.pb-dark .pb-nav a.is-on svg .pb-ico-cut { stroke: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card)); }
 
 /* 10 Dec 2026: the mini-player bar, in the column just above the menu bar (never over it). */
 .mini-player { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; background: color-mix(in srgb, var(--pb-main) 12%, var(--pb-card)); border-top: 1px solid var(--pb-line); color: var(--pb-text); }
@@ -1601,7 +1516,6 @@ html.pb-on.pb-dark .pb-nav a.is-on svg .pb-ico-cut { stroke: color-mix(in srgb, 
 .join-qr-card svg { width: 100%; height: auto; display: block; }
 .join-qr-card.is-big { width: min(90vw, 68vh); }
 /* Each tab is a compact pill even on a wide screen (the badge stays beside its icon). */
-html.pb-on .pb-nav a, html.pb-on .pb-nav.has-manage.has-platform a { flex: 0 1 96px; min-width: 0; }
 
 /* ---- 11 Dec 2026: Read on tablets and computers: one comfortable reading column (about 720px), centred ---- */
 @media (min-width: 768px) {
@@ -1634,8 +1548,8 @@ body.pb-read-full .read-full-btn { right: 16px; }
   .pc-wide { max-width: 88rem !important; grid-template-columns: minmax(0, 1fr) !important; }
   .pc-wide > aside { display: none !important; }
   /* The panels fill the height between the top bar and the menu bar; each scrolls on its own. */
-  .app-scroll:has(.pc-chat) { overflow: hidden; display: flex; flex-direction: column; }
-  .app-scroll:has(.pc-chat) > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .fr-scroll:has(.pc-chat) { overflow: hidden; display: flex; flex-direction: column; }
+  .fr-scroll:has(.pc-chat) > div { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .pc-chat { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 14px; }
   .pc-chat-list { min-height: 0; overflow-y: auto; padding: 6px; border-radius: 18px; background: var(--pb-card); border: 1px solid var(--pb-line); color: var(--pb-text); }
   .pc-chat-open { min-height: 0; overflow: hidden; border-radius: 18px; background: var(--pb-bg); border: 1px solid var(--pb-line); }
@@ -1739,9 +1653,6 @@ html.pb-on.pb-dark .pray-music-key { color: var(--pb-text); }
 
 /* 12 Dec 2026: while typing on a phone or tablet the bottom menu hides cleanly (typing-watch.ts),
    instead of riding up above the keyboard or covering the field; it comes back when typing stops. */
-@media (pointer: coarse) {
-  body.pb-typing .pb-nav { display: none !important; }
-}
 
 /* 12 Dec 2026: My notebook (notebook-view.tsx), in the Porchbook brand. */
 .nbk { display: flex; flex-direction: column; background: var(--pb-bg); color: var(--pb-text); font-family: "Source Sans 3", sans-serif; }

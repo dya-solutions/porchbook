@@ -1,5 +1,7 @@
 # Porchbook foundations health check (13 Dec 2026)
 
+> **16 Dec 2026:** JT chose option B. The rebuild is under way, area by area: see **REBUILD-PLAN.md**. R1 (the foundation: one shared data layer, one shared clock, the new frame, kind error handling with a problem log, new clean styles) is done. This file is rewritten at the end (R9).
+
 Written for JT in plain words. It covers what the app is built on underneath: how it loads data and keeps it
 fresh, what it keeps on the phone, the offline helper, loading and error messages, weak connections and
 sign-ins that run out.

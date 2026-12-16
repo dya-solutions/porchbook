@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { every } from "@/lib/data/live";
+import { reportProblem } from "@/lib/data/problems";
 import { presenceBeat, setPresence, setQuiet, type OnlinePerson, type PresenceStatus } from "@/lib/porch/presence";
 
 /** This phone's view of who's on the porch, and my own status (online / do not disturb / hidden). */
@@ -60,7 +62,7 @@ export function onlineState(userId: string): "online" | "idle" | "dnd" | null {
 }
 
 let seed: Seed | null = null;
-let timer = 0;
+let stopBeat: (() => void) | null = null;
 let lastTouch = Date.now();
 let started = "";
 
@@ -68,8 +70,9 @@ async function beat(here = true) {
   if (!seed) return;
   try {
     take(await presenceBeat({ data: { ...seed, active: Date.now() - lastTouch < BEAT_MS + 5000, here } }));
-  } catch {
-    /* try again next beat */
+  } catch (error) {
+    // Tried again at the next beat (R1: reported, not swallowed).
+    reportProblem("presence:beat", error);
   }
 }
 
@@ -92,10 +95,9 @@ export function startPresence(next: Seed, userId: string) {
   });
   window.addEventListener("pagehide", () => void beat(false));
   void beat();
-  window.clearInterval(timer);
-  timer = window.setInterval(() => {
-    if (!document.hidden) void beat();
-  }, BEAT_MS);
+  stopBeat?.();
+  // R1: on the shared clock (paused while Porchbook isn't on screen).
+  stopBeat = every("presence", BEAT_MS, () => void beat(), { hidden: 0 });
 }
 
 export async function choosePresence(status: PresenceStatus) {

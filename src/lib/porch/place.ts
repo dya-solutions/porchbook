@@ -29,7 +29,7 @@ export function placePart(name: string, read: () => unknown) {
 
 
 export function scroller(): HTMLElement | null {
-  return document.querySelector("main > div.overflow-y-auto");
+  return document.querySelector(".fr-scroll");
 }
 
 function draftKey(node: HTMLInputElement | HTMLTextAreaElement) {

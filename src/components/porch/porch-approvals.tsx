@@ -12,7 +12,7 @@ import { PlatformStorage } from "@/components/porch/storage-panel";
 import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
 
 // Tells the Platform tab's badge to count again (after Approve or Decline).
-import { PLATFORM_CHANGED } from "@/components/porch/platform-count";
+import { refreshData } from "@/lib/data/store";
 const statusName = (status: string) =>
   status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused";
 
@@ -50,7 +50,7 @@ export function PorchApprovals() {
     setNote(`${porch.name} ${approve ? "is approved" : "was declined"}.`);
     void load();
     setRound((n) => n + 1);
-    window.dispatchEvent(new Event(PLATFORM_CHANGED));
+    void refreshData("platform:");
   }
 
   return (
