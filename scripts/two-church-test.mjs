@@ -54,7 +54,7 @@ function startApp(db, extra) {
   [join(ROOT, "scripts", "with-app-env.mjs"), process.execPath, join(ROOT, "node_modules", "vite", "bin", "vite.js"), "dev", "--host", "127.0.0.1", "--port", String(PORT)],
   {
     cwd: ROOT,
-    env: { ...process.env, ...extra, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: db, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "", VITE_CALLS_ON: "1", CLOUDFLARE_TURN_KEY_ID: "", CLOUDFLARE_TURN_KEY_API_TOKEN: "" },
+    env: { ...process.env, ...extra, PORCH_TEST_MODE: "1", PORCH_LOCAL_DB: db, BETTER_AUTH_URL: BASE, DATABASE_URL: "", PORCH_FAKE_BLOB_DIR: `${DB}-files`, PORCH_DB_LIKE_NEON: "1", BLOB_STORE_ID: "", BLOB_READ_WRITE_TOKEN: "", VITE_CALLS_ON: "1", PORCH_PLATFORM_OWNERS: "olive@two-church.test", CLOUDFLARE_TURN_KEY_ID: "", CLOUDFLARE_TURN_KEY_API_TOKEN: "" },
     stdio: ["ignore", "pipe", "pipe"],
   },
   );
@@ -195,7 +195,24 @@ try {
 
   const olive = await person("Olive Owner", "olive@two-church.test");
   await helper("joinPorch", { email: olive.email, porchId: 1 });
-  await helper("makeOwner", { email: olive.email });
+  // 16 Dec 2026: Olive is the platform owner because her email is in PORCH_PLATFORM_OWNERS (set for this
+  // test's app), the only way anyone becomes one.
+  // A row in platform_owners alone makes nobody an owner, and no app action can create one.
+  await helper("makeOwner", { email: ann.email }); // a stray row, as if added by hand
+  const annRowFacts = await helper("ownerFacts", { email: ann.email });
+  const annRowCount = await ann.call("lib/porch/platform.ts", "platformCount");
+  const annRowPorches = await ann.call("lib/porch/platform.ts", "platformPorches");
+  record("isolation", "approval", "A stray platform_owners row doesn't make an account an owner (only PORCH_PLATFORM_OWNERS does)", annRowFacts?.row === true && annRowFacts?.owner === false && annRowCount?.owner !== true && annRowPorches?.ok !== true, JSON.stringify({ annRowFacts, owner: annRowCount?.owner }));
+  const synced = await helper("syncOwners", {});
+  const annAfterSync = await helper("ownerFacts", { email: ann.email });
+  const oliveFacts = await helper("ownerFacts", { email: olive.email });
+  record("isolation", "approval", "Start-up removes owner rows whose email isn't in the setting, and keeps the listed owner", synced?.removed >= 1 && annAfterSync?.row === false && oliveFacts?.owner === true && oliveFacts?.row === true, JSON.stringify({ synced, annAfterSync, oliveFacts }));
+  // The email sent by a phone is ignored: Ann's app sends Olive's email (as a phone used by two people could).
+  await ann.call("lib/porch/api.ts", "getFeed", { filter: "all", email: olive.email, displayName: "Ann Admin" });
+  await helper("syncOwners", {});
+  const annSpoof = await helper("ownerFacts", { email: ann.email });
+  const appWrite = await helper("appWritesOwners", { email: ann.email });
+  record("isolation", "approval", "No app action can create an owner: a phone's wrong email is ignored (the sign-in's own is kept), and the app's database account can't add owners", annSpoof?.email === ann.email && annSpoof?.owner === false && annSpoof?.row === false && appWrite?.refused === true, JSON.stringify({ annSpoof, appWrite }));
   // 13 Dec 2026: the shared storage settings are the Platform's storage page now.
   const annStorage = await ann.call("lib/porch/church-storage.ts", "platformStorage").catch(() => ({ ok: false }));
   record("foundation", "owners", "A porch admin is not a platform owner (the Platform's storage stays closed)", annStorage?.ok === false);
@@ -2550,7 +2567,7 @@ try {
     await signInAs(ann);
     const annBack = await openNotebook(8000);
     const annChats = await open("/messages");
-    record("isolation", "accounts", "The reverse: back on Ann, her phone-only note is still hers, and Ben's chats don't show", /Ann's phone-only note/.test(annBack) && /Abe/.test(annChats), JSON.stringify({ note: /Ann's phone-only note/.test(annBack), annNote }));
+    record("isolation", "accounts", "The reverse: back on Ann, her phone-only note is still hers, and Ben's chats don't show", /Ann's phone-only note/.test(annBack) && /Abe/.test(annChats), JSON.stringify({ note: /Ann's phone-only note/.test(annBack), annNote, ...(/Ann's phone-only note/.test(annBack) ? {} : { screen: annBack.slice(0, 300), held: await pg.evaluate((id) => ({ owner: localStorage.getItem("porch-phone-owner"), mine: (localStorage.getItem(`pb-notebook-v2:${id}`) ?? "").slice(0, 200), keys: Object.keys(localStorage).filter((k) => k.startsWith("pb-notebook")) }), ann.userId).catch((e) => String(e)) }) }));
 
     // Health check (13 Dec): a request made with no signal waits and finishes when the signal is back.
     await shared.setOffline(true);

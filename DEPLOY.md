@@ -28,7 +28,7 @@ None of these are ever in the code or in git.
 | `BREVO_API_KEY` | Lets the site send emails through Brevo | Brevo → your name (top right) → SMTP & API → API Keys → Generate a new API key |
 | `BREVO_SENDER_EMAIL` | Who the emails come from | `no-reply@porchbook.app` |
 | `BREVO_SENDER_NAME` | The sender's name | `Porchbook` |
-| `PORCH_PLATFORM_OWNERS` | Who is the platform owner (approves new porches, edits the FAQ) | JT's own email (more than one: separate them with commas) |
+| `PORCH_PLATFORM_OWNERS` | Who is the platform owner (approves new porches, edits the FAQ). **The only source** (16 Dec 2026): at every start the owners become exactly these emails (by sign-in email); anyone else is removed | JT's own email (more than one: separate them with commas) |
 | `PORCH_NOINDEX` | Tells search engines not to list the site | `1` |
 | `VITE_PORCH_NOINDEX` | The same, inside each page | `1` |
 

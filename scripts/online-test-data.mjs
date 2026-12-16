@@ -14,6 +14,7 @@
 // Passwords are written only to the file given to "add" (TEST-ACCOUNT.md, outside the code folder).
 // The script never prints the database address.
 
+import "./live-guard.mjs"; // 16 Dec 2026: read-only on the live database unless run with --yes
 import pg from "pg";
 import { randomBytes, randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";

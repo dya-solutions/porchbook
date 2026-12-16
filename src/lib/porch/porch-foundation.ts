@@ -76,6 +76,12 @@ const SETUP: string[] = [
      user_id text primary key references profiles (user_id) on delete cascade,
      added_at timestamptz not null default now()
    )`,
+  // 16 Dec 2026 (JT): the Vercel setting PORCH_PLATFORM_OWNERS is the ONLY source of platform owners. Its
+  // emails are copied here at every start; is_platform_owner() reads only this list (by sign-in email).
+  `create table if not exists platform_owner_list (
+     email text primary key,
+     listed_at timestamptz not null default now()
+   )`,
   // M1 (decision 24): "Gospel artist" is now "Psalmist". Done once, while the old type is still allowed.
   `do $$ begin
      if exists (select 1 from pg_constraint where conname = 'porches_kind_chk' and pg_get_constraintdef(oid) like '%gospel_artist%') then
@@ -210,9 +216,14 @@ const SETUP: string[] = [
        where a.user_id = uid and a.porch_id = pid
      )
    $$`,
-  `create or replace function is_platform_owner(uid text) returns boolean language sql stable as $$
-     select exists (select 1 from platform_owners where user_id = uid)
-   $$`,
+  // 16 Dec 2026: an owner is someone whose SIGN-IN email is in PORCH_PLATFORM_OWNERS (copied into
+  // platform_owner_list at start). A row in platform_owners alone never makes anyone an owner.
+  `create or replace function is_platform_owner(uid text) returns boolean language plpgsql stable as $$
+   begin
+     return exists (select 1 from platform_owner_list l join "user" u on lower(u.email) = l.email where u.id = uid);
+   exception when undefined_table then
+     return false;
+   end $$`,
   /** The person's church (null when none). It only counts while they're still a member there. */
   `create or replace function church_of(uid text) returns integer language sql stable as $$
      select p.porch_id from profiles p
@@ -488,6 +499,8 @@ const LOCK: string[] = [
   `grant execute on all functions in schema public to porch_app`,
   `alter default privileges in schema public grant select, insert, update, delete on tables to porch_app`,
   `alter default privileges in schema public grant usage, select, update on sequences to porch_app`,
+  // 16 Dec 2026: the app's own account can read the owner lists but never change them (only start-up can).
+  `revoke insert, update, delete, truncate on platform_owners, platform_owner_list from porch_app`,
   `create or replace function porch_lock(tbl text) returns void language plpgsql as $$
    begin
      if to_regclass(format('public.%I', tbl)) is null then return; end if;
@@ -639,17 +652,44 @@ function readLocalSetup(): Promise<LocalSetup> {
   return localSetup;
 }
 
+/**
+ * 16 Dec 2026 (JT: "make the Vercel setting the ONLY source of truth"): at every start the owner list
+ * becomes exactly PORCH_PLATFORM_OWNERS (online), and any other row in platform_owners is removed, with a
+ * log line saying so. Matched by the SIGN-IN email (the "user" table), never by the profile's email.
+ */
+export async function syncPlatformOwners(sql: Sql): Promise<number> {
+  const online = Boolean(process.env.VERCEL);
+  const listed = online ? fromEnv("PORCH_PLATFORM_OWNERS") : (await readLocalSetup()).platformOwners;
+  const emails = [...new Set(listed)];
+  await sql.query("delete from platform_owner_list where not (email = any($1::text[]))", [emails]);
+  if (emails.length) {
+    await sql.query("insert into platform_owner_list (email) select unnest($1::text[]) on conflict do nothing", [emails]);
+  }
+  const extra = await sql
+    .query<{ user_id: string }>(
+      `delete from platform_owners o
+        where not exists (select 1 from "user" u where u.id = o.user_id and lower(u.email) = any($1::text[]))
+        returning o.user_id`,
+      [emails],
+    )
+    .catch(() => [] as { user_id: string }[]);
+  if (extra.length) console.warn(`Platform owners: removed ${extra.length} row(s) whose email isn't in PORCH_PLATFORM_OWNERS.`);
+  await sql
+    .query(
+      `insert into platform_owners (user_id)
+       select u.id from "user" u join profiles p on p.user_id = u.id where lower(u.email) = any($1::text[])
+       on conflict do nothing`,
+      [emails],
+    )
+    .catch(() => undefined);
+  return extra.length;
+}
+
 async function applyLocalSetup(sql: Sql, onlyUserId?: string): Promise<void> {
   const setup = await readLocalSetup();
   const who = onlyUserId ? " and user_id = $2" : "";
-  if (setup.platformOwners.length) {
-    await sql.query(
-      `insert into platform_owners (user_id)
-       select user_id from profiles where lower(coalesce(email, '')) = any($1::text[])${who}
-       on conflict do nothing`,
-      onlyUserId ? [setup.platformOwners, onlyUserId] : [setup.platformOwners],
-    );
-  }
+  // Platform owners: only at start, only from the setting (syncPlatformOwners). Never per person.
+  if (!onlyUserId) await syncPlatformOwners(sql);
   if (setup.phanerooAdmins.length) {
     await sql.query(
       `insert into porch_admins (porch_id, user_id, added_by)

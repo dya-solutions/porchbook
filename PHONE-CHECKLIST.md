@@ -59,8 +59,9 @@ The automatic tests can't feel these things. Write down the number of anything t
     says it's trying again and fills in by itself within a few seconds (no reload needed).
 24. **Something new:** after an update, a small note "Something new on Porchbook · tap Refresh" appears
     above the menu bar (never on top of it). Refresh keeps you on the same screen.
-25. **Platform tab:** only the platform owner's account has a Platform tab. Check on each account after
-    closing Porchbook fully and opening it again.
+25. **Platform tab:** only the platform owner's account (visionbearer) has a Platform tab; johntraver29 has none.
+    Check on each account after closing Porchbook fully and opening it again, and again after switching
+    accounts on the same phone.
 26. **Manage for an office head who isn't an admin:** Manage shows only **Offices**, listing only their own
     office(s), with no Overview and no church-wide numbers. Tapping an office opens its team, requests,
     documents and settings.

@@ -142,8 +142,8 @@ export async function tellOwnersNewPorch(sql: Sql, porch: { name: string; kind: 
     const { asOwner } = await import("@/lib/db");
     const owners = await asOwner(() =>
       sql.query<{ user_id: string; name: string; email: string | null }>(
-        `select o.user_id, coalesce(nullif(p.display_name, ''), 'there') as name, coalesce(u.email, p.email) as email
-           from platform_owners o join profiles p on p.user_id = o.user_id left join "user" u on u.id = o.user_id`,
+        `select u.id as user_id, coalesce(nullif(p.display_name, ''), 'there') as name, u.email
+           from platform_owner_list l join "user" u on lower(u.email) = l.email left join profiles p on p.user_id = u.id`,
       ),
     );
     if (!owners.length) return;

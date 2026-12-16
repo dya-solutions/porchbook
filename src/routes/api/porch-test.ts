@@ -159,9 +159,42 @@ export const Route = createFileRoute("/api/porch-test")({
               return json({ ok: true });
             }
             case "makeOwner": {
+              // 16 Dec 2026: only puts a row in platform_owners. That alone must NOT make anyone an owner
+              // (the setting PORCH_PLATFORM_OWNERS decides); the test checks exactly that.
               const userId = await userIdOf(body.email);
               await sql.query("insert into platform_owners (user_id) values ($1) on conflict do nothing", [userId]);
               return json({ ok: true });
+            }
+            case "ownerFacts": {
+              // What the database says about one person: their profile email, owner or not, and any owner row.
+              const userId = await userIdOf(body.email);
+              const rows = await sql.query<{ email: string | null; owner: boolean; row: boolean }>(
+                `select (select email from profiles where user_id = $1) as email, is_platform_owner($1) as owner,
+                        exists (select 1 from platform_owners where user_id = $1) as row`,
+                [userId],
+              );
+              return json({ ok: true, ...(rows[0] ?? {}) });
+            }
+            case "appWritesOwners": {
+              // Can the app's own database account (porch_app) add an owner? It must be refused.
+              const userId = await userIdOf(body.email);
+              try {
+                await sql.query("begin");
+                await sql.query("set local role porch_app");
+                await sql.query("insert into platform_owner_list (email) values ($1)", [String(body.email).toLowerCase()]);
+                await sql.query("insert into platform_owners (user_id) values ($1)", [userId]);
+                await sql.query("rollback");
+                return json({ ok: true, refused: false });
+              } catch (error) {
+                await sql.query("rollback").catch(() => undefined);
+                return json({ ok: true, refused: true, why: String((error as Error).message).slice(0, 120) });
+              }
+            }
+            case "syncOwners": {
+              // The start-up step on demand: owners become exactly the setting; extra rows are removed.
+              const { syncPlatformOwners } = await import("@/lib/porch/porch-foundation");
+              const removed = await syncPlatformOwners(sql);
+              return json({ ok: true, removed });
             }
             case "outsideGuard": {
               // 8 Dec 2026: does the server refuse the creator's and unagreed addresses (before any

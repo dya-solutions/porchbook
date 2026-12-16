@@ -9,6 +9,7 @@
 //   it as its main church just stops being a branch. Nothing of any other porch is touched.
 // - Counts only, by table: it never prints names, messages or the database address.
 // - It all happens in one go: if anything can't be removed, nothing is.
+import "./live-guard.mjs"; // 16 Dec 2026: read-only on the live database unless run with --yes
 import pg from "pg";
 
 const url = process.env.DATABASE_URL;

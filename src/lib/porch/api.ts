@@ -116,7 +116,25 @@ async function inMyPorch(sql: Sql, what: "post" | "comment", userId: string, id:
 // the last 5 minutes skips them (nothing would change).
 const touched = new Map<string, { at: number; same: string }>();
 
-export async function touchProfile(sql: Sql, userId: string, seed: Seed) {
+const signInEmails = new Map<string, { at: number; email: string | null }>();
+/** The sign-in's own email (kept 5 minutes per server, like the profile step below). */
+async function signInEmail(sql: Sql, userId: string): Promise<string | null> {
+  const kept = signInEmails.get(userId);
+  if (kept && Date.now() - kept.at < 5 * 60_000) return kept.email;
+  const rows = await sql
+    .query<{ email: string | null }>('select email from "user" where id = $1', [userId])
+    .catch(() => [] as { email: string | null }[]);
+  const email = rows[0]?.email ?? null;
+  if (signInEmails.size > 5000) signInEmails.clear();
+  signInEmails.set(userId, { at: Date.now(), email });
+  return email;
+}
+
+export async function touchProfile(sql: Sql, userId: string, phoneSeed: Seed) {
+  // 16 Dec 2026 (security): the email is ALWAYS the sign-in's own, read here on the server. The phone's
+  // copy is ignored: after switching accounts a phone could send the previous person's email, which
+  // was saved on this profile (and used to match platform owners). Name and picture may come from the phone.
+  const seed: Seed = { ...phoneSeed, email: await signInEmail(sql, userId) };
   const email = seed.email?.trim().toLowerCase() ?? "";
   const same = `${email}|${seed.displayName ?? ""}|${seed.imageUrl ?? ""}`;
   const seen = touched.get(userId);

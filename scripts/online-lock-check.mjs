@@ -2,6 +2,7 @@
 // inside a READ ONLY transaction that is rolled back).
 //   node --no-warnings --env-file=../NEON-URL.txt scripts/online-lock-check.mjs
 // It prints counts and names of test churches only, never private text, emails or passwords.
+import "./live-guard.mjs"; // 16 Dec 2026: read-only on the live database unless run with --yes
 import pg from "pg";
 
 const url = process.env.DATABASE_URL;

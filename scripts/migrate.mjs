@@ -37,6 +37,11 @@ if (!databaseUrl) {
   );
   process.exit(0);
 }
+// 16 Dec 2026 (JT): only Vercel's own build changes the live database. A build on this computer never does.
+if (!process.env.VERCEL) {
+  console.log("[migrate] not on Vercel — skipping (LIVE GUARD: this computer never changes the live database).");
+  process.exit(0);
+}
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 

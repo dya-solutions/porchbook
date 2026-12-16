@@ -153,6 +153,12 @@ function isSetupRace(text: string, err: unknown): boolean {
 }
 
 function createNeonSql(): Promise<Sql> {
+  // 16 Dec 2026 (JT: no script or test may write to the LIVE database): the app only ever uses a
+  // database that isn't on this computer when it runs on Vercel. Anywhere else (a dev server, a test, a
+  // picture tool) it refuses to start, so nothing run here can change the live data through the app.
+  if (!process.env.VERCEL && !/^postgres(ql)?:\/\/[^@]*@(localhost|127\.0\.0\.1)[:/]/.test(databaseUrl ?? "")) {
+    return Promise.reject(new Error("LIVE GUARD: this computer may not run the app against the live database. Leave DATABASE_URL empty (the local test database is used)."));
+  }
   globalRef.__pgSqlPromise__ ??= (async () => {
     // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
     // pooled endpoint. One pool per process; warm serverless instances reuse it.

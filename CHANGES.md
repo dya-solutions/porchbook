@@ -1801,6 +1801,32 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - Two-church test: **570 passed, 0 failed**.
 - **Files changed:** `src/lib/porch/manage.ts`, `src/components/porch/manage.tsx`, `src/lib/data/phone.ts`, `src/lib/data/store.test.ts`, `src/lib/porch/account-guard.ts`, `public/sw.js`, `scripts/two-church-test.mjs`, `PHONE-CHECKLIST.md`.
 
+### 53. Platform owners: one source of truth, and a guard on the live database (16 Dec 2026)
+- **Removed, with JT's OK:** johntraver29@gmail.com from the live `platform_owners`. Before: visionbearer.dya@gmail.com (25 Nov) and johntraver29@gmail.com (12 Dec, 05:19:35 UTC). After: visionbearer.dya@gmail.com only.
+- **How it was added (most likely cause, found by reading the live records; nothing changed while looking):**
+  - It was written by the live site itself, 0.5 seconds before johntraver29 signed in from an Android phone (05:19:35.687 UTC). No work session was running and nothing on this computer was connected.
+  - Every live version was built from GitHub. The only code that added owners was the start-up step: it matched the emails in `PORCH_PLATFORM_OWNERS` against the **email saved on each profile**.
+  - That profile email came from the **phone**: each request sent the name and email the app remembered, and the server saved it. HEALTH.md (13 Dec) records that switching accounts on one phone could carry one person's remembered details into the other's. That's the bug fixed on 13 Dec.
+  - So: johntraver29's requests carried visionbearer's email and it was saved on johntraver29's profile. The live site then started afresh (it does that often), and its start-up step matched that email and added johntraver29 as owner. The profile email was later corrected by johntraver29's own requests, which is why it looked right afterwards.
+  - Vercel's logs from 12 Dec are no longer kept, and Neon keeps no history of who changed a row, so this can't be proven beyond the timing and the code. Nothing points to anyone else.
+- **Fixed, so it can't happen again:**
+  - **The sign-in's own email only:** the server now reads each person's email from their sign-in record. The email a phone sends is ignored.
+  - **One source of truth:** someone is platform owner only if their sign-in email is in Vercel's `PORCH_PLATFORM_OWNERS`. At every start, the list is copied into `platform_owner_list`. Any `platform_owners` row whose email isn't in the setting is removed, with a log line ("Platform owners: removed N row(s)…"). A row on its own never makes anyone an owner.
+  - **No app action can create an owner:** the app's database account (`porch_app`) may read the owner lists but not change them. Only the start-up step can.
+- **Guard on the live database:**
+  - `scripts/live-guard.mjs` is loaded first by every script that can reach the live database. Against any database not on this computer, it refuses every statement that could change something unless the script was started with `--yes` (given only after JT sees the count).
+  - The app refuses to start against the live database anywhere but Vercel, and the build's database step runs only on Vercel.
+  - Tests and picture tools always use their own throw-away database (they already did).
+- **Tests:**
+  - npm test: the guard tells reads from changes (41 pass). The `scripts/**` test pattern never ran on Windows; the older sandbox tests it was meant to run don't apply here, so only the guard's test is run there now.
+  - Two-church test, new checks:
+    - a stray `platform_owners` row makes nobody an owner;
+    - start-up removes it and keeps the listed owner;
+    - a phone sending someone else's email changes nothing;
+    - the app's own database account can't add an owner.
+- Two-church test: **573 passed, 0 failed**. One older check, "back on Ann, her phone-only note is still hers", failed in 2 of 3 runs before passing. The note was always kept on the phone; the check didn't find it on screen within 8 seconds. It now records the screen when it fails, so the next failure shows why.
+- **Files changed:** `src/lib/porch/porch-foundation.ts`, `src/lib/porch/api.ts`, `src/lib/porch/platform.ts`, `src/lib/db.ts`, `src/routes/api/porch-test.ts`, `scripts/live-guard.mjs`, `scripts/live-guard.test.mjs`, `scripts/migrate.mjs`, `scripts/online-lock-check.mjs`, `scripts/online-test-data.mjs`, `scripts/remove-porch.mjs`, `scripts/tell-phaneroo-waiting.mjs`, `scripts/two-church-test.mjs`, `package.json`, `DEPLOY.md`, `PHONE-CHECKLIST.md`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

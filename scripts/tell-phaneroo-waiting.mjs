@@ -6,6 +6,7 @@
 //
 // The people are read from the live database: join requests still waiting for porch 1. It never
 // prints the database address or the Brevo key. The email uses the same look as Porchbook's others.
+import "./live-guard.mjs"; // 16 Dec 2026: read-only on the live database unless run with --yes
 import pg from "pg";
 
 const SUBJECT = "Phaneroo Mbarara is coming to Porchbook";
