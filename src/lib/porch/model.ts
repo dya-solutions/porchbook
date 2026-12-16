@@ -176,13 +176,6 @@ export const ROOM_META: Record<
   },
 };
 
-export const FILTER_META: Record<FeedFilter, { label: string }> = {
-  all: { label: "All" },
-  proclaim: { label: "Inspire" },
-  inform: { label: "Inform" },
-  ask: { label: "Inquire" },
-};
-
 export const REACTION_META: Record<ReactionKind, { label: string }> = {
   care: { label: "Love" },
   thanks: { label: "Like" },

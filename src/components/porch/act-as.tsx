@@ -9,7 +9,7 @@ import { formatWhen } from "@/lib/porch/model";
 import { initialsOf } from "@/components/porch/pb-shell";
 import type { Account } from "@/components/porch/account-screens";
 import { ManageDashboard } from "@/components/porch/manage";
-import { PorchPublicPage } from "@/components/porch/public-views";
+import { PorchPage } from "@/screens/porch/public";
 
 async function switchTo(porchId: number) {
   const result = await actAs({ data: { porchId } }).catch(() => null);
@@ -133,7 +133,7 @@ export function MinistryShell({ account, me }: { account: Account; me: { id: str
           <Link to="/manage" search={{ s: "public" } as never} className="pb-link" style={{ alignSelf: "flex-start", paddingLeft: 0 }}>
             ← Back to Manage
           </Link>
-          <PorchPublicPage porchId={viewing} member={false} />
+          <PorchPage porchId={viewing} member={false} />
         </div>
       ) : (
         <div className="ministry-manage">

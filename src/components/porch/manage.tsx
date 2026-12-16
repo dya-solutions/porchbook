@@ -19,7 +19,7 @@ import { handleTrouble, loadTrouble, type TroubleReport } from "@/lib/porch/trou
 import { sendToAll } from "@/lib/porch/api";
 import { setTourDoors, TOUR_DOORS } from "@/lib/porch/porch-look";
 import { PbAvatar, PbIcon, reloadPorchLook, usePorchLook } from "@/components/porch/pb-shell";
-import { PorchPublicDesk } from "@/components/porch/public-views";
+import { PublicDesk } from "@/screens/porch/public";
 import { InviteView } from "@/components/porch/invite-view";
 import { ManageOffices } from "@/components/porch/office-desk-view";
 import { PorchSettings } from "@/components/porch/porch-settings";
@@ -737,7 +737,7 @@ function PublicPart({ access }: { access: ManageAccess }) {
       <p className="ofc-sec mg-sec">Photo</p>
       <PorchPhoto />
       <p className="ofc-sec mg-sec">Description and posts</p>
-      <PorchPublicDesk
+      <PublicDesk
         porchId={porch.id}
         porchName={porch.name}
         approved={porch.status === "approved"}

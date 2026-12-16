@@ -1,7 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import type { LookMode } from "@/lib/porch/brand";
-import { usePorch } from "@/lib/porch/presence-store";
 import { LIGHT_LEVELS, currentBrightness, setBrightness } from "@/components/porch/bits";
 
 /* R1 (16 Dec 2026): the church's look now lives in the new frame, on the shared data layer. */
@@ -210,54 +208,6 @@ export function PbAvatar({ name, imageUrl, id, size }: { name: string; imageUrl?
     <span className={`pb-av ${imageUrl ? "" : toneOf(id || name)}`} style={style}>
       {imageUrl ? <img src={imageUrl} alt="" draggable={false} /> : initialsOf(name)}
     </span>
-  );
-}
-
-/** My porch / Public porch. */
-export function PorchSwitch({ side }: { side: "mine" | "public" }) {
-  return (
-    <div className="pb-seg" role="tablist" aria-label="Which porch">
-      <Link to="/" search={{ room: "all" } as never} role="tab" aria-selected={side === "mine"} className={side === "mine" ? "is-on" : ""}>
-        <PbIcon name="porch" size={18} />
-        My porch
-      </Link>
-      <Link to="/" search={{ room: "all", view: "public" } as never} role="tab" aria-selected={side === "public"} className={side === "public" ? "is-on" : ""}>
-        <PbIcon name="globe" size={18} />
-        Public porch
-      </Link>
-    </div>
-  );
-}
-
-/** "14 on the porch now": opens who is here. */
-export function PresenceStrip() {
-  const porch = usePorch();
-  const hidden = porch.status === "hidden";
-  const faces = porch.people.slice(0, 3);
-  return (
-    <Link to="/presence" className="pb-card pb-strip is-small" aria-label="Who is on the porch">
-      {faces.length ? (
-        <span className="pb-faces">
-          {faces.map((person) => (
-            <PbAvatar key={person.userId} id={person.userId} name={person.name} imageUrl={person.imageUrl} />
-          ))}
-        </span>
-      ) : null}
-      <span style={{ flex: 1, fontSize: 15 }}>
-        {hidden ? (
-          <>
-            <span className="pb-dot is-off" />
-            You're hidden from the porch
-          </>
-        ) : (
-          <>
-            <span className="pb-dot" />
-            <b>{porch.count}</b> on the porch now
-          </>
-        )}
-      </span>
-      <span className="pb-strip-change">{hidden ? "Show me" : "Who's here"} ›</span>
-    </Link>
   );
 }
 

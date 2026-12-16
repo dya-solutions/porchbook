@@ -1,21 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { PorchPublicPage } from "@/components/porch/public-views";
-import { useAccount } from "@/components/porch/account-screens";
-import { useCurrentUser } from "@/lib/auth/use-current-user";
+import { PorchPage } from "@/screens/porch/public";
 
-/** Stage 6: a porch's public page (design-reference/PorchPage.dc.html). */
+/** A porch's public page (design-reference/PorchPage.dc.html). R2: screens/porch/public.tsx. */
 export const Route = createFileRoute("/porch/$porchId")({
-  component: PorchPage,
+  component: Page,
 });
 
-function PorchPage() {
+function Page() {
   const { porchId } = Route.useParams();
-  const user = useCurrentUser();
-  const account = useAccount(user?.id);
   return (
     <AppFrame>
-      <PorchPublicPage key={porchId} porchId={Number(porchId) || 0} member={Boolean(account?.member)} />
+      <PorchPage key={porchId} porchId={Number(porchId) || 0} />
     </AppFrame>
   );
 }

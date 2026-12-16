@@ -26,7 +26,6 @@ import { claimLine, useLine } from "@/lib/porch/line-call";
 // Old parts still shown inside the new frame until their own stage (REBUILD-PLAN.md section 2).
 import { W, WordsEditor } from "@/components/porch/words";
 import { LiteOffer } from "@/components/porch/lite-bits";
-import { NoteBell } from "@/components/porch/note-bell";
 import { JoinChurch, MissingDetails, VerifyEmail, WaitingToJoin, detailsSkipped, useAccount } from "@/components/porch/account-screens";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
 import { BrandLoading } from "@/components/porch/brand-logo";
@@ -42,7 +41,8 @@ import { MenuBar, NewVersionNote, TopBar } from "./bars";
 import { latestBuild, seedOf, useManage, useNewVersion, usePlatform, useRemoved, useUnread } from "./frame-data";
 import { useAppStart, useWarmForPerson } from "./app-start";
 import { usePorchLook } from "./look";
-import { onMainTab, parentOf, REFRESH_EVENT, screenName } from "./nav";
+import { isRebuilt, onMainTab, parentOf, REFRESH_EVENT, screenName } from "./nav";
+import { Bell } from "@/screens/porch/bell";
 import { ScreenGuard } from "./problem";
 
 /** Measures the top of the frame into --porch-head (old screens pin things just below it). */
@@ -277,6 +277,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   // My porch and Who is on the porch have their own full-width layout; the others sit in a column
   // with an optional side panel on wide screens.
   const fullWidth = pathname === "/" || pathname === "/presence";
+  const rebuilt = isRebuilt(pathname);
   const showBack = !onMainTab(pathname) || openLayers > 0;
   const goBack = () => {
     if (openLayers > 0 || canGoBack()) window.history.back();
@@ -307,7 +308,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
             look={look}
             subtitle={screenName(pathname, user.id)}
             me={meCard}
-            bell={<NoteBell userId={user.id} seed={seedOf(user)} />}
+            bell={<Bell />}
             onSwitch={account?.ministries.length ? () => setActSheet(true) : undefined}
             onBack={showBack ? goBack : undefined}
           />
@@ -318,9 +319,10 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
       </HeadMeasure>
       <div className={bodyClass}>
         <main className="fr-main">
-          {/* Old-screen adapter: "pb pb-legacy" gives screens not rebuilt yet their old look. */}
-          <div key={`${pathname}#${refreshKey}`} className="fr-scroll pb pb-legacy">
-            <div className={fullWidth ? "pb pb-column" : undefined}>
+          {/* Old-screen adapter: "pb pb-legacy" gives screens not rebuilt yet their old look. Rebuilt
+              screens (R2 onwards) bring their own clean styles (porch.css) and lay themselves out. */}
+          <div key={`${pathname}#${refreshKey}`} className={rebuilt ? "fr-scroll is-rebuilt" : "fr-scroll pb pb-legacy"}>
+            <div className={fullWidth && !rebuilt ? "pb pb-column" : undefined}>
               <ScreenGuard place={pathname}>{children}</ScreenGuard>
               {pathname === "/calls" ? null : <TroubleBar />}
               <WordsEditor />

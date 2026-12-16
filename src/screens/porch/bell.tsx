@@ -1,0 +1,271 @@
+// R2 (16 Dec 2026): the bell in the top bar. Its count (new reactions, replies and questions for you,
+// people waiting to join for membership admins, porches waiting for the platform owner) is kept fresh by
+// the shared clock. Tapping it opens the list, newest first by day; several reactions to one post on one
+// day become one line. Tapping a line opens that post, with Back to the list.
+
+import { useMemo, useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { refreshData } from "@/lib/data/store";
+import { bellSeen, type BellNote } from "@/lib/porch/notes";
+import type { Post } from "@/lib/porch/model";
+import { useBackLayer } from "@/lib/porch/back-stack";
+import { act } from "@/ui/act";
+import { Sheet } from "@/ui/sheet";
+import { CardShapes, Face, Loaded, Said } from "@/ui/parts";
+import { earlierNotes, putPost, useBell, useBellNotes, useCanModerate, useMe, usePost } from "./porch-data";
+import { PostCard } from "./post-card";
+
+const REACTED: Record<string, [string, string]> = {
+  care: ["❤️", "loved"],
+  thanks: ["👍", "liked"],
+  insight: ["✨", "marked {} Touching"],
+  cheer: ["🌊", "marked {} Deep"],
+};
+type Tab = "all" | "reaction" | "reply" | "question";
+const TABS: [Tab, string][] = [
+  ["all", "All"],
+  ["reaction", "Reactions"],
+  ["reply", "Replies"],
+  ["question", "Questions"],
+];
+type Line = { key: string; notes: BellNote[] };
+
+function dayOf(at: string) {
+  const day = new Date(at);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (day.toDateString() === today.toDateString()) return "Today";
+  if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+function ago(at: string) {
+  const seconds = (Date.now() - new Date(at).getTime()) / 1000;
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400 && dayOf(at) === "Today") return `${Math.floor(seconds / 3600)} hr${seconds >= 7200 ? "s" : ""} ago`;
+  return `${dayOf(at)}, ${new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase()}`;
+}
+
+function Sentence({ line }: { line: Line }) {
+  const first = line.notes[0];
+  const others = line.notes.length - 1;
+  const who = (
+    <>
+      <b>{first.actorName}</b>
+      {others > 0 ? (
+        <>
+          {" "}
+          and <b>{others === 1 ? line.notes[1].actorName : `${others} others`}</b>
+        </>
+      ) : null}
+    </>
+  );
+  if (first.kind === "reply") return <>{who} replied to your post</>;
+  if (first.kind === "question") return <>{who} asked you a question</>;
+  const place = first.target === "reply" ? "your reply" : "your post";
+  const verb = REACTED[first.reaction]?.[1] ?? "reacted to";
+  return (
+    <>
+      {who} {verb.includes("{}") ? verb.replace("{}", place) : `${verb} ${place}`}
+    </>
+  );
+}
+
+/** The bell button (top bar) and its list. Shown only to people it has something for. */
+export function Bell() {
+  const { id: me } = useMe();
+  const bell = useBell(me);
+  const [open, setOpen] = useState(false);
+  // A tab tapped in the menu bar (still visible below the list) closes it.
+  const where = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => setOpen(false), [where]);
+  const count = bell.data?.show ? bell.data : null;
+  if (!count) return null;
+  const waiting = "waiting" in count ? Number(count.waiting ?? 0) : 0;
+  const porches = "porchesWaiting" in count ? Number(count.porchesWaiting ?? 0) : 0;
+  const total = count.unread + waiting + porches;
+  return (
+    <>
+      <button
+        type="button"
+        className="po-bell"
+        aria-label={total ? `Notifications: ${count.unread} new${waiting ? `, ${waiting} waiting to join` : ""}${porches ? `, ${porches} porches waiting` : ""}` : "Notifications"}
+        onClick={() => setOpen(true)}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z" />
+          <path d="M10 21h4" />
+        </svg>
+        {total ? <b>{total > 99 ? "99+" : total}</b> : null}
+      </button>
+      {open ? <BellList me={me} unread={count.unread} waiting={waiting} porches={porches} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+function BellList({ me, unread, waiting, porches, onClose }: { me: string; unread: number; waiting: number; porches: number; onClose: () => void }) {
+  const notes = useBellNotes(me, true);
+  const [tab, setTab] = useState<Tab>("all");
+  const [earlier, setEarlier] = useState<BellNote[]>([]);
+  const [more, setMore] = useState<boolean | null>(null);
+  const [said, setSaid] = useState("");
+  const [postId, setPostId] = useState(0);
+  useBackLayer(Boolean(postId), () => setPostId(0), "porch:bell-post");
+
+  // Opening the list counts as seeing them (their dots stay until it closes).
+  useEffect(() => {
+    if (!unread) return;
+    void act("porch:bell-seen", () => bellSeen(), "").then((result) => {
+      if (result.ok) void refreshData(`porch:bell:${me}`);
+    });
+  }, [me, unread]);
+
+  const all = useMemo(() => [...(notes.data?.ok ? notes.data.notes : []), ...earlier], [notes.data, earlier]);
+  const days = useMemo(() => {
+    const lines: Line[] = [];
+    const byKey = new Map<string, Line>();
+    for (const note of all.filter((n) => tab === "all" || n.kind === tab)) {
+      const key = note.kind === "reaction" ? `r-${note.target}-${note.refId}-${note.reaction}-${dayOf(note.at)}` : `${note.kind}-${note.id}`;
+      const found = byKey.get(key);
+      if (found) found.notes.push(note);
+      else {
+        const line = { key, notes: [note] };
+        byKey.set(key, line);
+        lines.push(line);
+      }
+    }
+    const out: { day: string; lines: Line[] }[] = [];
+    for (const line of lines) {
+      const day = dayOf(line.notes[0].at);
+      if (out.at(-1)?.day !== day) out.push({ day, lines: [] });
+      out[out.length - 1].lines.push(line);
+    }
+    return out;
+  }, [all, tab]);
+
+  async function loadEarlier() {
+    const last = all.at(-1);
+    if (!last) return;
+    setSaid("");
+    const result = await act("porch:bell-earlier", () => earlierNotes(last.at), "Earlier notifications didn't load. Try again.");
+    if (!result.ok) {
+      setSaid("error" in result ? result.error : "Earlier notifications didn't load. Try again.");
+      return;
+    }
+    setEarlier((list) => [...list, ...result.notes]);
+    setMore(result.more);
+  }
+
+  const hasMore = more ?? (notes.data?.ok ? notes.data.more : false);
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={postId ? "Post" : "Notifications"}
+      tag="porch:bell"
+      head={
+        postId ? null : (
+          <div className="po-bell-tabs" role="tablist" aria-label="Show">
+            {TABS.map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-on" : undefined} onClick={() => setTab(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )
+      }
+    >
+      {postId ? (
+        <OnePost me={me} postId={postId} onBack={() => setPostId(0)} />
+      ) : (
+        <div className="po-bell-list">
+          {porches ? (
+            <Link to={"/platform" as never} className="po-bell-waiting" onClick={onClose}>
+              <span>
+                <strong>
+                  {porches} {porches === 1 ? "porch" : "porches"} waiting for approval
+                </strong>
+                <small>Approve or decline in Platform</small>
+              </span>
+              <span className="po-waiting-go">Review</span>
+            </Link>
+          ) : null}
+          {waiting ? (
+            <Link to="/manage" search={{ s: "members", f: "waiting" } as never} className="po-bell-waiting" onClick={onClose}>
+              <span>
+                <strong>
+                  {waiting} {waiting === 1 ? "person" : "people"} waiting to join
+                </strong>
+                <small>Let them in, or decline</small>
+              </span>
+              <span className="po-waiting-go">Review</span>
+            </Link>
+          ) : null}
+          <Loaded state={notes} shapes={<CardShapes count={2} label="Loading your notifications" />}>
+            {() =>
+              days.length ? (
+                days.map((group) => (
+                  <section key={group.day} aria-label={group.day}>
+                    <p className="po-section">{group.day}</p>
+                    {group.lines.map((line) => {
+                      const first = line.notes[0];
+                      const fresh = line.notes.some((n) => !n.seen);
+                      const mark = first.kind === "reply" ? "💬" : first.kind === "question" ? "❓" : (REACTED[first.reaction]?.[0] ?? "❤️");
+                      return (
+                        <button key={line.key} type="button" className={`po-note${fresh ? " is-new" : ""}`} onClick={() => first.postId && setPostId(first.postId)}>
+                          <span className="po-note-face">
+                            <Face id={first.actorId} name={first.actorName} imageUrl={first.actorImage || null} size={44} />
+                            <em aria-hidden="true">{mark}</em>
+                          </span>
+                          <span className="po-note-words">
+                            <Sentence line={line} />
+                            {first.snippet ? <q>{first.snippet}</q> : null}
+                            <small>{ago(first.at)}</small>
+                          </span>
+                          {fresh ? <span className="po-note-dot" aria-label="New" /> : null}
+                        </button>
+                      );
+                    })}
+                  </section>
+                ))
+              ) : waiting || porches ? null : (
+                <p className="po-quiet po-bell-empty">Nothing yet. When someone reacts to your posts, replies or asks you something, it shows here.</p>
+              )
+            }
+          </Loaded>
+          {hasMore ? (
+            <button type="button" className="ui-btn is-quiet" onClick={() => void loadEarlier()}>
+              See earlier
+            </button>
+          ) : null}
+          <Said text={said} bad />
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function OnePost({ me, postId, onBack }: { me: string; postId: number; onBack: () => void }) {
+  const { seed } = useMe();
+  const post = usePost(postId);
+  const moderator = useCanModerate(me);
+  return (
+    <div className="po-bell-post">
+      <button type="button" className="po-link is-strong" onClick={onBack}>
+        ‹ Back to notifications
+      </button>
+      <Loaded state={post} shapes={<CardShapes count={1} label="Opening the post" />}>
+        {(data: Post | null) =>
+          data ? (
+            <PostCard post={data} me={me} seed={seed} moderator={moderator} repliesOpen onFresh={(fresh) => (fresh ? putPost(fresh) : onBack())} />
+          ) : (
+            <p className="po-quiet">This post isn't here any more.</p>
+          )
+        }
+      </Loaded>
+    </div>
+  );
+}

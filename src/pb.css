@@ -150,7 +150,6 @@ html.pb-on body.tour-ground::after {
 .pb-seg a.is-on { background: var(--pb-raised); color: var(--pb-text); }
 
 /* ---- Cards, chips, pills, buttons ---- */
-.pb-body { padding: 4px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
 .pb-card { background: var(--pb-card); border: 1px solid var(--pb-line); border-radius: 20px; }
 .pb-row { display: flex; align-items: center; gap: 12px; }
 .pb-av {
@@ -222,65 +221,12 @@ html.pb-on body.tour-ground::after {
 .pb-link:hover { color: var(--pb-text); }
 
 /* ---- "On the porch now" strip ---- */
-.pb-strip { display: flex; align-items: center; gap: 12px; padding: 10px 14px; flex: none; }
-.pb-strip .pb-faces { display: flex; }
-.pb-strip .pb-faces .pb-av { width: 30px; height: 30px; font-size: 11px; border: 2px solid var(--pb-card); }
-.pb-strip .pb-faces .pb-av + .pb-av { margin-left: -8px; }
 .pb-dot { display: inline-block; width: 9px; height: 9px; border-radius: 5px; background: var(--pb-second); margin-right: 6px; }
 .pb-dot.is-off { background: var(--pb-quiet); }
 
 /* ---- The post box ---- */
-.pb-share { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; color: var(--pb-quiet); font: 400 16px "Source Sans 3", sans-serif; text-align: left; cursor: pointer; min-height: 60px; }
-.pb-share span { flex: 1; }
-.pb-compose { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.pb-compose textarea {
-  width: 100%;
-  min-height: 120px;
-  border-radius: 14px;
-  border: 1px solid var(--pb-line-3);
-  background: var(--pb-bg);
-  color: var(--pb-text);
-  padding: 12px 14px;
-  font: 400 16px/1.45 "Source Sans 3", sans-serif;
-  resize: vertical;
-}
-.pb-compose textarea::placeholder { color: var(--pb-quiet); }
-.pb-compose-keys { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pb-compose-keys .pb-spacer { flex: 1; }
-.pb-compose .pd-rhema,
-.pb-compose .pb-chip { cursor: pointer; }
 
 /* ---- Posts ---- */
-.pb-post { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.pb-post-head { display: flex; align-items: center; gap: 12px; }
-.pb-post-who { flex: 1; min-width: 0; }
-.pb-post-who b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pb-post-who small { display: block; margin-top: 1px; font-size: 13px; color: var(--pb-quiet); }
-.pb-room-proclaim { color: var(--pb-main); font-weight: 600; }
-.pb-room-inform { color: var(--pb-text); font-weight: 600; }
-.pb-room-ask { color: var(--pb-second); font-weight: 600; }
-.pb-reacts { display: flex; flex-wrap: wrap; gap: 8px; }
-.pb-react {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 18px;
-  background: var(--pb-react);
-  border: 1px solid transparent;
-  color: var(--pb-text);
-  font: 600 13px "Source Sans 3", sans-serif;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.pb-react svg { color: var(--pb-main); }
-.pb-react.is-on { border-color: var(--pb-main); background: var(--pb-main-soft); }
-.pb-post-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -6px -8px -8px; }
-.pb-post input,
-.pb-post textarea {
-  background: var(--pb-bg) !important;
-  color: var(--pb-text) !important;
-  border-color: var(--pb-line-3) !important;
-}
 
 /* ---- Who is on the porch ---- */
 .pb-back { display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 20px 12px; }
@@ -326,9 +272,6 @@ html.pb-on body::before {
 /* The new top bar sits in the page, so nothing is kept free for the old fixed header. */
 
 /* The avatar in "Share with your porch…" keeps its round size. */
-.pb-share > .pb-av { flex: none; }
-.pb-share > span:nth-child(2) { flex: 1; }
-.pb-share span { flex: initial; }
 
 /* "Read the Porchbook manual", in the new look. */
 .pb-top .note-bell { position: relative; display: flex !important; align-items: center; justify-content: center; padding: 0 !important; }
@@ -348,45 +291,8 @@ html.pb-on body::before {
 }
 
 /* The "⋯" menu on your own posts. */
-.pb-menu-wrap { position: relative; flex: none; }
-.pb-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
-  min-width: 190px;
-  padding: 6px 0;
-  border-radius: 16px;
-  background: var(--pb-card);
-  border: 1px solid var(--pb-line-3);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-}
-.pb-menu > button {
-  min-height: 44px;
-  padding: 0 16px;
-  text-align: left;
-  background: none;
-  border: none;
-  color: var(--pb-text);
-  font: 600 15px "Source Sans 3", sans-serif;
-  cursor: pointer;
-}
-.pb-menu > button:hover { background: var(--pb-react); }
 
 /* "Let the porch see you're here?" in the theme's colours. */
-html.pb-on .pi-card {
-  top: calc(var(--porch-head, 4.5rem) + 0.5rem);
-  background: var(--pb-card);
-  border: 1px solid color-mix(in srgb, var(--pb-second) 45%, transparent);
-  color: var(--pb-text);
-  border-radius: 18px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  font: 600 15px "Source Sans 3", sans-serif;
-}
-html.pb-on .pi-card .pi-yes { background: var(--pb-second); color: color-mix(in srgb, var(--pb-second) 12%, #000); border-radius: 14px; min-height: 44px; padding: 0 16px; border: none; }
-html.pb-on .pi-card .pi-no { background: transparent; color: var(--pb-text); border: 1px solid var(--pb-line-3); border-radius: 14px; min-height: 44px; padding: 0 16px; }
 
 /* ---- Offices (Stage 4b: Offices.dc, Office.dc, OfficeThread.dc) ---- */
 .ofc { display: flex; flex-direction: column; gap: 10px; }
@@ -749,8 +655,6 @@ html.pb-on.pb-dark .pb-tag.is-green { color: var(--pb-main); }
 /* The church's accent: room chips, reactions, pinned announcements and office icons. */
 html.pb-on .pb-chips[aria-label="Rooms"] .pb-chip.is-on,
 html.pb-on .pb-chips[aria-label="Room"] .pb-chip.is-on { background: var(--pb-accent); color: var(--pb-on-accent); border-color: var(--pb-accent); }
-html.pb-on .pb-react svg { color: var(--pb-accent); }
-html.pb-on .pb-react.is-on { border-color: var(--pb-accent); background: color-mix(in srgb, var(--pb-accent) 14%, var(--pb-card)); }
 
 /* The Welcome screen: white logo on olive. Sign-in and other light screens: olive on cream. */
 .brand-logo { display: block; line-height: 0; }
@@ -785,9 +689,7 @@ html .welcome.is-olive .welcome-card .text-danger { color: #a8323a; }
 
 /* Stage 4f: the old orange-and-green butterfly mark is gone from the app (post cards, the post
  * box, book covers, office books, calls, complaints). The code stays; the mark never shows. */
-html .butterfly,
-html .lf-rest,
-html .head-logo { display: none !important; }
+html .butterfly { display: none !important; }
 
 /* ---- Help and FAQ (Stage 4f) ---- */
 .faq { min-height: 100dvh; background: var(--pb-bg); color: var(--pb-text); }
@@ -921,30 +823,6 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
    "contain" stops a long swipe from dragging the whole app (and the bars) with it. ---- */
 
 /* ---- Admins: people waiting to join (top of My porch, and the bell's first row) ---- */
-.pb-waiting-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  border: 1px solid color-mix(in srgb, var(--pb-main) 45%, transparent);
-  background: color-mix(in srgb, var(--pb-main) 8%, var(--pb-card, #fff));
-}
-.pb-waiting-card strong { display: block; font-size: 16px; }
-.pb-waiting-card small { display: block; font-size: 13px; color: var(--pb-quiet); margin-top: 2px; }
-.pb-waiting-dot {
-  min-width: 34px;
-  height: 34px;
-  border-radius: 17px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--pb-main);
-  color: #fff;
-  font-weight: 700;
-}
-.pb-waiting-go { font-weight: 700; color: var(--pb-main); }
 .note-waiting {
   display: flex;
   align-items: center;
@@ -961,41 +839,8 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 .note-waiting-go { font-weight: 700; }
 
 /* ---- Stage 6: the public porch (design-reference/Public.dc.html, PorchPage.dc.html) ---- */
-.pp-feed { display: flex; flex-direction: column; gap: 12px; }
-.pp-follow-row { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; }
-.pp-follow-row p { flex: 1; margin: 0; font-size: 15px; color: var(--pb-quiet); }
-.pp-follow-row strong { color: var(--pb-text); }
-.pp-find { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; }
-.pp-badge { display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; flex: none; letter-spacing: 0.02em; }
-.pp-who { display: flex; align-items: center; gap: 12px; min-width: 0; text-decoration: none; color: inherit; flex: 1; }
-.pp-who-words { display: flex; flex-direction: column; min-width: 0; }
-.pp-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; line-height: 1.25; }
-.pp-meta { font-size: 13px; color: var(--pb-quiet); }
-.pp-verified { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 9px; background: var(--pb-main); color: #fff; flex: none; }
-.pp-body { margin: 10px 0 12px; font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pp-reactors { margin: 8px 0 0; font-size: 13px; color: var(--pb-quiet); line-height: 1.4; }
-.pp-share { margin-top: 8px; font-size: 14px; }
-.pp-note { margin: 4px 8px 8px; text-align: center; font-size: 13px; color: var(--pb-quiet); line-height: 1.45; }
-.pp-note a { color: var(--pb-main); font-weight: 700; }
-.pp-empty { padding: 18px; display: flex; flex-direction: column; }
-.pp-types { display: flex; flex-wrap: wrap; gap: 8px; }
-.pp-country { display: flex; flex-direction: column; gap: 4px; }
-.pp-result { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.pp-desc { margin: 0; font-size: 14px; line-height: 1.45; color: var(--pb-quiet); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pp-follow { width: auto !important; min-width: 112px; height: 42px; padding: 0 18px; }
-.pp-own { padding: 6px 12px; }
-.pp-hero { padding: 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.pp-hero-name { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; margin: 6px 0 0; }
-.pp-hero-desc { margin: 4px 0 6px; font-size: 15px; line-height: 1.5; max-width: 34em; white-space: pre-wrap; }
-.pp-page section { display: flex; flex-direction: column; gap: 10px; }
-.pp-mine { padding: 10px 0; border-top: 1px solid var(--pb-line-2); }
-.pp-mine:first-of-type { border-top: 0; padding-top: 0; }
-.pp-shared-link { display: inline-block; margin-top: 8px; font-weight: 700; font-size: 14px; color: var(--pb-main); text-decoration: none; }
 .pp-home .pb-btn, .pp-home .pb-btn2 { text-align: center; }
 /* A long name wraps; the "approved" tick stays right after the last word. */
-.pp-hero-name { display: block; text-align: center; }
-.pp-hero-name .pp-verified { display: inline-flex; vertical-align: 0.15em; margin-left: 8px; }
 
 /* ---- Stage 5d: Admins ---- */
 .adm-list { display: flex; flex-direction: column; }
@@ -1129,16 +974,6 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 .note-sheet.is-brand .note-waiting { margin: 4px 0 8px; border-radius: 18px; background: var(--pb-second-card); color: var(--pb-text); border: 1px solid color-mix(in srgb, var(--pb-second) 35%, transparent); min-height: 64px; }
 .note-sheet.is-brand .note-waiting-go { color: var(--pb-main); }
 /* A post opened from a notification */
-.note-shade .post-open-sheet.is-brand { background: var(--pb-bg); }
-.post-open-sheet.is-brand .post-back {
-  background: var(--pb-card);
-  color: var(--pb-text);
-  border: 1px solid var(--pb-line-3);
-  border-radius: 16px;
-  letter-spacing: 0;
-  min-height: 52px;
-  font: 700 16px "Source Sans 3", sans-serif;
-}
 
 /* ---- Feedback (K21, 7 Dec 2026): the sheet and its two choices in the brand look ---- */
 .fb-shade { background: rgba(31, 36, 22, 0.45); }
@@ -1227,9 +1062,6 @@ html.pb-dark .pb-account > a.pb-account-danger { color: #f0907e; }
 html.pb-on .ofc-open { width: auto !important; min-height: 38px !important; padding: 0 14px !important; font-size: 14px !important; flex: none; text-decoration: none; display: inline-flex; align-items: center; }
 
 /* 9 Dec 2026: a porch's photo across the top of its public page; the badge sits on its edge. */
-.pp-hero.has-photo { overflow: hidden; padding-top: 0; }
-.pp-hero-photo { display: block; width: calc(100% + 36px); max-width: none; margin: 0 -18px; aspect-ratio: 16 / 9; object-fit: cover; }
-.pp-hero.has-photo > .pp-hero-photo + * { margin-top: -34px; border-radius: 18px; box-shadow: 0 0 0 4px var(--pb-card); }
 
 /* A phone number with its country code (join form, My details). The code button is a native
    country list laid over a short "+256 ▾" label, so it stays small on phones. */
@@ -1458,7 +1290,6 @@ body.pb-read-full .read-full-btn { bottom: calc(14px + env(safe-area-inset-botto
 .ev-link { color: var(--pb-main); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* Rule 2 (10 Dec 2026): the "Show your church you're on Porchbook?" question sits in the page above the
    feed instead of floating over the cards. */
-html.pb-on .pi-card { position: static; transform: none; width: auto; margin: 10px 16px 0; box-shadow: none; }
 .mg-arrow { min-width: 44px !important; min-height: 40px !important; }
 .mg-door-order { gap: 4px; }
 /* Rule 2 (10 Dec 2026): on phones the notifications panel stops above the menu bar, and the menu bar
@@ -1474,10 +1305,6 @@ html.pb-dark .pb-seg button.is-on { color: var(--pb-main); background: var(--pb-
 .ev-tabs { margin: 12px 0 10px !important; background: var(--pb-olive-tint); }
 html.pb-dark .ev-tabs { background: var(--pb-card); }
 /* 10 Dec 2026: the "on the porch" status is a small line, not a big card. */
-.pb-strip.is-small { padding: 8px 14px !important; min-height: 44px; font-size: 14px; box-shadow: none; }
-.pb-strip.is-small > span { font-size: 14px !important; }
-.pb-strip-change { font-size: 14px; font-weight: 600; color: var(--pb-main); white-space: nowrap; }
-.pb-body .pi-card { margin: 0 !important; }
 .pb-convo-more { width: 40px !important; }
 /* 10 Dec 2026: the name in a chat header wraps onto a second line instead of being cut off. */
 .pb-convo-name { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; }
@@ -1488,7 +1315,6 @@ html.pb-dark .ev-tabs { background: var(--pb-card); }
   .pb-convo-name { font-size: 15px !important; }
   .pb-convo-more { width: 32px !important; }
 }
-.pb-body > .pb-waiting-card { margin-bottom: 0; }
 
 /* 10 Dec 2026 (five changes): the tab you're on is unmistakable. A soft olive pill behind the icon
    and label, the icon filled, the label bold and darker. Other tabs stay plain and lighter. The

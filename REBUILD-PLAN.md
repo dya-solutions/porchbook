@@ -56,13 +56,20 @@ The order JT suggested, with two changes (explained after the list).
 | --- | --- | --- | --- |
 | **R1** | **Foundation**: the shared data layer, the frame around every screen (top bar, menu bar, screen area, update note), error handling (kind problem screen, Try again, reporting), the new clean styles | `frame.tsx` (the old frame), the old bars in `pb-shell.tsx`, the frame's own timers and fetches (unread, Manage count, Platform count, "still a member?", new-version check, the "Trying again…" page-scanning timer), `shared-call.ts`, the frame's styles in `styles.css` / `pb.css` | Every screen opens inside the new frame; the frame uses only the data layer, the shared clock and `porch.css`; a screen that crashes or can't load shows the kind problem screen with Try again; two-church test passes; PHONE-CHECKLIST "Frame" items OK |
 | **R2** | **Porch feed and posts, and the public porch** | `routes/index.tsx` feed parts, post box, reactions, replies, single post, notifications bell, public porch, find porches / porch pages, their styles | Feed, posting, reacting, replying, the public side and notifications are new; old feed files deleted; feed isolation checks pass; checklist "Porch" items OK |
-| **R3** | **Chat, groups and messages** | `routes/messages*`, conversation screen, group conversation and Group info, chat alerts card, inbox events | Chat list, conversations, groups and typing box new; the chat checks (typing box above keyboard, privacy) pass; checklist "Chat" OK |
+| **R3** | **Chat, groups and messages** | `routes/messages*`, conversation screen, group conversation and Group info, chat alerts card, inbox events | Chat list, conversations, groups and typing box new; the chat checks (typing box above keyboard, privacy) pass; **private files open only for the right people** (below); checklist "Chat" OK |
 | **R4** | **Read**: Bible reader, today's devotional, church books, My notebook | `routes/read*`, `bible-reader`, `library-book`, `pdf-scroll`, notebook, devotion cache (moves onto `phone` storage) | Works without data as today; old reader files deleted; checklist "Read" OK |
 | **R5** | **People, profiles, Your account, Tour and its doors, Events, Groups, Serve, Pray, Feedback** | `routes/people*`, profile, account card, `routes/next.tsx` (Tour), events, groups list, serve, pray, feedback sheets | All new; checklist "People", "Tour" OK |
 | **R6** | **Offices, Manage and Platform** pieces still on old code | `components/porch/manage.tsx`, office pages still on old parts, platform pages | All new; office/Manage/Platform isolation checks pass; checklist "Offices", "Manage" OK |
 | **R7** | **Calls** | `call-card`, `call-asks`, `line-call` (phone side), Calls page, call buttons | Call screens new on the data layer and shared clock (the server side, `line-server`, stays); call checks pass; checklist "Calls" OK |
 | **R8** | **Sign-in and the account steps** (log in, create account, forgot password, confirm email, join a church, waiting, missing details, Continue as a ministry) | `AuthCard`, `forgot-password`, `account-screens`, `welcome-screen`, `act-as` | Rebuilt carefully with extra checks: wrong password, locked out, codes, sign-out wipes the phone, two accounts on one phone; checklist "Sign-in" OK |
 | **R9** | **Final sweep** | Anything left: old `styles.css` and `pb.css` deleted, last old helpers, the old-screen adapter in the frame | A search finds no original code; HEALTH.md rewritten; full PHONE-CHECKLIST.md passes |
+
+**R3 also: private files (JT, 16 Dec 2026).** Private chat photos, and any other private file (office
+PDFs, note pictures), must open only for people allowed to see them. Use signed links that expire after
+a short time, and on every open check the link against the signed-in person (is this person in that
+conversation, office or notebook?). A long random address on its own is not enough. Flyers, public porch
+pictures and profile faces can stay public. The two-church test proves it: another church's member,
+someone signed out, and an expired link are each refused.
 
 **Why two changes from the suggested order:**
 
@@ -112,7 +119,7 @@ The order JT suggested, with two changes (explained after the list).
 | Stage | Status | Undo tag |
 | --- | --- | --- |
 | R1 Foundation | Done 16 Dec 2026 (see CHANGES.md #51) | `undo-16dec-r1` |
-| R2 Porch | Not started | |
+| R2 Porch | Done 16 Dec 2026 (see CHANGES.md #55) | `undo-16dec-r2` |
 | R3 Chat | Not started | |
 | R4 Read | Not started | |
 | R5 People and Tour | Not started | |

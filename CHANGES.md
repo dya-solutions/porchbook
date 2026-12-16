@@ -1850,6 +1850,22 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - Two-church test: **581 passed, 0 failed**. npm test 41 pass.
 - **Files changed:** `src/lib/porch/api.ts`, `src/lib/porch/roll.ts`, `src/routes/read.tsx`, `scripts/two-church-test.mjs`.
 
+### 55. R2: the Porch rebuilt: feed, posts, the bell and the public porch (16 Dec 2026)
+- **Phone check 25–28:** JT confirmed all good.
+- **REBUILD-PLAN.md, R3 (Chat):** added that private chat photos and other private files must open only for people allowed to see them: signed, short-lived links checked against the signed-in person (not just a long random address). Flyers, public porch pictures and profile faces stay public.
+- **R2 done, written fresh** in `src/screens/porch/` on the shared data layer, the shared clock and the clean styles (`porch.css`, section 4):
+  - **My porch:** My porch / Public porch switch, people waiting to join (admins), "Show your church you're on the Porch now?", "on the porch now", the post box, the rooms, the feed with Older posts, and a note when there's no data (the posts saved on the phone still show).
+  - **The post box:** rooms, a photo, Ask someone (Inquire), the Rhemaclip. Says "Posted".
+  - **A post:** reactions (shown at once), replies (shown at once, "Sending…" until saved), Keep reading, photo full screen (tap to load in Lite), Asked to / Answer, who noticed it. Your own post: ⋯ → Pin, Edit, Lock replies, Remove (asks first). Moderators: Remove (moderator).
+  - **The bell:** count kept fresh by the shared clock; the list in a panel (All / Reactions / Replies / Questions), grouped by day, See earlier; tapping a line opens the post with its replies showing; Back returns to the list.
+  - **Public porch:** the porches you follow, Find porches (name, type, country), a porch's page (Follow, Share, Ask to join, Branches, public posts), one public post, and Manage → Public page (post publicly, the description, take down).
+- **Changed on purpose (as agreed):** the rooms wrap onto a second line instead of running off the side; Mine is a plain list with your posts first (not the turning carousel); removing your own post asks first instead of hold-to-shatter; the logo butterfly over the post box is gone.
+- **Old code removed:** `feed-view.tsx`, `public-views.tsx`, `note-bell.tsx`, `note-style.ts`, `logo-fly.tsx`, the old porch switch / presence strip / presence invite, the old Rhemaclip button, and 134 style rules nothing used any more (`pb.css`, `styles.css`). The rebuilt screens no longer sit inside the old-screen adapter.
+- **No stray timers, no swallowed errors:** loading goes through `porch-data.ts`; every action reports trouble and says it in plain words.
+- **Pictures:** before (`../before-r2`) and after (`../after-r2`): 8 screens × phone, large phone, tablet, desktop × Light and Dark. Nothing under the menu bar, no traps, no hydration errors.
+- **Tests:** 12 new R2 checks in the two-church test (posting, reacting, replying and removing on the screen; the bell and Back; rooms wrap; other church sees nothing; the public tab; no old code, timers or direct loads). The notebook "back online" check now waits for "Synced" (it was timing out on a slow first try). Two-church test **593 passed, 0 failed**; npm test 41 pass.
+- **Files:** new `src/screens/porch/*`, `src/ui/act.ts`, `src/ui/parts.tsx`, `src/ui/sheet.tsx`; changed routes `index`, `find`, `porch/$porchId`, `public/$postId`, `frame/app-frame.tsx`, `frame/nav.ts`, `manage.tsx`, `act-as.tsx`, `account-screens.tsx`, `rhema.tsx`, `porch.css`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

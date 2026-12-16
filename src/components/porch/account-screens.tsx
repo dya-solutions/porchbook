@@ -25,7 +25,7 @@ import {
 import { BrandLogo } from "@/components/porch/brand-logo";
 import { reloadPorchLook, usePorchLook } from "@/components/porch/pb-shell";
 import { keepJoinCode, keptJoinCode } from "@/components/porch/welcome-screen";
-import { keepJoinPorch, keptJoinPorch } from "@/components/porch/public-views";
+import { keepJoinPorch, keptJoinPorch } from "@/screens/porch/porch-data";
 import { churchToJoin } from "@/lib/porch/public-porch";
 
 export type Account = Awaited<ReturnType<typeof accountState>>;

@@ -9,6 +9,11 @@ export const MAIN_TABS = [
   { to: "/messages", label: "Chat", icon: "chat", match: (path: string) => path.startsWith("/messages") },
 ] as const;
 
+/** Screens rebuilt on the new foundation (REBUILD-PLAN.md): no old-screen adapter around them. R2: the Porch. */
+export function isRebuilt(pathname: string) {
+  return pathname === "/" || pathname === "/find" || pathname.startsWith("/porch/") || pathname.startsWith("/public/");
+}
+
 /** "Refresh Porchbook" on Your account asks the frame to refresh. */
 export const REFRESH_EVENT = "porch-refresh-app";
 

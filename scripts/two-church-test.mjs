@@ -16,7 +16,7 @@
  * as "not private yet" instead of failing the test.
  */
 import { spawn } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -2808,7 +2808,9 @@ try {
     record("sanity", "notebook", "…and it's in the list, and the other notes still open, all with no data", offlineList.includes("Written with no data") && offlineList.includes("Sunday sermon"));
     await abe.context.setOffline(false);
     await nbPage.evaluate(() => window.dispatchEvent(new Event("online")));
-    await wait(6000);
+    // It syncs at once when the connection returns, and again every 30 s if that first try is unlucky.
+    await wait(2000);
+    await nbPage.waitForSelector(".nbk-status.is-synced", { timeout: 40000 }).catch(() => {});
     const syncedText = await nbPage.evaluate(() => document.body.innerText);
     const server = await abe.call(NB, "notebookAll");
     record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\"", /Synced/.test(syncedText) && (server?.notes ?? []).some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first")), syncedText.slice(0, 200));
@@ -3078,6 +3080,112 @@ try {
       record("isolation", "offices", "A member opening /leaders gets the page but no messages (the chat is refused)", !abeOpens.text.includes("planning Sunday"));
     }
     for (const p of [hana, dan, sue, max, rob]) await p.context.close().catch(() => {});
+  }
+
+  // ---------------- 16 Dec 2026: R2, the Porch rebuilt (feed, posts, bell, public porch) ----------------
+  console.log("\nR2: the Porch rebuilt (feed, posts, the bell, the public porch)");
+  {
+    for (const p of [ann, abe, ben]) await p.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 }).catch(() => null);
+    const SRC = join(ROOT, "src");
+    const oldGone = ["components/porch/feed-view.tsx", "components/porch/public-views.tsx", "components/porch/note-bell.tsx", "lib/porch/note-style.ts", "components/porch/logo-fly.tsx"].filter((file) => existsSync(join(SRC, file)));
+    record("sanity", "feed", "R2: none of the old Porch code is left (feed, public porch, bell)", oldGone.length === 0, oldGone.join(", "));
+    const r2Files = ["screens/porch/porch-screen.tsx", "screens/porch/post-card.tsx", "screens/porch/post-box.tsx", "screens/porch/bell.tsx", "screens/porch/public.tsx", "screens/porch/porch-data.ts", "screens/porch/photo-prep.ts", "ui/parts.tsx", "ui/sheet.tsx", "ui/act.ts"];
+    const r2Text = r2Files.map((file) => readFileSync(join(SRC, file), "utf8")).join("\n");
+    record("sanity", "feed", "R2: the Porch screens have no stray timers and swallow no errors (shared clock and problem reports only)", !/setInterval|setTimeout\(/.test(r2Text) && !/catch\s*\(\s*\(\)\s*=>\s*(undefined|null|\{\s*\})\s*\)/.test(r2Text) && !/catch\s*\{\s*\}/.test(r2Text));
+    const screensOnly = r2Files.filter((file) => !file.endsWith("porch-data.ts")).map((file) => readFileSync(join(SRC, file), "utf8")).join("\n");
+    const directLoads = ["getFeed", "getOnePost", "bellNotes", "bellCount", "publicFeed", "findPorches", "porchPage", "publicPostById", "myPorchPublicPosts", "myAdminLevel", "listPeople", "getRhema"].filter((name) => new RegExp(`\\b${name}\\b`).test(screensOnly));
+    record("sanity", "feed", "R2: the Porch screens load everything through the shared data layer (porch-data.ts)", directLoads.length === 0, directLoads.join(", "));
+
+    const open = async (who, path, width = 360) => {
+      const pg = await who.context.newPage();
+      await pg.setViewportSize({ width, height: 780 });
+      await pg.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      await pg.waitForSelector(".po-screen", { timeout: 60000 }).catch(() => {});
+      await pg.waitForSelector(".po-post, .ui-empty-card, .ui-problem", { timeout: 60000 }).catch(() => {});
+      await wait(1500);
+      return pg;
+    };
+    const ap = await open(abe, "/?room=all");
+    const shell = await ap.evaluate(() => ({ rebuilt: Boolean(document.querySelector(".fr-scroll.is-rebuilt .po-screen")), legacy: Boolean(document.querySelector(".pb-legacy .po-screen")), sees: document.body.innerText.includes("A private post in Porch A") }));
+    record("sanity", "feed", "R2: My porch is the rebuilt screen (no old-screen adapter) and Abe sees Ann's post", shell.rebuilt && !shell.legacy && shell.sees, JSON.stringify(shell));
+    const chips = await ap.evaluate(() => {
+      const row = document.querySelector(".po-feed .ui-chips");
+      if (!row) return "no rooms";
+      const out = [...row.children].filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1 || el.getBoundingClientRect().height < 43);
+      return row.scrollWidth > row.clientWidth + 1 ? "row scrolls sideways" : out.map((el) => el.textContent).join(", ");
+    });
+    record("sanity", "feed", "R2: the rooms wrap on a small phone (nothing off the side) and every chip is a full 44 px tap", chips === "", chips);
+
+    // Post from the screen.
+    await ap.getByText("Share with your porch").first().click();
+    await ap.locator("#po-words").fill("R2 post written on the screen");
+    await ap.getByRole("button", { name: "Post", exact: true }).click();
+    await ap.waitForSelector('article.po-post:has-text("R2 post written on the screen")', { timeout: 30000 }).catch(() => {});
+    const posted = await ap.evaluate(() => ({ shown: document.body.innerText.includes("R2 post written on the screen"), said: document.body.innerText.includes("Posted.") }));
+    record("sanity", "feed", "R2: a post written on the screen appears at once and says Posted", posted.shown && posted.said, JSON.stringify(posted));
+
+    // React to Ann's post; it stays after a reload (saved), then take it back.
+    const annPost = ap.locator("article.po-post", { hasText: "A private post in Porch A" }).first();
+    await annPost.locator("button.po-react", { hasText: "Touching" }).click();
+    await wait(2500);
+    await ap.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
+    await ap.waitForSelector('article.po-post:has-text("A private post in Porch A")', { timeout: 60000 }).catch(() => {});
+    await wait(1500);
+    const kept = await ap.locator("article.po-post", { hasText: "A private post in Porch A" }).first().locator("button.po-react", { hasText: "Touching" }).getAttribute("aria-pressed").catch(() => null);
+    record("sanity", "feed", "R2: a reaction tapped on the screen is saved (still on after a reload)", kept === "true", String(kept));
+    await ap.locator("article.po-post", { hasText: "A private post in Porch A" }).first().locator("button.po-react", { hasText: "Touching" }).click();
+    await wait(2000);
+
+    // Reply to Ann's post from the screen.
+    const target = ap.locator("article.po-post", { hasText: "A private post in Porch A" }).first();
+    await target.getByRole("button", { name: /^(Reply|Answer)/ }).first().click();
+    await target.locator("textarea").fill("Abe's reply from the screen");
+    await target.locator("form.po-reply-form button[type=submit]").click();
+    await wait(3000);
+    const replied = await target.evaluate((el) => {
+      const rows = [...el.querySelectorAll(".po-reply")].map((r) => r.textContent ?? "");
+      return { there: rows.some((t) => t.includes("Abe's reply from the screen")), sending: rows.some((t) => t.includes("Abe's reply from the screen") && t.includes("Sending")) };
+    });
+    record("sanity", "feed", "R2: a reply sent on the screen shows under the post (and stops saying Sending…)", replied.there && !replied.sending, JSON.stringify(replied));
+
+    // Remove my own post: ⋯ → Remove → confirm.
+    const mine = ap.locator("article.po-post", { hasText: "R2 post written on the screen" }).first();
+    await mine.getByRole("button", { name: "More for this post" }).click();
+    await mine.getByRole("menuitem", { name: "Remove" }).click();
+    await mine.getByRole("button", { name: "Remove", exact: true }).click();
+    await wait(3000);
+    const gone = !(await ap.evaluate(() => document.body.innerText.includes("R2 post written on the screen")));
+    const server = await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" });
+    record("sanity", "feed", "R2: removing my own post asks first, then it's gone from the screen and the server", gone && !JSON.stringify(server ?? {}).includes("R2 post written on the screen"));
+
+    // The bell: Ann sees Abe's reply, opens the post, Back returns to the list, Back again closes it.
+    const np = await open(ann, "/?room=all");
+    await np.locator("button.po-bell").click();
+    await np.waitForSelector(".ui-sheet .po-note", { timeout: 30000 }).catch(() => {});
+    await wait(1000);
+    const line = np.locator(".ui-sheet .po-note", { hasText: "Abe" }).filter({ hasText: "replied" }).first();
+    const lineThere = (await line.count()) > 0;
+    if (lineThere) await line.click();
+    await wait(2500);
+    const inPost = await np.evaluate(() => Boolean(document.querySelector(".ui-sheet .po-bell-post article.po-post")) && document.querySelector(".ui-sheet")?.textContent?.includes("Abe's reply"));
+    await np.goBack().catch(() => {});
+    await wait(1500);
+    const backToList = await np.evaluate(() => Boolean(document.querySelector(".ui-sheet .po-bell-list")));
+    await np.goBack().catch(() => {});
+    await wait(1500);
+    const closed = await np.evaluate(() => !document.querySelector(".ui-sheet") && location.pathname === "/");
+    record("sanity", "notifications", "R2: Ann's bell shows Abe's reply; tapping it opens the post; Back goes to the list, Back again closes it", lineThere && Boolean(inPost) && backToList && closed, JSON.stringify({ lineThere, inPost, backToList, closed }));
+
+    // Another church sees none of it; the public tab opens.
+    const bp = await open(ben, "/?room=all");
+    const benText = await bp.evaluate(() => document.body.innerText);
+    record("isolation", "feed", "R2: Ben's porch screen shows nothing of Porch A (post or reply)", !benText.includes("A private post in Porch A") && !benText.includes("Abe's reply from the screen"));
+    await ap.getByRole("link", { name: "Public porch", exact: true }).click();
+    await ap.waitForSelector(".po-follow-row", { timeout: 30000 }).catch(() => {});
+    await wait(2500);
+    const pub = await ap.evaluate(() => ({ find: Boolean([...document.querySelectorAll("a")].find((a) => a.textContent?.includes("Find porches"))), hello: document.body.innerText.includes("Porch A says hello"), privateShown: document.body.innerText.includes("A private post in Porch A") }));
+    record("sanity", "feed", "R2: the Public porch tab shows the porches you follow (Porch A's public post) and Find porches, never private posts", pub.find && pub.hello && !pub.privateShown, JSON.stringify(pub));
+    for (const pg of [ap, np, bp]) await pg.close().catch(() => {});
   }
 
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------

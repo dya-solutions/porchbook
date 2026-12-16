@@ -5,6 +5,7 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { getRhema, setRhema } from "@/lib/porch/rhema";
 import { fieldClass, quietButtonClass } from "@/components/porch/bits";
 import { carrySound } from "@/lib/porch/carry-sound";
+import { rhemaSeen, rhemaStamp } from "@/screens/porch/porch-data";
 
 function useSeed() {
   const user = useCurrentUser();
@@ -16,96 +17,8 @@ function useSeed() {
   };
 }
 
-const SEEN_KEY = "porch-rhema-seen";
-
-function seenClip(): string {
-  try {
-    return localStorage.getItem(SEEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function clipStamp(videoId: string | null, start: number, end: number | null, updatedAt: string | null) {
-  if (!videoId) return "";
-  return `${videoId}|${start}|${end ?? ""}|${updatedAt ?? ""}`;
-}
-
-function markSeen(stamp: string) {
-  try {
-    localStorage.setItem(SEEN_KEY, stamp);
-  } catch {
-    /* this phone can still play the clip */
-  }
-  window.dispatchEvent(new Event("porch-rhema-seen"));
-}
-
 // 13 Dec 2026: a changed Rhema setting is fetched fresh (registered before any screen listens).
 if (typeof window !== "undefined") window.addEventListener("porch-rhema", () => void refreshData("getRhema"));
-
-export function RhemaChip({
-  className = "inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-ink",
-  near = false,
-}: {
-  className?: string;
-  near?: boolean;
-}) {
-  const seed = useSeed();
-  const [videoId, setVideoId] = useState<string | null>(null);
-  const [stamp, setStamp] = useState("");
-  const [missing, setMissing] = useState(false);
-  const [seen, setSeen] = useState(false);
-
-  useEffect(() => {
-    if (!seed.id) return;
-    let cancel = false;
-    const load = () => {
-      ask(`getRhema:${seed.id}`, () => getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } }))
-        .then((result) => {
-          if (cancel) return;
-          setVideoId(result.videoId);
-          setStamp(clipStamp(result.videoId, result.start, result.end, result.updatedAt));
-        })
-        .catch(() => undefined);
-    };
-    load();
-    window.addEventListener("porch-rhema", load);
-    return () => {
-      cancel = true;
-      window.removeEventListener("porch-rhema", load);
-    };
-  }, [seed.id, seed.displayName, seed.email, seed.imageUrl]);
-
-  useEffect(() => {
-    const sync = () => setSeen(Boolean(stamp) && seenClip() === stamp);
-    sync();
-    window.addEventListener("porch-rhema-seen", sync);
-    return () => window.removeEventListener("porch-rhema-seen", sync);
-  }, [stamp]);
-
-  function tap() {
-    if (!videoId) {
-      setMissing(true);
-      return;
-    }
-    setMissing(false);
-    setSeen(true);
-    markSeen(stamp);
-    window.dispatchEvent(new CustomEvent("porch-rhema-play", { detail: videoId }));
-  }
-
-  return (
-    <button type="button" className={`inline-flex items-center gap-1.5 ${near ? "rhemaclip-near" : ""} ${className}`} onClick={tap}>
-      {videoId ? (
-        <span
-          aria-hidden="true"
-          className={`size-2.5 shrink-0 rounded-full ${near ? "rhema-led " : ""}${seen ? "rhema-lamp-green" : "rhema-lamp-red"}`}
-        />
-      ) : null}
-      {missing && !videoId ? "No clip yet" : "Rhemaclip"}
-    </button>
-  );
-}
 
 export function RhemaSetter() {
   const seed = useSeed();
@@ -224,7 +137,7 @@ export function useRhemaPlay() {
           setKind(result.kind);
           setStart(result.start);
           setEnd(result.end);
-          setStamp(clipStamp(result.videoId, result.start, result.end, result.updatedAt));
+          setStamp(rhemaStamp(result));
           if (!result.videoId) setOpen(false);
         })
         .catch(() => undefined);
@@ -259,7 +172,7 @@ export function useRhemaPlay() {
     close: () => setOpen(false),
     markOver: () => {
       setOver(true);
-      if (stamp) markSeen(stamp);
+      if (stamp) rhemaSeen.set(stamp);
     },
   };
 }

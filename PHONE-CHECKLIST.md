@@ -70,3 +70,19 @@ The automatic tests can't feel these things. Write down the number of anything t
 28. **My notebook after switching accounts:** write a note with no data (phone only), sign out, sign in as
     the other account, then back. Open "Open My notebook" from a chat: the notebook opens (not the Read shelf)
     and your phone-only note is there. Press the phone's Back once: you are on the Read shelf.
+
+## The Porch (rebuilt in R2, 16 Dec 2026)
+29. **Looks the same, works the same:** My porch and Public porch look as before, in Light and Dark. The rooms
+    (All, Inspire, Inform, Inquire, Mine) now wrap onto a second line instead of running off the side.
+30. **Post:** tap "Share with your porch…", write something, add a photo, tap Post. It says "Posted" and the
+    post appears at the top. Cancel puts the box away. In Inquire, "Ask someone" finds a person by name.
+31. **React and reply:** tap Love / Like / Touching / Deep on a post: it lights at once and stays after you
+    close and reopen Porchbook. Reply: your reply shows straight away, briefly marked "Sending…".
+32. **Your own post's ⋯ menu:** Pin, Edit, Lock replies, Remove. Remove asks first ("Remove your post?") and
+    then the post is gone (no more holding to shatter). Mine shows your posts first, as a plain list.
+33. **The bell:** react to the other account's post from this one. On the other phone the bell shows a count
+    within about 2 minutes; tap it, tap the line, the post opens. Back goes to the list, Back again closes it.
+34. **Public porch:** Find porches, Follow, a porch's page (Share, Branches), "Share to my church" on a public
+    post. Manage → Public page still posts publicly and edits the description.
+35. **No signal:** with Airplane mode on, My porch still shows the posts saved on this phone with a note
+    saying so; reacting or posting says it couldn't go (never a silent nothing).
