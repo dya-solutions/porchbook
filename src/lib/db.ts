@@ -145,7 +145,9 @@ function isSetupRace(text: string, err: unknown): boolean {
   const code = (err as { code?: string } | null)?.code;
   // 9 Dec 2026: during start-up every step is set-up (including "select porch_lock(…)", which
   // switches on a table's church lock), so a lost race is retried there too.
-  if (!databaseLockReady && (code === "XX000" || code === "40P01")) return true;
+  // 17 Dec 2026: the church-tagging helpers ("select porch_tag(…)") set up triggers too, and are safe to
+  // repeat, so "already exists" from a copy starting at the same moment is retried during start-up as well.
+  if (!databaseLockReady && (code === "XX000" || code === "40P01" || code === "42710" || code === "42P07" || code === "23505")) return true;
   if (!/^\s*(create|alter|do|drop|comment|grant)\b/i.test(text)) return false;
   // 23505: two copies wrote the same catalog row; 42P07/42710: "already exists";
   // XX000 "tuple concurrently updated"; 40P01 deadlock.

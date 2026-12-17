@@ -148,8 +148,7 @@ const SETUP: string[] = [
      end if;
      return new;
    end $$`,
-  `drop trigger if exists porch_members_church_only on porch_members`,
-  `create trigger porch_members_church_only before insert or update on porch_members for each row execute function porch_members_church_only()`,
+  `do $$ begin drop trigger if exists porch_members_church_only on porch_members; create trigger porch_members_church_only before insert or update on porch_members for each row execute function porch_members_church_only(); end $$`,
   // One-off steps already done (so they never repeat).
   `create table if not exists porch_steps (step text primary key, done_at timestamptz not null default now())`,
   // Stage 5c: accounts made before verified emails existed count as verified (once).
@@ -314,12 +313,9 @@ const SETUP: string[] = [
      if new.porch_id is null then new.porch_id := (select porch_id from posts where id = new.post_id); end if;
      return new;
    end $$`,
-  `drop trigger if exists posts_porch_stamp on posts`,
-  `create trigger posts_porch_stamp before insert on posts for each row execute function porch_stamp_post()`,
-  `drop trigger if exists comments_porch_stamp on comments`,
-  `create trigger comments_porch_stamp before insert on comments for each row execute function porch_stamp_from_post()`,
-  `drop trigger if exists reactions_porch_stamp on reactions`,
-  `create trigger reactions_porch_stamp before insert on reactions for each row execute function porch_stamp_from_post()`,
+  `do $$ begin drop trigger if exists posts_porch_stamp on posts; create trigger posts_porch_stamp before insert on posts for each row execute function porch_stamp_post(); end $$`,
+  `do $$ begin drop trigger if exists comments_porch_stamp on comments; create trigger comments_porch_stamp before insert on comments for each row execute function porch_stamp_from_post(); end $$`,
+  `do $$ begin drop trigger if exists reactions_porch_stamp on reactions; create trigger reactions_porch_stamp before insert on reactions for each row execute function porch_stamp_from_post(); end $$`,
   // ---- Stage 3a: chat. A conversation belongs to the church porch it started in; its messages follow it. ----
   `alter table conversations add column if not exists porch_id integer references porches (id)`,
   `alter table messages add column if not exists porch_id integer references porches (id)`,
@@ -335,10 +331,8 @@ const SETUP: string[] = [
      if new.porch_id is null then new.porch_id := (select porch_id from conversations where id = new.conversation_id); end if;
      return new;
    end $$`,
-  `drop trigger if exists conversations_porch_stamp on conversations`,
-  `create trigger conversations_porch_stamp before insert on conversations for each row execute function porch_stamp_conversation()`,
-  `drop trigger if exists messages_porch_stamp on messages`,
-  `create trigger messages_porch_stamp before insert on messages for each row execute function porch_stamp_message()`,
+  `do $$ begin drop trigger if exists conversations_porch_stamp on conversations; create trigger conversations_porch_stamp before insert on conversations for each row execute function porch_stamp_conversation(); end $$`,
+  `do $$ begin drop trigger if exists messages_porch_stamp on messages; create trigger messages_porch_stamp before insert on messages for each row execute function porch_stamp_message(); end $$`,
 
   // ---- Stage 3a: groups (group chats, and the private pairs one-to-one calls use). A group belongs to its maker's porch. ----
   `alter table groups add column if not exists porch_id integer references porches (id)`,
@@ -355,10 +349,8 @@ const SETUP: string[] = [
      if new.porch_id is null then new.porch_id := (select porch_id from groups where id = new.group_id); end if;
      return new;
    end $$`,
-  `drop trigger if exists groups_porch_stamp on groups`,
-  `create trigger groups_porch_stamp before insert on groups for each row execute function porch_stamp_group()`,
-  `drop trigger if exists group_notes_porch_stamp on group_notes`,
-  `create trigger group_notes_porch_stamp before insert on group_notes for each row execute function porch_stamp_group_note()`,
+  `do $$ begin drop trigger if exists groups_porch_stamp on groups; create trigger groups_porch_stamp before insert on groups for each row execute function porch_stamp_group(); end $$`,
+  `do $$ begin drop trigger if exists group_notes_porch_stamp on group_notes; create trigger group_notes_porch_stamp before insert on group_notes for each row execute function porch_stamp_group_note(); end $$`,
   // Nobody can be put into a group (or a call pair) from another church porch, whatever the code path.
   `create or replace function porch_check_group_member() returns trigger language plpgsql as $$
    begin
@@ -367,8 +359,7 @@ const SETUP: string[] = [
      end if;
      return new;
    end $$`,
-  `drop trigger if exists group_members_porch_check on group_members`,
-  `create trigger group_members_porch_check before insert on group_members for each row execute function porch_check_group_member()`,
+  `do $$ begin drop trigger if exists group_members_porch_check on group_members; create trigger group_members_porch_check before insert on group_members for each row execute function porch_check_group_member(); end $$`,
 
   // ---- Stage 3b: three reusable helpers, called by each part of the app once its tables exist. ----
   /** porch_tag(table, person column): every row is stamped with that person's church porch. */
