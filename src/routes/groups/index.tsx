@@ -1,15 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { GroupsHome } from "@/components/porch/groups-plain";
+import { GroupsScreen } from "@/screens/tour/groups";
 
 export const Route = createFileRoute("/groups/")({
-  component: GroupsPage,
-});
-
-function GroupsPage() {
-  return (
+  component: () => (
     <AppFrame>
-      <GroupsHome />
+      <GroupsScreen />
     </AppFrame>
-  );
-}
+  ),
+});

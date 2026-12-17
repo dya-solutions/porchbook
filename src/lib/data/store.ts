@@ -33,6 +33,8 @@ export type LoadOptions = {
   phone?: boolean;
   /** What it is, for the kind words ("your messages"). */
   what?: string;
+  /** Give up on one try after this long (ms), so a request that hangs is retried like a failure. Default 20 s. */
+  limit?: number;
 };
 
 type Entry = {
@@ -47,6 +49,25 @@ type Entry = {
 };
 
 let RETRY_DELAYS = [2_000, 5_000, 15_000, 30_000, 60_000];
+let LIMIT = 20_000;
+
+/** 18 Dec 2026: a request that never answers (a stuck fetch, phone storage that doesn't open) counts as a
+ * failure after `ms`, so the screen says so with Try again and retries, instead of waiting forever. */
+function inTime<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Timed out: this is taking longer than usual.")), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 const entries = new Map<string, Entry>();
 let era = 0;
 
@@ -107,8 +128,7 @@ function start(key: string, entry: Entry): Promise<unknown> {
   const startedIn = entry.era;
   const hasData = entry.snap.data !== undefined;
   put(key, entry, hasData ? { refreshing: true } : { status: entry.snap.status === "problem" ? "problem" : "loading", refreshing: true });
-  const flight = Promise.resolve()
-    .then(loader)
+  const flight = inTime(Promise.resolve().then(loader), entry.options.limit ?? LIMIT)
     .then(
       (data) => {
         if (entry.era !== startedIn) return undefined;
@@ -192,6 +212,7 @@ export function resetData() {
 }
 
 /** Tests only: shorter retry waits. */
-export function setRetryDelaysForTests(delays: number[]) {
+export function setRetryDelaysForTests(delays: number[], limit = LIMIT) {
   RETRY_DELAYS = delays;
+  LIMIT = limit;
 }

@@ -72,6 +72,7 @@ export function kindWords(error: unknown, what = "this"): string {
   const message = messageOf(error);
   if (/Failed to fetch|NetworkError|Load failed|network connection|ERR_INTERNET_DISCONNECTED/i.test(message)) return `No connection just now. ${capital(what)} will load when you're back online.`;
   if (/Unauthorized/i.test(message)) return "You've been signed out. Please log in again.";
+  if (/Timed out: /.test(message)) return `${capital(what)} is taking longer than usual. Trying again…`;
   return `Couldn't load ${what} just now. Trying again…`;
 }
 

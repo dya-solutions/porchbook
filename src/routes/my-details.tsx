@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { MyDetailsPage } from "@/components/porch/member-pages";
+import { MyDetailsScreen } from "@/screens/people/details";
 
-/** Stage 5c. */
 export const Route = createFileRoute("/my-details")({
   component: () => (
     <AppFrame>
-      <MyDetailsPage />
+      <MyDetailsScreen />
     </AppFrame>
   ),
 });

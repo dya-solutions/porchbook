@@ -31,16 +31,16 @@ import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
 import { BrandLoading } from "@/components/porch/brand-logo";
 import { useButtonSound } from "@/components/porch/button-sound";
 import { MiniPlayer } from "@/components/porch/mini-player";
-import { useMyFace } from "@/components/porch/face-picker";
+import { useMyFace } from "@/screens/people/people-data";
 import { CallCard, useGlassCalls } from "@/components/porch/call-card";
 import { IncomingCall } from "@/components/porch/call-asks";
 import { RhemaStage, useRhemaPlay } from "@/components/porch/rhema";
-import { TroubleBar } from "@/components/porch/trouble";
+import { FeedbackSheet } from "@/screens/tour/feedback";
 import { Welcome } from "@/components/porch/auth-card";
 import { MenuBar, NewVersionNote, TopBar } from "./bars";
 import { latestBuild, seedOf, useManage, useNewVersion, usePlatform, useRemoved, useUnread } from "./frame-data";
 import { useAppStart, useWarmForPerson } from "./app-start";
-import { usePorchLook } from "./look";
+import { usePorchLook, usePorchLookKnown } from "./look";
 import { isRebuilt, onMainTab, parentOf, REFRESH_EVENT, screenName } from "./nav";
 import { Bell } from "@/screens/porch/bell";
 import { ScreenGuard } from "./problem";
@@ -110,6 +110,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   const platform = usePlatform(me);
   const removed = useRemoved(user);
   const look = usePorchLook();
+  const lookKnown = usePorchLookKnown();
   const face = useMyFace(me);
   const account = useAccount(user?.id);
   const openLayers = useOpenLayers();
@@ -274,9 +275,9 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   // ---- The frame ----
   const meCard = { id: user.id, name: user.displayName ?? "", imageUrl: face ?? user.profileImageUrl ?? null };
   const showBars = pathname !== "/call";
-  // My porch and Who is on the porch have their own full-width layout; the others sit in a column
+  // My porch has its own full-width layout; the others sit in a column
   // with an optional side panel on wide screens.
-  const fullWidth = pathname === "/" || pathname === "/presence";
+  const fullWidth = pathname === "/";
   const rebuilt = isRebuilt(pathname);
   const showBack = !onMainTab(pathname) || openLayers > 0;
   const goBack = () => {
@@ -291,8 +292,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
     "fr-body",
     fullWidth ? "is-full" : "is-column",
     !fullWidth && pathname !== "/next" && rail ? "has-rail" : "",
-    // Old-screen adapter: the hook the old styles use for Tour on wide screens.
-    pathname === "/next" ? "tour-page-shell" : "",
     // R3: Chat's two panels use the whole width (up to 88rem) on a tablet or computer.
     pathname.startsWith("/messages") || pathname.startsWith("/groups/") ? "is-chat" : "",
   ]
@@ -303,9 +302,11 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
     <div className="fr-shell" style={{ ["--book-dock" as string]: showBars ? "calc(4.25rem + env(safe-area-inset-bottom))" : "0px" }}>
       <CallCard />
       <HeadMeasure>
-        {showBars && pathname !== "/presence" ? (
+        {showBars ? (
           <TopBar
             look={look}
+            churchName={account?.porchName || undefined}
+            waiting={!lookKnown}
             subtitle={screenName(pathname, user.id)}
             me={meCard}
             bell={<Bell />}
@@ -324,7 +325,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
           <div key={`${pathname}#${refreshKey}`} className={rebuilt ? "fr-scroll is-rebuilt" : "fr-scroll pb pb-legacy"}>
             <div className={fullWidth && !rebuilt ? "pb pb-column" : undefined}>
               <ScreenGuard place={pathname}>{children}</ScreenGuard>
-              {pathname === "/calls" ? null : <TroubleBar />}
+              {pathname === "/calls" ? null : <FeedbackSheet />}
               <WordsEditor />
             </div>
           </div>

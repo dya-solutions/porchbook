@@ -3,7 +3,7 @@
 
 export const MAIN_TABS = [
   { to: "/", label: "Porch", icon: "porch", match: (path: string) => path === "/" || path === "/presence" },
-  { to: "/next", label: "Tour", icon: "tour", match: (path: string) => path === "/next" },
+  { to: "/next", label: "Tour", icon: "tour", match: (path: string) => path === "/next" || path.startsWith("/next/") },
   { to: "/offices", label: "Offices", icon: "offices", match: (path: string) => path.startsWith("/offices") },
   { to: "/read", label: "Read", icon: "read", match: (path: string) => path === "/read" || path.startsWith("/read/") || path === "/read-books" },
   { to: "/messages", label: "Chat", icon: "chat", match: (path: string) => path.startsWith("/messages") },
@@ -23,7 +23,15 @@ export function isRebuilt(pathname: string) {
     // R4: Read (the Bible, the devotional, church books, My notebook, Manage books).
     pathname === "/read" ||
     pathname.startsWith("/read/") ||
-    pathname === "/read-books"
+    pathname === "/read-books" ||
+    // R5: People, profiles, My details, who is on the porch, the Tour doors, Events, Serve and Groups.
+    pathname === "/people" ||
+    pathname.startsWith("/people/") ||
+    pathname === "/my-details" ||
+    pathname === "/presence" ||
+    pathname === "/next" ||
+    pathname.startsWith("/next/") ||
+    pathname === "/groups"
   );
 }
 
@@ -47,6 +55,8 @@ export function parentOf(pathname: string) {
   if (pathname.startsWith("/read/notebook/")) return "/read/notebook";
   if (pathname === "/read-books" || pathname.startsWith("/read/")) return "/read";
   if (pathname === "/prayer-music") return "/next";
+  if (pathname.startsWith("/next/events/")) return "/next/events";
+  if (pathname.startsWith("/next/")) return "/next";
   return "/";
 }
 
@@ -55,6 +65,8 @@ const NAMES: [test: (path: string) => boolean, name: string][] = [
   [(p) => p === "/manage", "Manage"],
   [(p) => p === "/calls", "Calls"],
   [(p) => p === "/next", "Tour"],
+  [(p) => p.startsWith("/next/events"), "Events"],
+  [(p) => p === "/next/serve", "Serve"],
   [(p) => p.startsWith("/offices"), "Offices"],
   [(p) => p === "/read", "Read"],
   [(p) => p === "/read/bible", "Bible"],

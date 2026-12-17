@@ -19,7 +19,6 @@ import { Route as LeadersRouteImport } from './routes/leaders'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManageRouteImport } from './routes/manage'
 import { Route as MyDetailsRouteImport } from './routes/my-details'
-import { Route as NextRouteImport } from './routes/next'
 import { Route as PlatformRouteImport } from './routes/platform'
 import { Route as PorchAdminsRouteImport } from './routes/porch-admins'
 import { Route as PorchBranchesRouteImport } from './routes/porch-branches'
@@ -53,6 +52,8 @@ import { Route as GroupsGroupIdRouteImport } from './routes/groups/$groupId'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as MessagesIndexRouteImport } from './routes/messages/index'
 import { Route as MessagesUserIdRouteImport } from './routes/messages/$userId'
+import { Route as NextIndexRouteImport } from './routes/next/index'
+import { Route as NextServeRouteImport } from './routes/next/serve'
 import { Route as OfficesIndexRouteImport } from './routes/offices/index'
 import { Route as OfficesOfficeKeyRouteImport } from './routes/offices/$officeKey'
 import { Route as PeopleIndexRouteImport } from './routes/people/index'
@@ -66,6 +67,8 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCallingIceConfigRouteImport } from './routes/api/calling/ice-config'
 import { Route as ApiFaceUserIdRouteImport } from './routes/api/face.$userId'
 import { Route as ApiPorchPhotoPorchIdRouteImport } from './routes/api/porch-photo.$porchId'
+import { Route as NextEventsIndexRouteImport } from './routes/next/events/index'
+import { Route as NextEventsEventIdRouteImport } from './routes/next/events/$eventId'
 import { Route as ReadBookKeyRouteImport } from './routes/read/book/$key'
 import { Route as ReadNotebookIndexRouteImport } from './routes/read/notebook/index'
 import { Route as ReadNotebookNoteIdRouteImport } from './routes/read/notebook/$noteId'
@@ -118,11 +121,6 @@ const ManageRoute = ManageRouteImport.update({
 const MyDetailsRoute = MyDetailsRouteImport.update({
   id: '/my-details',
   path: '/my-details',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NextRoute = NextRouteImport.update({
-  id: '/next',
-  path: '/next',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlatformRoute = PlatformRouteImport.update({
@@ -290,6 +288,16 @@ const MessagesUserIdRoute = MessagesUserIdRouteImport.update({
   path: '/messages/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NextIndexRoute = NextIndexRouteImport.update({
+  id: '/next/',
+  path: '/next/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NextServeRoute = NextServeRouteImport.update({
+  id: '/next/serve',
+  path: '/next/serve',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OfficesIndexRoute = OfficesIndexRouteImport.update({
   id: '/offices/',
   path: '/offices/',
@@ -355,6 +363,16 @@ const ApiPorchPhotoPorchIdRoute = ApiPorchPhotoPorchIdRouteImport.update({
   path: '/api/porch-photo/$porchId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NextEventsIndexRoute = NextEventsIndexRouteImport.update({
+  id: '/next/events/',
+  path: '/next/events/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NextEventsEventIdRoute = NextEventsEventIdRouteImport.update({
+  id: '/next/events/$eventId',
+  path: '/next/events/$eventId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReadBookKeyRoute = ReadBookKeyRouteImport.update({
   id: '/read/book/$key',
   path: '/read/book/$key',
@@ -382,7 +400,6 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
   '/my-details': typeof MyDetailsRoute
-  '/next': typeof NextRoute
   '/platform': typeof PlatformRoute
   '/porch-admins': typeof PorchAdminsRoute
   '/porch-branches': typeof PorchBranchesRoute
@@ -414,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
+  '/next/serve': typeof NextServeRoute
   '/offices/$officeKey': typeof OfficesOfficeKeyRoute
   '/people/$userId': typeof PeopleUserIdRoute
   '/porch/$porchId': typeof PorchPorchIdRoute
@@ -422,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/read/devotional': typeof ReadDevotionalRoute
   '/groups/': typeof GroupsIndexRoute
   '/messages/': typeof MessagesIndexRoute
+  '/next/': typeof NextIndexRoute
   '/offices/': typeof OfficesIndexRoute
   '/people/': typeof PeopleIndexRoute
   '/read/': typeof ReadIndexRoute
@@ -429,8 +448,10 @@ export interface FileRoutesByFullPath {
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
   '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
+  '/next/events/$eventId': typeof NextEventsEventIdRoute
   '/read/book/$key': typeof ReadBookKeyRoute
   '/read/notebook/$noteId': typeof ReadNotebookNoteIdRoute
+  '/next/events/': typeof NextEventsIndexRoute
   '/read/notebook/': typeof ReadNotebookIndexRoute
 }
 export interface FileRoutesByTo {
@@ -444,7 +465,6 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
   '/my-details': typeof MyDetailsRoute
-  '/next': typeof NextRoute
   '/platform': typeof PlatformRoute
   '/porch-admins': typeof PorchAdminsRoute
   '/porch-branches': typeof PorchBranchesRoute
@@ -476,6 +496,7 @@ export interface FileRoutesByTo {
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
+  '/next/serve': typeof NextServeRoute
   '/offices/$officeKey': typeof OfficesOfficeKeyRoute
   '/people/$userId': typeof PeopleUserIdRoute
   '/porch/$porchId': typeof PorchPorchIdRoute
@@ -484,6 +505,7 @@ export interface FileRoutesByTo {
   '/read/devotional': typeof ReadDevotionalRoute
   '/groups': typeof GroupsIndexRoute
   '/messages': typeof MessagesIndexRoute
+  '/next': typeof NextIndexRoute
   '/offices': typeof OfficesIndexRoute
   '/people': typeof PeopleIndexRoute
   '/read': typeof ReadIndexRoute
@@ -491,8 +513,10 @@ export interface FileRoutesByTo {
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
   '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
+  '/next/events/$eventId': typeof NextEventsEventIdRoute
   '/read/book/$key': typeof ReadBookKeyRoute
   '/read/notebook/$noteId': typeof ReadNotebookNoteIdRoute
+  '/next/events': typeof NextEventsIndexRoute
   '/read/notebook': typeof ReadNotebookIndexRoute
 }
 export interface FileRoutesById {
@@ -507,7 +531,6 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
   '/my-details': typeof MyDetailsRoute
-  '/next': typeof NextRoute
   '/platform': typeof PlatformRoute
   '/porch-admins': typeof PorchAdminsRoute
   '/porch-branches': typeof PorchBranchesRoute
@@ -539,6 +562,7 @@ export interface FileRoutesById {
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
+  '/next/serve': typeof NextServeRoute
   '/offices/$officeKey': typeof OfficesOfficeKeyRoute
   '/people/$userId': typeof PeopleUserIdRoute
   '/porch/$porchId': typeof PorchPorchIdRoute
@@ -547,6 +571,7 @@ export interface FileRoutesById {
   '/read/devotional': typeof ReadDevotionalRoute
   '/groups/': typeof GroupsIndexRoute
   '/messages/': typeof MessagesIndexRoute
+  '/next/': typeof NextIndexRoute
   '/offices/': typeof OfficesIndexRoute
   '/people/': typeof PeopleIndexRoute
   '/read/': typeof ReadIndexRoute
@@ -554,8 +579,10 @@ export interface FileRoutesById {
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
   '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
+  '/next/events/$eventId': typeof NextEventsEventIdRoute
   '/read/book/$key': typeof ReadBookKeyRoute
   '/read/notebook/$noteId': typeof ReadNotebookNoteIdRoute
+  '/next/events/': typeof NextEventsIndexRoute
   '/read/notebook/': typeof ReadNotebookIndexRoute
 }
 export interface FileRouteTypes {
@@ -571,7 +598,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/manage'
     | '/my-details'
-    | '/next'
     | '/platform'
     | '/porch-admins'
     | '/porch-branches'
@@ -603,6 +629,7 @@ export interface FileRouteTypes {
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
+    | '/next/serve'
     | '/offices/$officeKey'
     | '/people/$userId'
     | '/porch/$porchId'
@@ -611,6 +638,7 @@ export interface FileRouteTypes {
     | '/read/devotional'
     | '/groups/'
     | '/messages/'
+    | '/next/'
     | '/offices/'
     | '/people/'
     | '/read/'
@@ -618,8 +646,10 @@ export interface FileRouteTypes {
     | '/api/calling/ice-config'
     | '/api/face/$userId'
     | '/api/porch-photo/$porchId'
+    | '/next/events/$eventId'
     | '/read/book/$key'
     | '/read/notebook/$noteId'
+    | '/next/events/'
     | '/read/notebook/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -633,7 +663,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/manage'
     | '/my-details'
-    | '/next'
     | '/platform'
     | '/porch-admins'
     | '/porch-branches'
@@ -665,6 +694,7 @@ export interface FileRouteTypes {
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
+    | '/next/serve'
     | '/offices/$officeKey'
     | '/people/$userId'
     | '/porch/$porchId'
@@ -673,6 +703,7 @@ export interface FileRouteTypes {
     | '/read/devotional'
     | '/groups'
     | '/messages'
+    | '/next'
     | '/offices'
     | '/people'
     | '/read'
@@ -680,8 +711,10 @@ export interface FileRouteTypes {
     | '/api/calling/ice-config'
     | '/api/face/$userId'
     | '/api/porch-photo/$porchId'
+    | '/next/events/$eventId'
     | '/read/book/$key'
     | '/read/notebook/$noteId'
+    | '/next/events'
     | '/read/notebook'
   id:
     | '__root__'
@@ -695,7 +728,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/manage'
     | '/my-details'
-    | '/next'
     | '/platform'
     | '/porch-admins'
     | '/porch-branches'
@@ -727,6 +759,7 @@ export interface FileRouteTypes {
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
+    | '/next/serve'
     | '/offices/$officeKey'
     | '/people/$userId'
     | '/porch/$porchId'
@@ -735,6 +768,7 @@ export interface FileRouteTypes {
     | '/read/devotional'
     | '/groups/'
     | '/messages/'
+    | '/next/'
     | '/offices/'
     | '/people/'
     | '/read/'
@@ -742,8 +776,10 @@ export interface FileRouteTypes {
     | '/api/calling/ice-config'
     | '/api/face/$userId'
     | '/api/porch-photo/$porchId'
+    | '/next/events/$eventId'
     | '/read/book/$key'
     | '/read/notebook/$noteId'
+    | '/next/events/'
     | '/read/notebook/'
   fileRoutesById: FileRoutesById
 }
@@ -758,7 +794,6 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ManageRoute: typeof ManageRoute
   MyDetailsRoute: typeof MyDetailsRoute
-  NextRoute: typeof NextRoute
   PlatformRoute: typeof PlatformRoute
   PorchAdminsRoute: typeof PorchAdminsRoute
   PorchBranchesRoute: typeof PorchBranchesRoute
@@ -790,6 +825,7 @@ export interface RootRouteChildren {
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
   JoinCodeRoute: typeof JoinCodeRoute
   MessagesUserIdRoute: typeof MessagesUserIdRoute
+  NextServeRoute: typeof NextServeRoute
   OfficesOfficeKeyRoute: typeof OfficesOfficeKeyRoute
   PeopleUserIdRoute: typeof PeopleUserIdRoute
   PorchPorchIdRoute: typeof PorchPorchIdRoute
@@ -798,6 +834,7 @@ export interface RootRouteChildren {
   ReadDevotionalRoute: typeof ReadDevotionalRoute
   GroupsIndexRoute: typeof GroupsIndexRoute
   MessagesIndexRoute: typeof MessagesIndexRoute
+  NextIndexRoute: typeof NextIndexRoute
   OfficesIndexRoute: typeof OfficesIndexRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
   ReadIndexRoute: typeof ReadIndexRoute
@@ -805,8 +842,10 @@ export interface RootRouteChildren {
   ApiCallingIceConfigRoute: typeof ApiCallingIceConfigRoute
   ApiFaceUserIdRoute: typeof ApiFaceUserIdRoute
   ApiPorchPhotoPorchIdRoute: typeof ApiPorchPhotoPorchIdRoute
+  NextEventsEventIdRoute: typeof NextEventsEventIdRoute
   ReadBookKeyRoute: typeof ReadBookKeyRoute
   ReadNotebookNoteIdRoute: typeof ReadNotebookNoteIdRoute
+  NextEventsIndexRoute: typeof NextEventsIndexRoute
   ReadNotebookIndexRoute: typeof ReadNotebookIndexRoute
 }
 
@@ -880,13 +919,6 @@ declare module '@tanstack/react-router' {
       path: '/my-details'
       fullPath: '/my-details'
       preLoaderRoute: typeof MyDetailsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/next': {
-      id: '/next'
-      path: '/next'
-      fullPath: '/next'
-      preLoaderRoute: typeof NextRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/platform': {
@@ -1120,6 +1152,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/next/': {
+      id: '/next/'
+      path: '/next'
+      fullPath: '/next/'
+      preLoaderRoute: typeof NextIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/next/serve': {
+      id: '/next/serve'
+      path: '/next/serve'
+      fullPath: '/next/serve'
+      preLoaderRoute: typeof NextServeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/offices/': {
       id: '/offices/'
       path: '/offices'
@@ -1211,6 +1257,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPorchPhotoPorchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/next/events/': {
+      id: '/next/events/'
+      path: '/next/events'
+      fullPath: '/next/events/'
+      preLoaderRoute: typeof NextEventsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/next/events/$eventId': {
+      id: '/next/events/$eventId'
+      path: '/next/events/$eventId'
+      fullPath: '/next/events/$eventId'
+      preLoaderRoute: typeof NextEventsEventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/read/book/$key': {
       id: '/read/book/$key'
       path: '/read/book/$key'
@@ -1246,7 +1306,6 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ManageRoute: ManageRoute,
   MyDetailsRoute: MyDetailsRoute,
-  NextRoute: NextRoute,
   PlatformRoute: PlatformRoute,
   PorchAdminsRoute: PorchAdminsRoute,
   PorchBranchesRoute: PorchBranchesRoute,
@@ -1278,6 +1337,7 @@ const rootRouteChildren: RootRouteChildren = {
   GroupsGroupIdRoute: GroupsGroupIdRoute,
   JoinCodeRoute: JoinCodeRoute,
   MessagesUserIdRoute: MessagesUserIdRoute,
+  NextServeRoute: NextServeRoute,
   OfficesOfficeKeyRoute: OfficesOfficeKeyRoute,
   PeopleUserIdRoute: PeopleUserIdRoute,
   PorchPorchIdRoute: PorchPorchIdRoute,
@@ -1286,6 +1346,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReadDevotionalRoute: ReadDevotionalRoute,
   GroupsIndexRoute: GroupsIndexRoute,
   MessagesIndexRoute: MessagesIndexRoute,
+  NextIndexRoute: NextIndexRoute,
   OfficesIndexRoute: OfficesIndexRoute,
   PeopleIndexRoute: PeopleIndexRoute,
   ReadIndexRoute: ReadIndexRoute,
@@ -1293,8 +1354,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCallingIceConfigRoute: ApiCallingIceConfigRoute,
   ApiFaceUserIdRoute: ApiFaceUserIdRoute,
   ApiPorchPhotoPorchIdRoute: ApiPorchPhotoPorchIdRoute,
+  NextEventsEventIdRoute: NextEventsEventIdRoute,
   ReadBookKeyRoute: ReadBookKeyRoute,
   ReadNotebookNoteIdRoute: ReadNotebookNoteIdRoute,
+  NextEventsIndexRoute: NextEventsIndexRoute,
   ReadNotebookIndexRoute: ReadNotebookIndexRoute,
 }
 export const routeTree = rootRouteImport

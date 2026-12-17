@@ -589,9 +589,9 @@ function Followers() {
 const DOOR_EDIT: Record<string, { to: string; search?: Record<string, string>; hint: string }> = {
   // 11 Dec 2026: the Pray door's Edit opens the Prayer music page (the same page as the door's own button).
   pray: { to: "/prayer-music", hint: "Prayer music" },
-  events: { to: "/next", search: { door: "events" }, hint: "Add and change events" },
+  events: { to: "/next/events", hint: "Add and change events" },
   groups: { to: "/groups", hint: "Groups and their leaders" },
-  serve: { to: "/next", search: { door: "serve" }, hint: "Departments and volunteers" },
+  serve: { to: "/next/serve", hint: "Departments and volunteers" },
   feedback: { to: "/manage", search: { s: "reports" }, hint: "Read what members sent" },
 };
 const DOOR_HINTS: Record<string, string> = {

@@ -113,6 +113,22 @@ describe("shared data layer", () => {
     stop();
   });
 
+  it("a request that never answers becomes a problem with kind words, then is retried", async () => {
+    setRetryDelaysForTests([1], 50);
+    let calls = 0;
+    const stop = subscribe("q-hang", () => undefined);
+    await load("q-hang", () => {
+      calls += 1;
+      return calls === 1 ? new Promise<string>(() => undefined) : Promise.resolve("back");
+    }, { what: "the Bible" });
+    assert.equal(peek("q-hang").status, "problem");
+    assert.match(peek("q-hang").problem ?? "", /The Bible is taking longer than usual/);
+    await wait(2300);
+    assert.equal(peek("q-hang").data, "back");
+    setRetryDelaysForTests([2_000, 5_000, 15_000, 30_000, 60_000], 20_000);
+    stop();
+  });
+
   it("refreshData freshens what's on screen", async () => {
     let n = 0;
     const stop = subscribe("feed:a", () => undefined);

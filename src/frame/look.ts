@@ -35,6 +35,11 @@ export function usePorchLook(): PorchLook | null {
   return look.data ?? null;
 }
 
+/** False until the church's look is known (kept on the phone, or answered), so the bar can wait quietly. */
+export function usePorchLookKnown(): boolean {
+  return useData(LOOK, () => myPorchLook(), { phone: true, fresh: 5 * 60_000, what: "your church's look" }).data !== undefined;
+}
+
 /** After the church's look or name changes. */
 export function reloadPorchLook() {
   void refreshData(LOOK);

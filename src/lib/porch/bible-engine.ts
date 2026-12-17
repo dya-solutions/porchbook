@@ -133,9 +133,15 @@ function asBooks(value: unknown): RawBook[] | null {
   return books;
 }
 
+/** 18 Dec 2026: phone storage that doesn't answer (blocked by another tab, a stuck upgrade) must never
+ * leave the Bible waiting: after `ms` it counts as "nothing kept" and the Bible is fetched instead. */
+function soon<T>(work: Promise<T>, ms: number, otherwise: T): Promise<T> {
+  return Promise.race([work, new Promise<T>((resolve) => setTimeout(() => resolve(otherwise), ms))]);
+}
+
 async function loadKjv() {
   if (!memory.has("kjv")) {
-    const cached = await idbGet("kjv");
+    const cached = await soon(idbGet("kjv"), 4_000, null);
     if (cached) memory.set("kjv", { info: KJV, books: cached.books });
     else {
       const response = await fetch("/bible/kjv.json");
@@ -147,7 +153,7 @@ async function loadKjv() {
     }
   }
   // Only the KJV now: the demo versions once kept on this device are cleared off it.
-  for (const key of await idbKeys()) if (key !== "kjv") void idbDelete(key);
+  for (const key of await soon(idbKeys(), 4_000, [] as string[])) if (key !== "kjv") void idbDelete(key);
 }
 
 export function openBible() {

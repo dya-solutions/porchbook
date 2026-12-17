@@ -8,7 +8,7 @@ import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { uploadDirect } from "@/lib/porch/direct-upload";
 import { setPrayer } from "@/lib/porch/rhema";
 import { playSound, stopSound, useBgPlayer, pauseSound, resumeSound } from "@/lib/porch/bg-player";
-import { prayerSound, reloadPrayer, usePrayerInfo } from "@/components/porch/prayer";
+import { prayerSound, reloadPrayer, usePrayerInfo } from "@/screens/tour/prayer";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 

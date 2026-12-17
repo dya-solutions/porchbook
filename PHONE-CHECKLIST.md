@@ -128,3 +128,32 @@ The automatic tests can't feel these things. Write down the number of anything t
 53. **Shared phone:** sign out, sign in as someone else: none of the first person's notes show. Sign back in:
     your notes are all there.
 54. **Tablet or computer:** every Read page sits in one centred column, in Light and in Dark.
+
+## Read retry, People and Tour (rebuilt in R5, 18 Dec 2026)
+55. **Read with poor data:** turn data off, open Read → Bible on a phone that hasn't opened it before (or after
+    clearing site data). It says kindly that it can't load, with Try again: never grey lines for ever. Turn
+    data on and tap Try again: the chapter opens. The top bar shows your church's name, never "Porchbook".
+56. **People:** tap your picture → Your account → People. Everyone in your church, you
+    marked "· you". Search by part of a name. A name opens their page; Back comes back to the list.
+57. **Someone's page:** their photo opens big when tapped; Message opens the chat; call buttons are there.
+    As an admin you also see their member details.
+58. **Your own page:** tap your picture (top right). Change your photo: pick one, drag and pinch it into the
+    circle, Use this photo; it changes in the top bar too. Edit profile: change your role, Save: it shows at once.
+59. **Your account** (on your page, below): Light / Dark changes at once; Brightness; Porchbook Lite; each row
+    opens its page. Sign out works.
+60. **My details:** change your city, Save. Username and "Show my church" switch. Tap "Leave this church" (only
+    read the words, then tap Stay) and "Delete my account" (read, then Keep my account).
+61. **Tour:** the doors in your church's order. Tap Pray: the music starts and the door says Praying; tap again:
+    it pauses. An admin sees "Change prayer music" under the Pray door, not on top of it.
+62. **Events:** Tour → Events. Upcoming and Past. Open an event: Add to calendar, Share, Open in Maps. Tap
+    "I'm going": the count goes up at once. "Plan travel & stay" opens a panel; Back closes just the panel,
+    then Back goes to the Events list.
+63. **Events (admin):** Add an event with a flyer picture; Edit it; Hotels & rooms (add a hotel and a room);
+    Guest board; Remove (asks first in plain words).
+64. **Groups:** Tour → Groups. Your groups open their chat page. A Leader sees Start a group (in a panel); an
+    admin sees "Choose who can start groups".
+65. **Serve:** Tour → Serve opens the form as its own page. Submit it. An admin sees "Volunteers" (the PDF).
+66. **Feedback:** Tour → Feedback. Report a problem shows a small picture of the page; send a test report.
+    "Tell us what you enjoy most" sends too.
+67. **Tablet or computer:** People, a profile, Tour, Events, an event and My details sit in one centred
+    column, in Light and in Dark.

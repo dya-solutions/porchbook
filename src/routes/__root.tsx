@@ -16,7 +16,7 @@ function Unveil() {
   return null;
 }
 import { AuthProvider } from "@/lib/auth/provider";
-import { PrayerBed } from "@/components/porch/prayer";
+import { PrayerBed } from "@/screens/tour/prayer";
 import appCss from "../styles.css?url";
 import utilCss from "../tailwind-utilities.css?url";
 import pbCss from "../pb.css?url";

@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { PresenceView } from "@/components/porch/presence-view";
+import { PresenceScreen } from "@/screens/people/presence";
 
-/** Who is on the porch (Stage 4a). */
+/** Who is on the porch. */
 export const Route = createFileRoute("/presence")({
   component: () => (
     <AppFrame>
-      <PresenceView />
+      <PresenceScreen />
     </AppFrame>
   ),
 });

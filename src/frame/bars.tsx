@@ -16,6 +16,8 @@ function Count({ n }: { n: number }) {
 /** The church's logo and name, what this screen is, the bell, and your own picture (your profile). */
 export function TopBar({
   look,
+  churchName,
+  waiting = false,
   subtitle,
   bell,
   me,
@@ -23,6 +25,10 @@ export function TopBar({
   onBack,
 }: {
   look: PorchLook | null;
+  /** The church's name from your account, while its look is still loading. */
+  churchName?: string;
+  /** The look is still loading: show a quiet shape, never "Porchbook". */
+  waiting?: boolean;
   subtitle: string;
   bell: ReactNode;
   me: Me;
@@ -50,7 +56,9 @@ export function TopBar({
         </div>
       )}
       <div className="fr-title">
-        <p className="fr-church">{look?.shortName ?? "Porchbook"}</p>
+        <p className="fr-church">
+          {look?.shortName ?? churchName ?? (waiting ? <span className="ui-shape fr-church-wait" role="status" aria-label="Loading your church" /> : "Porchbook")}
+        </p>
         {subtitle ? <p className="fr-screen-name">{subtitle}</p> : null}
       </div>
       <div className="fr-bell">{bell}</div>

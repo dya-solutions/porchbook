@@ -32,7 +32,7 @@ async function pdfBytes(me: string, key: string): Promise<ArrayBuffer> {
 }
 
 export function PdfReader({ me, bookKey, version, title }: { me: string; bookKey: string; version: number; title: string }) {
-  const bytes = useData<ArrayBuffer>(me ? `read:pdf:${me}:${bookKey}:${version}` : null, () => pdfBytes(me, bookKey), { fresh: Number.MAX_SAFE_INTEGER, what: "this book" });
+  const bytes = useData<ArrayBuffer>(me ? `read:pdf:${me}:${bookKey}:${version}` : null, () => pdfBytes(me, bookKey), { fresh: Number.MAX_SAFE_INTEGER, what: "this book", limit: 90_000 });
   const scroller = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [bad, setBad] = useState("");

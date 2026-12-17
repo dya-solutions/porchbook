@@ -125,7 +125,7 @@ sign-in and owner check in R3; **their links become signed and short-lived in R4
 | R2 Porch | Done 16 Dec 2026 (see CHANGES.md #55) | `undo-16dec-r2` |
 | R3 Chat | Done 17 Dec 2026 (see CHANGES.md #56) | `undo-17dec-r3` |
 | R4 Read | Done 17 Dec 2026 (see CHANGES.md #57) | `undo-17dec-r4` |
-| R5 People and Tour | Not started | |
+| R5 People and Tour | Done 18 Dec 2026 (see CHANGES.md #58) | `undo-18dec-r5` |
 | R6 Offices, Manage, Platform | Not started | |
 | R7 Calls | Not started | |
 | R8 Sign-in | Not started | |

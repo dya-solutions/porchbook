@@ -64,7 +64,7 @@ export function BibleScreen() {
   const kjv = useData("read:bible", async () => {
     await openBible();
     return true;
-  }, { fresh: Number.MAX_SAFE_INTEGER, what: "the Bible" });
+  }, { fresh: Number.MAX_SAFE_INTEGER, what: "the Bible", limit: 45_000 });
   const [place, setPlace] = useState<BiblePlace | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
   const [picked, setPicked] = useState<number[]>([]);

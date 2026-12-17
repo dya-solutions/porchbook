@@ -2459,6 +2459,172 @@ try {
     await mb.close().catch(() => {});
   }
 
+  // ---------------- 18 Dec 2026: Read pages never sit on grey placeholders ----------------
+  // A request that fails is retried by itself; one that keeps failing, or never answers, says so kindly
+  // with Try again. Each check uses a clean tablet (nothing kept from earlier tests).
+  console.log("\nRead pages retry, then say so with Try again (18 Dec)");
+  {
+    const cleanTablet = async () => {
+      const signedIn = { ...(await abe.context.storageState()), origins: [] };
+      // The offline helper (service worker) is kept out: once it runs the page, the Bible is asked for
+      // through it, out of the test's sight, so a second try couldn't be counted.
+      const ctx = await browser.newContext({ storageState: signedIn, viewport: { width: 768, height: 1024 }, serviceWorkers: "block" });
+      return { ctx, pg: await ctx.newPage() };
+    };
+    const verseShown = (pg, ms) => pg.waitForSelector(".rd-text .rd-verse", { timeout: ms }).then(() => true).catch(() => false);
+    const tryAgain = (pg, ms) => pg.waitForSelector(".ui-problem button:has-text('Try again')", { timeout: ms }).then(() => true).catch(() => false);
+    // Grey lines still on the page, apart from the top bar's quiet name shape.
+    const greyLeft = (pg) => pg.evaluate(() => [...document.querySelectorAll(".fr-body .ui-shape")].filter((el) => el.getBoundingClientRect().height > 0).length);
+
+    // 1. The Bible's first request fails: it tries again by itself and the chapter shows.
+    {
+      const { ctx, pg } = await cleanTablet();
+      let asked = 0;
+      await pg.route("**/bible/kjv.json", (route) => (asked++ === 0 ? route.abort("failed") : route.continue()));
+      await pg.goto(`${BASE}/read/bible`);
+      const shown = await verseShown(pg, 60000);
+      record("sanity", "read", "The Bible's first request fails: it tries again by itself and the chapter shows", shown && asked >= 2, `asked ${asked} times`);
+      await ctx.close();
+    }
+    // 2. It keeps failing: kind words with Try again (no grey lines), and Try again works once it's back.
+    {
+      const { ctx, pg } = await cleanTablet();
+      let blocked = true;
+      await pg.route("**/bible/kjv.json", (route) => (blocked ? route.abort("failed") : route.continue()));
+      await pg.goto(`${BASE}/read/bible`);
+      const said = await tryAgain(pg, 30000);
+      const words = await pg.locator(".rd-bible .ui-problem p").first().innerText().catch(() => "");
+      const grey = await greyLeft(pg);
+      blocked = false;
+      await pg.locator(".ui-problem button:has-text('Try again')").first().click().catch(() => {});
+      const back = await verseShown(pg, 30000);
+      record("sanity", "read", "The Bible keeps failing: it says so kindly with Try again, no grey lines; Try again opens it once it's back", said && grey === 0 && /Bible/.test(words) && back, JSON.stringify({ said, grey, words, back }));
+      await ctx.close();
+    }
+    // 3. It never answers: after a while it says it's taking longer than usual, with Try again.
+    {
+      const { ctx, pg } = await cleanTablet();
+      await pg.route("**/bible/kjv.json", () => undefined); // never answered
+      await pg.goto(`${BASE}/read/bible`);
+      const said = await tryAgain(pg, 75000);
+      const words = await pg.locator(".rd-bible .ui-problem p").first().innerText().catch(() => "");
+      record("sanity", "read", "The Bible's request never answers: after a while \"taking longer than usual\" with Try again (never grey lines for ever)", said && /taking longer than usual/i.test(words), words);
+      await ctx.close();
+    }
+    // 4. Every other Read page, with no answers at all from the server: Try again, not grey lines.
+    {
+      const results = {};
+      for (const [view, path] of [["Read", "/read"], ["devotional", "/read/devotional"], ["Manage books", "/read-books"]]) {
+        const { ctx, pg } = await cleanTablet();
+        await pg.goto(`${BASE}${path}`);
+        await pg.waitForLoadState("networkidle").catch(() => {});
+        await pg.route("**/_serverFn/**", (route) => route.abort("failed"));
+        await pg.evaluate(() => localStorage.clear()).catch(() => {});
+        await pg.reload().catch(() => {});
+        const said = await tryAgain(pg, 30000);
+        await wait(500);
+        const grey = await greyLeft(pg);
+        results[view] = said && grey === 0 ? "ok" : JSON.stringify({ said, grey });
+        await ctx.close();
+      }
+      record("sanity", "read", "Read, the devotional and Manage books: with no answers they say so with Try again (no grey lines left)", Object.values(results).every((v) => v === "ok"), JSON.stringify(results));
+    }
+  }
+
+  // ---------------- R5 (18 Dec 2026): People, profiles, the Tour doors, Events and Groups, rebuilt ----------------
+  console.log("\nPeople and Tour, rebuilt (R5, 18 Dec)");
+  {
+    const pg = await abe.context.newPage();
+    pg.setDefaultTimeout(30000);
+    const at = async (path, selector) => {
+      await pg.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      return pg.waitForSelector(selector, { timeout: 60000 }).then(() => true).catch(() => false);
+    };
+    // People: Abe sees Ann (his church) and himself marked "you"; never Ben (another church).
+    const peopleOpen = await at("/people", ".pp-list .pp-row");
+    const names = await pg.locator(".pp-row-name").allInnerTexts().catch(() => []);
+    record("sanity", "people", "People opens as a list: Ann is there, and Abe is marked \"· you\"", peopleOpen && names.some((n) => n.includes("Ann Admin")) && names.some((n) => /^Abe\b.*Member\s*· you/.test(n)), JSON.stringify(names.slice(0, 6)));
+    record("isolation", "people", "People never shows someone from another church (Ben)", peopleOpen && !names.some((n) => n.includes("Ben Other")));
+    await pg.fill(".pp-search input", "zzz-nobody");
+    const noMatch = await pg.getByText("No one matches that").count();
+    await pg.fill(".pp-search input", "ann");
+    const oneMatch = await pg.locator(".pp-row").count();
+    record("sanity", "people", "Search: a name finds them; nothing matching says so plainly", noMatch > 0 && oneMatch >= 1, `${noMatch} / ${oneMatch}`);
+    // A tap opens their page; Back comes back to People.
+    await pg.locator(".pp-row-link", { hasText: "Ann Admin" }).first().click().catch(() => {});
+    const annPage = await pg.waitForSelector(".pp-name", { timeout: 30000 }).then(() => true).catch(() => false);
+    const annName = await pg.locator(".pp-name").first().innerText().catch(() => "");
+    const message = await pg.locator(".pp-head a[href^='/messages/']").count();
+    await pg.goBack().catch(() => {});
+    await wait(1200);
+    record("sanity", "people", "A name opens their page (name, Message) and Back comes back to People", annPage && annName.includes("Ann Admin") && message === 1 && new URL(pg.url()).pathname === "/people", `${annName} ${pg.url()}`);
+    // Another church's member's page shows nothing about them.
+    const benOpen = await at(`/people/${ben.userId}`, ".pp-profile .ui-empty-card, .pp-name");
+    const benWords = await pg.locator(".pp-profile").innerText().catch(() => "");
+    record("isolation", "people", "Abe opening Ben's page (another church) sees nothing about him", benOpen && !benWords.includes("Ben Other") && /isn't in your church|hasn't joined/.test(benWords), benWords.slice(0, 120));
+    // My own page: Edit profile saves and shows at once; Your account is there.
+    await at(`/people/${abe.userId}`, ".pp-name");
+    const account = await pg.locator(".pp-account").count();
+    await pg.getByRole("button", { name: "Edit profile" }).click().catch(() => {});
+    const roleBox = pg.locator(".pp-form label:has-text('Role') input");
+    const roleBefore = await roleBox.inputValue().catch(() => "");
+    await roleBox.fill("Usher on Sundays").catch(() => {});
+    await pg.getByRole("button", { name: "Save profile" }).click().catch(() => {});
+    const shown = await pg.waitForSelector(".pp-sub:has-text('Usher on Sundays')", { timeout: 20000 }).then(() => true).catch(() => false);
+    const server = await abe.call("lib/porch/api.ts", "getPerson", { userId: abe.userId }).catch(() => null);
+    record("sanity", "people", "On my own page, Edit profile saves and shows at once (and Your account is there)", account === 1 && shown && server?.profile?.role === "Usher on Sundays", JSON.stringify({ account, shown, role: server?.profile?.role }));
+    await abe.call("lib/porch/api.ts", "updateMe", { displayName: server?.profile?.displayName ?? "", role: roleBefore, team: server?.profile?.team ?? "", spiritualIdentity: server?.profile?.spiritualIdentity ?? "", spiritualResponsibility: server?.profile?.spiritualResponsibility ?? "" }).catch(() => null);
+    // My details opens with my church's fields.
+    const details = await at("/my-details", ".pp-details .ui-field");
+    const detailsWords = await pg.locator(".pp-details").innerText().catch(() => "");
+    record("sanity", "details", "My details opens with full name, phone and city, the public porch part, and Delete my account", details && /Full name/.test(detailsWords) && /Phone/.test(detailsWords) && /City/.test(detailsWords) && /Delete my account/.test(detailsWords));
+    // Who is on the porch.
+    const presence = await at("/presence", ".pp-presence .pp-switch");
+    record("sanity", "presence", "Who is on the porch opens with the Show me switch", presence);
+
+    // Tour: the doors, each its own page; old links still land on the right page.
+    const tour = await at("/next", ".tr-doors .tr-door");
+    const doors = await pg.locator(".tr-door-name").allInnerTexts().catch(() => []);
+    record("sanity", "pray", "Tour shows its doors (Pray, Events, Groups, Serve, Feedback)", tour && ["Pray", "Events", "Groups", "Serve", "Feedback"].every((d) => doors.some((x) => x.startsWith(d))), JSON.stringify(doors));
+    await pg.goto(`${BASE}/next?door=events`, { waitUntil: "domcontentloaded" }).catch(() => {});
+    await pg.waitForURL(/\/next\/events/, { timeout: 30000 }).catch(() => {});
+    record("sanity", "events", "An old link (/next?door=events) opens the Events page", new URL(pg.url()).pathname === "/next/events", pg.url());
+    // Events: Ann adds one; Abe opens it, answers "I'm going" (counted at once and kept); Ben never sees it.
+    const day = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+    const made = await ann.call("lib/porch/events.ts", "saveEvent", { title: "R5 picnic", startsOn: day, venue: "Church garden", gates: "10:00", about: "Bring a friend." });
+    await at("/next/events", ".tr-event");
+    await pg.locator(".tr-event", { hasText: "R5 picnic" }).first().click().catch(() => {});
+    const eventOpen = await pg.waitForSelector(".tr-event-card", { timeout: 30000 }).then(() => true).catch(() => false);
+    const eventUrl = new URL(pg.url()).pathname;
+    await pg.locator(".tr-rsvp .ui-chip", { hasText: "I'm going" }).click().catch(() => {});
+    const counted = await pg.waitForSelector(".tr-rsvp:has-text('1 going')", { timeout: 15000 }).then(() => true).catch(() => false);
+    await wait(1500);
+    const abeList = await abe.call("lib/porch/events.ts", "listEvents");
+    const mine = (abeList?.events ?? []).find((e) => e.title === "R5 picnic");
+    record("sanity", "events", "An event opens as its own page; \"I'm going\" counts at once and is kept", made?.ok !== false && eventOpen && /^\/next\/events\/\d+$/.test(eventUrl) && counted && mine?.mine === "yes", JSON.stringify({ eventUrl, counted, mine: mine?.mine }));
+    await pg.goBack().catch(() => {});
+    await wait(1200);
+    record("sanity", "events", "Back from an event comes back to the Events list", new URL(pg.url()).pathname === "/next/events", pg.url());
+    const benList = await ben.call("lib/porch/events.ts", "listEvents");
+    record("isolation", "events", "Ben (another church) never sees Porch A's new event", !JSON.stringify(benList ?? {}).includes("R5 picnic"));
+    // A member (not a founder) has no Add, Edit or Remove.
+    const tools = await pg.locator("button:has-text('Add an event')").count();
+    record("sanity", "events", "A member who isn't an admin sees no Add an event", tools === 0);
+    if (mine) await ann.call("lib/porch/events.ts", "dropEvent", { id: mine.id }).catch(() => null);
+
+    // Groups and Serve open as pages; Feedback opens its panel.
+    const groups = await at("/groups", ".tr-groups .pp-h1");
+    record("sanity", "groups", "Groups opens from the Tour door", groups);
+    const serve = await at("/next/serve", ".tr-serve-form");
+    record("sanity", "serve", "Serve opens as its own page with the form", serve);
+    await at("/next", ".tr-doors .tr-door");
+    await pg.locator(".tr-door", { hasText: "Feedback" }).click().catch(() => {});
+    const feedback = await pg.waitForSelector("button:has-text('Report a problem')", { timeout: 15000 }).then(() => true).catch(() => false);
+    await pg.keyboard.press("Escape").catch(() => {});
+    record("sanity", "feedback", "The Feedback door opens its panel (Report a problem, or what you enjoy most)", feedback);
+    await pg.close();
+  }
+
   // ---------------- 13 Dec 2026: the bottom menu while typing, the way a real Android phone behaves ----------------
   // The phone's screen stays 412 x 915; the on-screen keyboard shrinks only the visible area (as Chrome on
   // Android does), so the menu, fixed to the bottom, would ride up above the keyboard unless it hides.
@@ -2921,8 +3087,15 @@ try {
     await wait(2000);
     await nbPage.waitForSelector(".rd-sync.is-synced", { timeout: 40000 }).catch(() => {});
     const syncedText = await nbPage.evaluate(() => document.body.innerText);
-    const server = await abe.call(NB, "notebookAll");
-    record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\"", /Synced/.test(syncedText) && (server?.notes ?? []).some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first")), syncedText.slice(0, 200));
+    // The account is asked a few times: the phone can say "Synced" a moment before the account is read back.
+    const arrived = (list) => (list?.notes ?? []).some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first"));
+    let server = await abe.call(NB, "notebookAll");
+    for (let i = 0; i < 10 && !arrived(server); i += 1) {
+      await wait(2000);
+      server = await abe.call(NB, "notebookAll");
+    }
+    const kept = (server?.notes ?? []).filter((n) => /Written with no data/.test(n.title ?? "")).map((n) => ({ title: n.title, body: String(n.body ?? "").slice(0, 60) }));
+    record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\"", /Synced/.test(syncedText) && arrived(server), `${JSON.stringify(kept)} ${syncedText.slice(0, 120)}`);
   }
 
   console.log("\nDevotionals: written ahead, shown on their day, Previous days");
