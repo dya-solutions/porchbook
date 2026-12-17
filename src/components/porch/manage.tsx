@@ -24,7 +24,7 @@ import { InviteView } from "@/components/porch/invite-view";
 import { ManageOffices } from "@/components/porch/office-desk-view";
 import { PorchSettings } from "@/components/porch/porch-settings";
 import { DevotionSetting } from "@/components/porch/devotion-setting";
-import { DevotionalList } from "@/components/porch/devotionals-view";
+import { DevotionalList } from "@/screens/read/devotion-form";
 import { AdminsPanel } from "@/components/porch/admins-panel";
 import { BranchesPanel } from "@/components/porch/branches-panel";
 import { ButtonSoundSetter } from "@/components/porch/button-sound";

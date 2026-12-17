@@ -20,11 +20,14 @@ const KEEP_EXACT = new Set([
   "porch-bible-night",
   "porch-bibles-look",
   "porch-word-study",
+  "pb-read-size",
+  "pb-read-look",
+  "pb-read-study",
   "porch-hear-lang",
   "porch-build-seen",
 ]);
 /** Kept by prefix: text sizes per screen, and the notebook (one store per account, keyed by its id). */
-const KEEP_START = ["porch-sizes:", "pb-notebook-v2:"];
+const KEEP_START = ["porch-sizes:", "pb-notebook-v2:", "porch-keep:"];
 
 const kept = (key: string) => KEEP_EXACT.has(key) || KEEP_START.some((start) => key.startsWith(start));
 

@@ -32,8 +32,3 @@ export function BrandLoading() {
     </div>
   );
 }
-
-/** Brand sweep (8 Dec 2026): the circle of people where the old butterfly sat (book covers, badges). Fills its box. */
-export function BrandMarkFill() {
-  return <span className="brand-mark-fill" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSvg }} />;
-}

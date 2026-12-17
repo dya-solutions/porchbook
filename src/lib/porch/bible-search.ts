@@ -321,25 +321,3 @@ export function markVerse(text: string, marks: RegExp[]): { text: string; hit: b
   return out;
 }
 
-// ---- Recent searches (this phone)
-
-const RECENT = "porch-bible-recent";
-export function recentSearches(): string[] {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT) ?? "[]") as unknown;
-    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string").slice(0, 6) : [];
-  } catch {
-    return [];
-  }
-}
-export function keepSearch(query: string) {
-  const q = query.trim();
-  if (q.length < 2) return recentSearches();
-  const list = [q, ...recentSearches().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
-  try {
-    localStorage.setItem(RECENT, JSON.stringify(list));
-  } catch {
-    /* this visit only */
-  }
-  return list;
-}

@@ -1,18 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { ManageBooks } from "@/components/porch/manage-books";
+import { ManageBooks } from "@/screens/read/manage-books";
 
-// 11 Dec 2026: Manage books, its own page (Back goes to Read).
+// R4 (17 Dec 2026): Manage books, its own page (Back goes to Read).
 export const Route = createFileRoute("/read-books")({
-  component: ReadBooksPage,
-});
-
-function ReadBooksPage() {
-  return (
+  component: () => (
     <AppFrame>
-      <div className="pb pb-column">
-        <ManageBooks />
-      </div>
+      <ManageBooks />
     </AppFrame>
-  );
-}
+  ),
+});

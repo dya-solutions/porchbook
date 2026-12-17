@@ -74,7 +74,7 @@ export function ThreadScreen({ userId }: { userId: string }) {
               <h1>Your notes moved</h1>
               <p>Everything you wrote in My Space is now in My notebook, in a note called "From My Space".</p>
               <div className="ch-note-actions">
-                <a href="/read?open=notebook" className="ui-btn">
+                <a href="/read/notebook" className="ui-btn">
                   Open My notebook
                 </a>
                 <Link to="/messages" className="ui-btn is-quiet">

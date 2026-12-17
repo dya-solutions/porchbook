@@ -2491,3 +2491,1648 @@ html.pb-dark .po-quiet a {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ===================== 6. Read (R4: screens/read/) ===================== */
+/* One reading column: full width on a phone, centred at about 720 px on a tablet or computer. */
+.rd-column,
+.rd-home {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+}
+.rd-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  padding-bottom: 32px;
+}
+.rd-h1 {
+  margin: 4px 0 0;
+  font: 500 28px/1.2 var(--font-title);
+}
+.rd-h2 {
+  margin: 0;
+  font: 500 21px/1.25 var(--font-title);
+}
+.rd-sec,
+.rd-part {
+  margin: 10px 0 0;
+  color: var(--pb-quiet);
+  font: 700 13px/1.3 var(--font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rd-part {
+  margin: 14px 0 8px;
+}
+.rd-sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  margin-top: 6px;
+}
+.rd-sec-row .rd-sec {
+  margin: 0;
+}
+.rd-quiet {
+  margin: 0;
+  color: var(--pb-quiet);
+}
+.rd-small {
+  font-size: 13px;
+}
+.rd-spacer {
+  flex: 1;
+}
+.rd-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.rd-link {
+  min-height: var(--tap);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pb-main);
+  font: 700 15px var(--font-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+html.pb-dark .rd-link {
+  color: var(--pb-text);
+}
+.rd-card {
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+  text-decoration: none;
+}
+.rd-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  width: 100%;
+  min-height: 64px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.rd-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rd-words b {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.rd-words small {
+  color: var(--pb-quiet);
+  font-size: 14px;
+}
+.rd-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rd-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--pb-olive-tint);
+  color: var(--pb-main);
+}
+html.pb-dark .rd-tile {
+  background: color-mix(in srgb, var(--pb-main) 30%, var(--pb-card));
+  color: var(--pb-text);
+}
+.rd-empty {
+  color: var(--pb-quiet);
+  text-align: center;
+}
+.rd-empty p {
+  margin: 0 0 8px;
+}
+.rd-empty-title {
+  color: var(--pb-text);
+  font: 500 20px/1.25 var(--font-title);
+}
+.rd-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--round-s);
+  background: var(--pb-olive-tint);
+  color: var(--pb-text);
+}
+html.pb-dark .rd-notice {
+  background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
+}
+.ui-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 700 14px var(--font-text);
+  color: var(--pb-text);
+}
+.rd-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.rd-area {
+  min-height: 12rem;
+}
+.rd-area.is-short {
+  min-height: 5rem;
+}
+.rd-icon,
+.rd-round {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: 700 16px var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.rd-round {
+  border: 1px solid var(--pb-border);
+}
+.rd-icon.is-on,
+.rd-round.is-on {
+  background: var(--pb-olive-tint);
+  color: var(--pb-main);
+}
+.rd-icon:disabled {
+  opacity: 0.5;
+}
+.rd-icon:focus-visible,
+.rd-round:focus-visible,
+.rd-link:focus-visible,
+.rd-card:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 2px;
+}
+.rd-chipbtn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 18px;
+  background: transparent;
+  color: inherit;
+  font: 700 14px var(--font-text);
+  cursor: pointer;
+}
+.rd-chipbtn.is-on {
+  border-color: var(--pb-main);
+  color: var(--pb-main);
+}
+html.pb-dark .rd-chipbtn.is-on {
+  color: var(--pb-text);
+}
+.rd-ask,
+.rd-ask-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  margin: 0;
+}
+.rd-ask {
+  padding: 12px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+}
+.rd-ask p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 700;
+}
+.ui-btn.is-danger-text {
+  border-color: var(--pb-border);
+  color: var(--danger);
+}
+
+/* ---- Read home ---- */
+.rd-bible {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+a.rd-bible {
+  padding: 18px;
+  background: linear-gradient(135deg, var(--pb-main), var(--pb-olive-deep));
+  border-color: transparent;
+  color: #fff;
+}
+html.pb-dark a.rd-bible {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--pb-main) 55%, var(--pb-card)), var(--pb-card));
+  border-color: var(--pb-border);
+}
+.rd-bible-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 13px var(--font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.rd-bible-where {
+  font: 500 26px/1.2 var(--font-title);
+}
+a.rd-bible .rd-quiet {
+  color: inherit;
+  opacity: 0.88;
+}
+.rd-bible-go {
+  align-self: flex-start;
+  margin-top: 10px;
+  border-color: #fff;
+  background: #fff;
+  color: var(--pb-olive-deep);
+}
+html.pb-dark .rd-bible-go {
+  background: var(--pb-main);
+  border-color: var(--pb-main);
+  color: #fff;
+}
+.rd-today-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pb-accent) 18%, var(--pb-card)) center / cover no-repeat;
+  color: var(--pb-accent);
+}
+html.pb-dark .rd-today-art {
+  color: #f1c16e;
+}
+.rd-today-date {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 12px !important;
+}
+.rd-write-devo {
+  align-self: flex-start;
+}
+.rd-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 16px 12px;
+}
+@media (min-width: 768px) {
+  .rd-shelf {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+}
+.rd-book {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--pb-text);
+  text-decoration: none;
+}
+.rd-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 2 / 3;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 6px 10px 10px 6px;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  box-shadow: inset 5px 0 0 rgba(0, 0, 0, 0.18), 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+.rd-cover.is-small {
+  flex: none;
+  width: 52px;
+  padding: 0;
+}
+.rd-cover-title {
+  font: 500 15px/1.2 var(--font-title);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rd-book-name {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.rd-book-kind {
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+.rd-book:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---- Reading looks (the Bible, the devotional, books): Like the app, Light, Sepia, Dark ---- */
+.is-light {
+  --rd-paper: #ffffff;
+  --rd-ink: #1f2416;
+  --rd-soft: #5c6452;
+}
+.is-sepia {
+  --rd-paper: #f4ecd8;
+  --rd-ink: #3b2f1e;
+  --rd-soft: #6d5c43;
+}
+.is-dark {
+  --rd-paper: #14170f;
+  --rd-ink: #e8e6dc;
+  --rd-soft: #aeb3a3;
+}
+.rd-page {
+  box-sizing: border-box;
+  padding: 8px 2px 24px;
+  font-size: var(--rd-size, 18px);
+  line-height: 1.7;
+}
+:is(.is-light, .is-sepia, .is-dark) .rd-page {
+  margin-top: 8px;
+  padding: 16px 18px 24px;
+  border-radius: var(--round-m);
+  background: var(--rd-paper);
+  color: var(--rd-ink);
+}
+:is(.is-light, .is-sepia, .is-dark) .rd-page .rd-quiet {
+  color: var(--rd-soft);
+}
+.rd-sizes {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.rd-sizes span {
+  min-width: 3rem;
+  text-align: center;
+  font-weight: 700;
+}
+.rd-looks {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gap-2);
+}
+.rd-look {
+  min-height: var(--tap);
+  border: 2px solid var(--pb-border);
+  border-radius: 14px;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  font: 700 15px var(--font-text);
+  cursor: pointer;
+}
+.rd-look.is-light {
+  background: #fff;
+  color: #1f2416;
+}
+.rd-look.is-sepia {
+  background: #f4ecd8;
+  color: #3b2f1e;
+}
+.rd-look.is-dark {
+  background: #14170f;
+  color: #e8e6dc;
+}
+.rd-look.is-on {
+  border-color: var(--pb-main);
+  box-shadow: 0 0 0 2px var(--pb-main);
+}
+.rd-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  min-height: var(--tap);
+}
+.rd-switch input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--pb-main);
+}
+
+/* ---- The Bible ---- */
+.rd-bar {
+  position: sticky;
+  top: -12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -12px -16px 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--pb-border);
+  background: var(--pb-bg);
+  color: var(--pb-text);
+}
+.rd-bar.rd-column {
+  width: auto;
+  max-width: none;
+}
+/* On a tablet or computer the bar sits over the reading column, not across the whole screen. */
+@media (min-width: 800px) {
+  .rd-bar,
+  .rd-bar.rd-column {
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--column);
+    box-sizing: border-box;
+  }
+}
+.rd-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: 500 20px/1.2 var(--font-title);
+  cursor: pointer;
+}
+.rd-where span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-aa {
+  font: 700 17px var(--font-title);
+}
+.rd-bible-top {
+  margin: 8px 0 12px;
+  font: 500 30px/1.2 var(--font-title);
+  text-align: center;
+}
+.rd-bible-top span {
+  color: var(--pb-main);
+}
+html.pb-dark .rd-bible-top span,
+.is-dark .rd-bible-top span {
+  color: #b9cf8a;
+}
+.rd-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rd-lines .ui-shape {
+  display: block;
+  height: 14px;
+}
+.rd-text {
+  font-family: Georgia, "Times New Roman", serif;
+  overflow-wrap: break-word;
+}
+.rd-verse {
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* The verse number is a finger-sized button (36 px) that takes no extra room in the line. */
+.rd-vnum {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 36px;
+  height: 36px;
+  margin: -12px -4px -12px -6px;
+  padding: 4px 3px 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pb-main);
+  font: 700 0.62em/1 var(--font-text);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.rd-verse {
+  scroll-margin-top: 72px;
+}
+html.pb-dark .rd-vnum,
+.is-dark .rd-vnum {
+  color: #b9cf8a;
+}
+.is-light .rd-vnum,
+.is-sepia .rd-vnum {
+  color: #576c31;
+}
+.rd-vtext {
+  cursor: pointer;
+}
+.rd-verse.is-picked .rd-vtext,
+.rd-verse.is-picked .rd-word {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--pb-main);
+  text-underline-offset: 5px;
+}
+.rd-verse.is-picked .rd-vnum {
+  color: var(--pb-accent);
+  text-decoration: underline;
+}
+.rd-word {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rd-word.is-on {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pb-main) 25%, transparent);
+}
+.hl-gold {
+  background: rgba(244, 196, 48, 0.38);
+}
+.hl-olive {
+  background: rgba(143, 168, 80, 0.36);
+}
+.hl-blue {
+  background: rgba(110, 160, 230, 0.32);
+}
+.hl-rose {
+  background: rgba(230, 120, 140, 0.3);
+}
+.rd-saved-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--pb-accent);
+  vertical-align: middle;
+}
+.rd-turn {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  margin-top: 24px;
+}
+.rd-read-today {
+  margin: 14px 0 0;
+  color: var(--pb-quiet);
+  font: 400 14px var(--font-text);
+  text-align: center;
+}
+.rd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+:is(.is-light, .is-sepia, .is-dark) .rd-link,
+:is(.is-light, .is-sepia, .is-dark) .rd-read-today {
+  color: var(--rd-ink);
+}
+/* A picked verse: the colours and actions sit above the menu bar */
+.rd-actions,
+.rd-wordcard {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--menu-h) + 10px);
+  z-index: 40;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(calc(100% - 20px), var(--column));
+  padding: 10px 12px 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-l);
+  background: var(--pb-card);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+.rd-wordcard {
+  z-index: 41;
+  width: min(calc(100% - 20px), 30rem);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 16px 14px;
+}
+body.pb-read-full :is(.rd-actions, .rd-wordcard) {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+.rd-actions-ref {
+  margin: 0 0 8px;
+  font: 500 17px var(--font-title);
+}
+.rd-colors {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.rd-color {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--pb-border);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  cursor: pointer;
+}
+.rd-color.hl-gold {
+  background: #f4c430;
+}
+.rd-color.hl-olive {
+  background: #8fa850;
+}
+.rd-color.hl-blue {
+  background: #6ea0e6;
+}
+.rd-color.hl-rose {
+  background: #e6788c;
+}
+.rd-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rd-acts button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--pb-text);
+  font: 700 14px var(--font-text);
+  cursor: pointer;
+}
+.rd-wordcard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.rd-wordcard-head b {
+  font: 500 20px var(--font-title);
+}
+.rd-orig {
+  flex: 1;
+  font-size: 20px;
+}
+.rd-meanings {
+  margin: 6px 0;
+  padding-left: 1.3em;
+}
+.rd-books,
+.rd-chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+.rd-chapters {
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+}
+.rd-books button,
+.rd-chapters button {
+  min-height: var(--tap);
+  padding: 4px 6px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pb-text);
+  font: 600 14px/1.2 var(--font-text);
+  cursor: pointer;
+}
+.rd-books button.is-on,
+.rd-chapters button.is-on {
+  border-color: var(--pb-main);
+  background: var(--pb-main);
+  color: #fff;
+}
+.rd-search {
+  display: flex;
+  gap: var(--gap-2);
+  margin-bottom: 10px;
+}
+.rd-search .ui-field {
+  flex: 1;
+  min-width: 0;
+}
+.rd-go {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  margin-bottom: 10px;
+  border: 1px solid var(--pb-main);
+  border-radius: 14px;
+  background: var(--pb-olive-tint);
+  color: var(--pb-text);
+  font: 700 15px var(--font-text);
+  cursor: pointer;
+}
+html.pb-dark .rd-go {
+  background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
+}
+.rd-recent,
+.rd-groups,
+.rd-tongues,
+.rd-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.rd-tongues {
+  font-family: var(--font-text);
+}
+.rd-hits {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rd-hits button,
+.rd-hits a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pb-text);
+  font: 400 15px/1.45 var(--font-text);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.rd-hits button span,
+.rd-hits a span {
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+.rd-entry h3,
+.rd-study-word {
+  margin: 8px 0 4px;
+  font: 500 22px var(--font-title);
+}
+.rd-entry p {
+  margin: 0 0 8px;
+  line-height: 1.55;
+}
+.rd-orig-big {
+  font-size: 30px !important;
+  margin: 4px 0 !important;
+}
+
+/* Other versions (bible-sites.tsx): a whole-screen layer; on Android the app's own window sits in the page area */
+.rd-sites {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+  padding-top: env(safe-area-inset-top);
+}
+.rd-sites-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--pb-border);
+}
+.rd-sites-top b {
+  flex: 1;
+  min-width: 0;
+  font: 500 17px var(--font-title);
+  overflow-wrap: anywhere;
+}
+.rd-sites-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 0 10px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pb-main);
+  font: 700 15px var(--font-text);
+  cursor: pointer;
+}
+html.pb-dark .rd-sites-back {
+  color: var(--pb-text);
+}
+.rd-sites-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+}
+.rd-sites-tabs button:not(.rd-round) {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--pb-border);
+  border-radius: 19px;
+  background: transparent;
+  color: var(--pb-text);
+  font: 700 14px var(--font-text);
+  cursor: pointer;
+}
+.rd-sites-tabs button.is-on {
+  border-color: var(--pb-main);
+  background: var(--pb-main);
+  color: #fff;
+}
+.rd-sites-look {
+  display: grid;
+  gap: 6px;
+  padding: 8px 14px;
+}
+.rd-sites-look label {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: center;
+  font-size: 14px;
+}
+.rd-sites-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.rd-sites-page iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.rd-sites-note {
+  padding: 24px 16px;
+  text-align: center;
+}
+.rd-sites-edit {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.rd-sites-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  gap: 6px;
+}
+
+/* ---- The devotional ---- */
+.rd-devotional {
+  position: relative;
+}
+.rd-devo-backdrop {
+  position: absolute;
+  inset: -12px -16px auto;
+  height: 300px;
+  background: center / cover no-repeat;
+  filter: blur(18px) brightness(0.8);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.rd-on-picture {
+  position: relative;
+}
+.rd-devo-hero {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--round-m);
+}
+.rd-devo-page h1,
+.rd-devo-title {
+  margin: 4px 0 12px;
+  font: 500 1.5em/1.25 var(--font-title);
+}
+.rd-devo-page h2 {
+  margin: 20px 0 8px;
+  font: 500 1.2em/1.3 var(--font-title);
+}
+.rd-devo-page p {
+  margin: 0 0 1em;
+}
+.rd-devo-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.rd-devotional .rd-btns {
+  margin-bottom: 14px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.rd-devo-day {
+  margin: 0 !important;
+  color: var(--pb-quiet);
+  font: 700 13px var(--font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:is(.is-light, .is-sepia, .is-dark) .rd-devo-day {
+  color: var(--rd-soft);
+}
+.rd-devo-words img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--round-s);
+}
+.rd-devo-words a {
+  color: inherit;
+}
+.rd-scripture {
+  margin: 0 0 1.2em;
+  padding: 14px 16px;
+  border-left: 4px solid var(--pb-main);
+  border-radius: 0 var(--round-s) var(--round-s) 0;
+  background: color-mix(in srgb, var(--pb-main) 10%, transparent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+.rd-scripture p {
+  margin: 0 0 0.4em;
+}
+.rd-scripture figcaption {
+  font: 700 0.8em var(--font-text);
+  font-style: normal;
+}
+.rd-prayer {
+  margin-top: 1.2em;
+  padding: 14px 16px;
+  border-radius: var(--round-m);
+  background: color-mix(in srgb, var(--pb-accent) 10%, transparent);
+}
+.rd-prayer h2 {
+  margin-top: 0 !important;
+}
+.rd-editing {
+  padding: 10px;
+  border: 2px dashed var(--pb-main);
+  border-radius: var(--round-s);
+}
+.rd-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin-bottom: 12px;
+}
+.rd-days {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.rd-days .rd-part,
+.rd-days .rd-card {
+  flex: 1 1 100%;
+}
+.rd-day {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 20px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px var(--font-text);
+  cursor: pointer;
+}
+.rd-day.is-on {
+  border-color: var(--pb-main);
+  background: var(--pb-main);
+  color: #fff;
+}
+.rd-devo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.rd-devo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 8px 0;
+  border-top: 1px solid var(--pb-border);
+}
+.rd-start {
+  align-self: flex-start;
+}
+
+/* ---- A church book ---- */
+.rd-book-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-height: 100%;
+}
+.rd-book-title {
+  min-width: 0;
+  margin: 0 0 0 6px;
+  font: 500 18px/1.2 var(--font-title);
+  overflow-wrap: anywhere;
+}
+.rd-admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.rd-written-page {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pb-border);
+  white-space: pre-wrap;
+}
+.rd-page-no {
+  margin: 8px 0 0;
+  color: var(--pb-quiet);
+  font-size: 13px;
+  text-align: center;
+}
+.rd-write-pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  font-size: 16px;
+}
+/* Word, EPUB and text books: one scrolling column */
+.rd-textbook {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.rd-contents-btn {
+  float: right;
+  margin: 0 0 8px 8px;
+  font-family: var(--font-text);
+}
+.rd-sheet {
+  padding: 8px 0 20px;
+}
+.rd-sheet + .rd-sheet {
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.rd-sheet h2 {
+  font: 500 1.3em var(--font-title);
+}
+.rd-sheet .is-quote {
+  margin-left: 1em;
+  padding-left: 0.8em;
+  border-left: 3px solid var(--pb-main);
+}
+.rd-sheet .is-italic {
+  font-style: italic;
+}
+.rd-book-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 2 / 3;
+  max-width: 320px;
+  margin: 8px auto;
+  padding: 24px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+}
+.rd-book-cover h1 {
+  margin: 0;
+  font: 500 28px/1.2 var(--font-title);
+}
+.rd-kicker {
+  font: 700 0.75em var(--font-text);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.rd-scene {
+  text-align: center;
+  opacity: 0.6;
+}
+.rd-quote-ref {
+  text-align: right;
+  font-style: italic;
+}
+.rd-book-picture {
+  margin: 1em 0;
+}
+.rd-book-picture img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.rd-toc {
+  padding-left: 1.3em;
+}
+.rd-toc a {
+  color: inherit;
+}
+/* PDF books: pages drawn one under another in a dark well; the page slider on the right */
+.rd-book-page.is-pdf {
+  height: 100%;
+  min-height: 0;
+}
+.rd-pdf {
+  position: relative;
+  flex: 1;
+  min-height: 60vh;
+  margin: 0 -16px -12px;
+  background: #22251d;
+}
+.rd-pdf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.rd-pdf-scroll:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: -2px;
+}
+.rd-pdf-column {
+  position: relative;
+  margin: 0 auto;
+}
+.rd-pdf-page {
+  position: absolute;
+  left: 8px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.rd-pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rd-pdf-no {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #9a9a9a;
+  font: 700 22px var(--font-text);
+}
+.rd-pdf-note {
+  position: absolute;
+  top: 2rem;
+  left: 0;
+  right: 0;
+  color: rgba(255, 255, 255, 0.8) !important;
+  text-align: center;
+}
+.rd-pdf-count {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 700 13px var(--font-text);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.rd-pdf-track {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  bottom: 12px;
+  width: 36px;
+  touch-action: none;
+  cursor: pointer;
+}
+.rd-pdf-rail {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  bottom: 0;
+  width: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.rd-pdf-knob {
+  position: absolute;
+  right: 2px;
+  width: 16px;
+  height: 40px;
+  margin-top: -20px;
+  border-radius: 8px;
+  background: #e8e6dc;
+}
+.rd-pdf-track.is-sliding .rd-pdf-knob {
+  background: var(--pb-accent);
+}
+.rd-pdf-knob b {
+  position: absolute;
+  right: 26px;
+  top: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+body.pb-read-full .rd-book-page.is-pdf .rd-pdf {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  margin: 0;
+}
+body.pb-read-full .rd-bar {
+  top: 0;
+}
+
+/* ---- Manage books ---- */
+.rd-manage.rd-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  padding-bottom: 32px;
+}
+.rd-pick {
+  align-self: flex-start;
+}
+.rd-compress,
+.rd-refused {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.rd-compress a {
+  color: var(--pb-main);
+  font-weight: 700;
+}
+html.pb-dark .rd-compress a {
+  color: var(--pb-text);
+}
+.rd-compress small,
+.rd-refused small {
+  color: var(--pb-quiet);
+  font-size: 12px;
+}
+.rd-refused {
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--round-s);
+  color: var(--pb-text);
+}
+.rd-refused .ui-btn {
+  align-self: flex-start;
+}
+.rd-book-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rd-book-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rd-book-row.is-fresh {
+  border-color: var(--pb-main);
+}
+.rd-book-row-top {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.rd-book-row-name {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.rd-order {
+  display: flex;
+  gap: 4px;
+}
+.rd-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rd-book-keys {
+  gap: 6px;
+}
+.rd-book-keys .ui-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+/* ---- My notebook ---- */
+.rd-notebook {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding-bottom: 32px;
+}
+.rd-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+}
+.rd-note-tools {
+  display: flex;
+  gap: var(--gap-2);
+}
+.rd-note-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 22px;
+  background: var(--pb-card);
+  color: var(--pb-quiet);
+}
+.rd-note-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  border: 0;
+  background: transparent;
+  color: var(--pb-text);
+  font: 400 16px var(--font-text);
+  outline: none;
+}
+.rd-note-search:focus-within {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 1px;
+}
+.rd-note-new {
+  flex: none;
+}
+.rd-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--pb-olive-tint);
+  color: var(--pb-text);
+  font: 600 13px var(--font-text);
+}
+html.pb-dark .rd-sync {
+  background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
+}
+.rd-sync.is-offline {
+  background: color-mix(in srgb, var(--pb-accent) 16%, var(--pb-card));
+}
+.rd-sync.is-problem {
+  background: transparent;
+  border: 1px solid var(--danger);
+  cursor: pointer;
+}
+.rd-spin {
+  animation: rd-spin 1s linear infinite;
+}
+@keyframes rd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd-spin {
+    animation: none;
+  }
+}
+.rd-note-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+  text-decoration: none;
+}
+.rd-note-row:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 2px;
+}
+.rd-note-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap-2);
+}
+.rd-note-top b {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.rd-note-top small {
+  flex: none;
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+.rd-note-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--pb-quiet);
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rd-note-pin {
+  flex: none;
+  color: var(--pb-accent);
+}
+.rd-note-wait {
+  flex: none;
+}
+/* Writing a note: its own bar; the paper fills the rest */
+.rd-write {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+  min-height: 100%;
+}
+.rd-write-bar {
+  position: sticky;
+  top: -12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -12px -16px 0;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--pb-border);
+  background: var(--pb-bg);
+  color: var(--pb-text);
+}
+@media (min-width: 800px) {
+  .rd-write-bar {
+    margin-inline: 0;
+  }
+}
+.rd-write-tools {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 2px 0;
+}
+.rd-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  cursor: pointer;
+}
+.rd-tool.is-on {
+  border-color: var(--pb-main);
+  background: var(--pb-main);
+  color: #fff;
+}
+.rd-write-paper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+}
+.rd-note-title {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--pb-border);
+  background: transparent;
+  color: var(--pb-text);
+  font: 500 22px var(--font-title);
+  outline: none;
+}
+.rd-write-paper .rd-note-body.nb-sheet {
+  flex: 1;
+  min-height: 40vh;
+  padding: 10px 0 30vh !important;
+  background: none !important;
+  color: var(--pb-text);
+  font: 400 18px/1.6 var(--font-text);
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.rd-note-body:empty::before {
+  content: attr(data-placeholder);
+  color: var(--pb-quiet);
+}
+html.pb-dark .nb-line.is-head,
+html.pb-dark .nb-box {
+  color: #f1c16e;
+}
+html.pb-dark .nb-sheet div:has(> .nb-box.is-done) {
+  color: var(--pb-quiet);
+}
+.nb-pic.is-missing {
+  min-height: 80px;
+  border: 1px dashed var(--pb-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--pb-text) 5%, transparent);
+}
+
+/* While writing on a phone (a note, a devotional, a book's pages) the menu bar steps aside, so it can
+   never rise over the keyboard. A note has its own Back bar, so the top bar steps aside too. */
+@media (pointer: coarse), (max-width: 767px) {
+  body.pb-writing .fr-menu {
+    display: none;
+  }
+  body.pb-writing:has(.rd-write) .fr-top {
+    display: none;
+  }
+  body.pb-writing .ui-shade {
+    bottom: 0;
+  }
+  body.pb-writing .rd-write {
+    min-height: calc(var(--rd-visible, 100dvh) - 24px);
+  }
+}
+
+/* Small phones and large text: nothing is cut off; rows wrap */
+@media (max-width: 380px) {
+  .rd-note-tools {
+    flex-wrap: wrap;
+  }
+  .rd-note-new {
+    flex: 1 1 100%;
+  }
+  .rd-turn .ui-btn {
+    flex: 1;
+    padding: 0 10px;
+  }
+}

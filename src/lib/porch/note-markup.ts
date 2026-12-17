@@ -46,16 +46,16 @@ function openTag(code: string) {
   return "";
 }
 
-export function pictureUrl(id: string) {
-  return `/api/note-picture?id=${encodeURIComponent(id)}`;
-}
 
 export function lineClass(codes: string) {
   return ["nb-line", codes.includes("h") ? "is-head" : "", codes.includes("c") ? "is-centre" : codes.includes("e") ? "is-right" : ""].filter(Boolean).join(" ");
 }
 
-/** The kept text → the page you see, one line per row. */
-export function marksToHtml(markup: string) {
+/**
+ * The kept text → the page you see, one line per row. R4 (17 Dec 2026): a picture's link is given by
+ * the notebook (signed for its owner, or the copy on the phone); with none yet, a quiet gap holds its place.
+ */
+export function marksToHtml(markup: string, pictureLink: (id: string) => string) {
   const open: string[] = [];
   const rows: string[] = [];
   for (const raw of markup.split("\n")) {
@@ -68,7 +68,8 @@ export function marksToHtml(markup: string) {
     }
     const pic = /^\{\{img:([A-Za-z0-9]{8,40})\}\}$/.exec(line.trim());
     if (pic) {
-      rows.push(`<div class="nb-pic" contenteditable="false" data-pic="${pic[1]}"><img src="${pictureUrl(pic[1])}" alt="" loading="lazy"></div>`);
+      const link = pictureLink(pic[1]);
+      rows.push(`<div class="nb-pic${link ? "" : " is-missing"}" contenteditable="false" data-pic="${pic[1]}">${link ? `<img src="${textHtml(link)}" alt="" loading="lazy">` : ""}</div>`);
       continue;
     }
     let html = open.map(openTag).join("");

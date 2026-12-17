@@ -116,3 +116,37 @@ export const setting = {
     }
   },
 };
+
+// R4 (17 Dec 2026): personal things that must outlive updates (where you stopped in the Bible and in
+// books, highlighted verses, the notebook, the last week's devotionals). Filed under the person like
+// `phoneGet`, read only for them, but not forgotten when a new version opens. The account guard keeps
+// them when someone else signs in (each person's own, never read for anyone else).
+const LASTING = "porch-keep:";
+export const lasting = {
+  get<T>(name: string): T | undefined {
+    const box = store();
+    if (!box || !owned(box)) return undefined;
+    const raw = box.getItem(`${LASTING}${person}:${name}`);
+    if (raw === null) return undefined;
+    try {
+      return (JSON.parse(raw) as { v: T }).v;
+    } catch {
+      box.removeItem(`${LASTING}${person}:${name}`);
+      return undefined;
+    }
+  },
+  /** False when the phone refused (full, private mode) or nobody is signed in. */
+  set<T>(name: string, value: T): boolean {
+    const box = store();
+    if (!box || !owned(box)) return false;
+    try {
+      box.setItem(`${LASTING}${person}:${name}`, JSON.stringify({ v: value }));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  forget(name: string) {
+    store()?.removeItem(`${LASTING}${person}:${name}`);
+  },
+};

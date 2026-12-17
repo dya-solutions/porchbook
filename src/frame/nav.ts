@@ -5,7 +5,7 @@ export const MAIN_TABS = [
   { to: "/", label: "Porch", icon: "porch", match: (path: string) => path === "/" || path === "/presence" },
   { to: "/next", label: "Tour", icon: "tour", match: (path: string) => path === "/next" },
   { to: "/offices", label: "Offices", icon: "offices", match: (path: string) => path.startsWith("/offices") },
-  { to: "/read", label: "Read", icon: "read", match: (path: string) => path === "/read" },
+  { to: "/read", label: "Read", icon: "read", match: (path: string) => path === "/read" || path.startsWith("/read/") || path === "/read-books" },
   { to: "/messages", label: "Chat", icon: "chat", match: (path: string) => path.startsWith("/messages") },
 ] as const;
 
@@ -19,7 +19,11 @@ export function isRebuilt(pathname: string) {
     // R3: Chat, its conversations and group conversations (the groups list itself is R5).
     pathname === "/messages" ||
     pathname.startsWith("/messages/") ||
-    /^\/groups\/[^/]+$/.test(pathname)
+    /^\/groups\/[^/]+$/.test(pathname) ||
+    // R4: Read (the Bible, the devotional, church books, My notebook, Manage books).
+    pathname === "/read" ||
+    pathname.startsWith("/read/") ||
+    pathname === "/read-books"
   );
 }
 
@@ -40,7 +44,8 @@ export function parentOf(pathname: string) {
   if (pathname.startsWith("/porch/")) return "/find";
   if (pathname === "/groups" || pathname === "/calls") return "/messages";
   if (pathname === "/leaders") return "/groups";
-  if (pathname === "/read-books") return "/read";
+  if (pathname.startsWith("/read/notebook/")) return "/read/notebook";
+  if (pathname === "/read-books" || pathname.startsWith("/read/")) return "/read";
   if (pathname === "/prayer-music") return "/next";
   return "/";
 }
@@ -52,6 +57,10 @@ const NAMES: [test: (path: string) => boolean, name: string][] = [
   [(p) => p === "/next", "Tour"],
   [(p) => p.startsWith("/offices"), "Offices"],
   [(p) => p === "/read", "Read"],
+  [(p) => p === "/read/bible", "Bible"],
+  [(p) => p === "/read/devotional", "Today's devotional"],
+  [(p) => p.startsWith("/read/notebook"), "My notebook"],
+  [(p) => p.startsWith("/read/book/"), "Church book"],
   [(p) => p === "/read-books", "Manage books"],
   [(p) => p === "/prayer-music", "Prayer music"],
   [(p) => p.startsWith("/messages"), "Chat"],

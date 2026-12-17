@@ -8,7 +8,7 @@ import { reportProblem } from "@/lib/data/problems";
 import { setting } from "@/lib/data/phone";
 import { guardStart } from "@/lib/porch/back-stack";
 import { keepAlertsCurrent } from "@/lib/porch/alerts";
-import { warmDevotion } from "@/lib/porch/devotion-cache";
+import { warmReading } from "@/screens/read/read-data";
 import type { Seed } from "./frame-data";
 
 let started = false;
@@ -75,14 +75,16 @@ export function useWarmForPerson(userId: string, seed: Seed) {
   useEffect(() => {
     if (!userId || warmedFor === userId) return;
     warmedFor = userId;
-    warmDevotion(seed);
+    warmReading(userId, seed);
     after("warm-read", 9000, () => {
       if (navigator.onLine === false) return;
       const warm = (what: string, work: Promise<unknown>) => void work.catch((error) => reportProblem(`start:warm ${what}`, error));
-      warm("bible reader", import("@/components/porch/bible-reader"));
-      warm("library book", import("@/components/porch/library-book"));
-      warm("pdf", import("@/components/porch/pdf-scroll"));
-      warm("read", router.preloadRoute({ to: "/read" }));
+      warm("bible", router.preloadRoute({ to: "/read/bible" }));
+      warm("devotional", router.preloadRoute({ to: "/read/devotional" }));
+      warm("notebook", router.preloadRoute({ to: "/read/notebook" }));
+      // A note opens and is written with no data too.
+      warm("note", router.preloadRoute({ to: "/read/notebook/$noteId", params: { noteId: "new" } }));
+      warm("pdf", import("@/screens/read/pdf-reader"));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);

@@ -291,9 +291,8 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
     "fr-body",
     fullWidth ? "is-full" : "is-column",
     !fullWidth && pathname !== "/next" && rail ? "has-rail" : "",
-    // Old-screen adapter: the hooks the old styles use for Tour, Read and Chat on wide screens.
+    // Old-screen adapter: the hook the old styles use for Tour on wide screens.
     pathname === "/next" ? "tour-page-shell" : "",
-    pathname === "/read" ? "pc-read" : "",
     // R3: Chat's two panels use the whole width (up to 88rem) on a tablet or computer.
     pathname.startsWith("/messages") || pathname.startsWith("/groups/") ? "is-chat" : "",
   ]

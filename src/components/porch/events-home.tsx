@@ -1,7 +1,7 @@
 import { loadProblem } from "@/lib/auth/connection";
 import { usePorchLook } from "@/components/porch/pb-shell";
 import { useBackLayer } from "@/lib/porch/back-stack";
-import { shareText } from "@/lib/porch/reading-prefs";
+import { shareWords } from "@/ui/share";
 import { W, WHint, useWord } from "@/components/porch/words";
 import { useEffect, useMemo, useState } from "react";
 import { fieldClass, primaryButtonClass, quietButtonClass } from "@/components/porch/bits";
@@ -311,7 +311,7 @@ function EventCard({ event, founder, board, onChange }: { event: PorchEvent; fou
         <button type="button" onClick={() => addToCalendar(event)}>
           Add to calendar
         </button>
-        <button type="button" onClick={() => void shareText(`${event.title}\n${dates(event)}${event.gates ? ` · ${clock(event.gates)}` : ""}${event.venue ? `\n${event.venue}` : ""}\n${window.location.origin}/next?door=events`, event.title)}>
+        <button type="button" onClick={() => void shareWords(`${event.title}\n${dates(event)}${event.gates ? ` · ${clock(event.gates)}` : ""}${event.venue ? `\n${event.venue}` : ""}\n${window.location.origin}/next?door=events`, event.title)}>
           Share
         </button>
       </div>

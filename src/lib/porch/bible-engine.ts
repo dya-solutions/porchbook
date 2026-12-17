@@ -16,8 +16,6 @@ export type BiblePlace = { translation: string; book: number; chapter: number; v
 type RawBook = { abbrev?: string; name?: string; chapters: string[][] };
 type Library = { info: TranslationInfo; books: RawBook[] };
 
-const PLACE_KEY = "porch-bible-place";
-
 export const BOOKS: BibleBook[] = [
   ["Genesis", "Gen", 50], ["Exodus", "Exod", 40], ["Leviticus", "Lev", 27], ["Numbers", "Num", 36], ["Deuteronomy", "Deut", 34],
   ["Joshua", "Josh", 24], ["Judges", "Judg", 21], ["Ruth", "Ruth", 4], ["1 Samuel", "1Sam", 31], ["2 Samuel", "2Sam", 24],
@@ -204,28 +202,3 @@ export function searchBible(translation: string, query: string, limit = 60): Ver
   }
   return hits;
 }
-
-
-export function readPlace(): BiblePlace {
-  const fallback = { translation: "kjv", book: 43, chapter: 3, verse: 16 };
-  try {
-    const saved = JSON.parse(localStorage.getItem(PLACE_KEY) || "null") as Partial<BiblePlace> | null;
-    const book = saved?.book;
-    const chapter = saved?.chapter;
-    const verse = saved?.verse;
-    if (!book || book < 1 || book > 66 || !chapter || chapter < 1) return fallback;
-    const kept = saved?.translation;
-    return { translation: kept && (kept === "kjv" || kept.startsWith("module:")) ? kept : "kjv", book, chapter, verse: verse && verse > 0 ? verse : 1 };
-  } catch {
-    return fallback;
-  }
-}
-
-export function writePlace(place: BiblePlace) {
-  try {
-    localStorage.setItem(PLACE_KEY, JSON.stringify(place));
-  } catch {
-    /* this visit still keeps the place */
-  }
-}
-

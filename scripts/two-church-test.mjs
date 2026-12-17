@@ -1448,6 +1448,22 @@ try {
   const oldChat = await helper("oldFileLink", { email: abe.email, kind: "chat", ref: String(new URL(abePicUrl || "/x?id=0", BASE).searchParams.get("id")) });
   const abeOld = abePicUrl ? await abe.get(withT(abePicUrl, oldChat?.t ?? "x")) : null;
   record("isolation", "files", "…and an expired chat-photo link is refused, even to Abe", abeOld?.status === 403, String(abeOld?.status));
+  // R4 (17 Dec 2026): pictures inside notes open only through a short-lived link signed for their owner.
+  const notePic = Buffer.from("two-church note picture " + Date.now());
+  const madePic = await helper("notePicture", { email: abe.email, picture: `data:image/png;base64,${notePic.toString("base64")}` });
+  const picLinks = await abe.call("lib/porch/note-picture-links.ts", "notePictureLinks", { ids: [madePic?.id ?? ""] });
+  const notePicUrl = picLinks?.links?.[madePic?.id ?? ""] ?? "";
+  const abeNotePic = notePicUrl ? await abe.get(notePicUrl) : null;
+  record("sanity", "files", "A note picture opens for its owner through a signed link (t=…)", /[?&]t=[^&]+/.test(notePicUrl) && abeNotePic?.status === 200 && abeNotePic.text === notePic.toString(), `${notePicUrl} ${abeNotePic?.status}`);
+  const benAsks = await ben.call("lib/porch/note-picture-links.ts", "notePictureLinks", { ids: [madePic?.id ?? ""] });
+  const benNotePic = notePicUrl ? await ben.get(notePicUrl) : null;
+  const miaNotePic = notePicUrl ? await mia.get(notePicUrl) : null;
+  record("isolation", "files", "Nobody else gets a link to Abe's note picture, and his exact link is refused to others (another church, the same church)", Object.keys(benAsks?.links ?? {}).length === 0 && benNotePic?.status === 403 && miaNotePic?.status === 403, `${benNotePic?.status} ${miaNotePic?.status}`);
+  record("isolation", "files", "…and to someone signed out", Boolean(notePicUrl) && [401, 403].includes(await signedOut(notePicUrl)));
+  const oldNote = await helper("oldFileLink", { email: abe.email, kind: "note", ref: madePic?.id ?? "" });
+  const abeOldNote = notePicUrl ? await abe.get(withT(notePicUrl, oldNote?.t ?? "x")) : null;
+  const bareNote = await abe.get(`/api/note-picture?id=${madePic?.id ?? ""}`);
+  record("isolation", "files", "…an expired note-picture link, or one with no signature, is refused even to Abe", abeOldNote?.status === 403 && [401, 403].includes(bareNote?.status), `${abeOldNote?.status} ${bareNote?.status}`);
   }
   const benStatus = await ben.call("lib/porch/file-move.ts", "fileStorageStatus");
   const benMoves = await ben.call("lib/porch/file-move.ts", "moveFilesToBlob");
@@ -1983,11 +1999,12 @@ try {
     // 11 Dec 2026: Read is one centred reading column (about 720px) on tablet and desktop; Chat is two panels.
     const readColumn = {};
     const chatPanels = {};
+    // 17 Dec 2026 (R4): each Read page has its own address now.
     const readViews = [
-      ["Read", null],
-      ["Bible", /^Continue reading$|^Holy Bible/],
-      ["devotional", /Read today|Set up a devotional/],
-      ["notebook", /My notebook/],
+      ["Read", "/read", ".rd-home"],
+      ["Bible", "/read/bible", ".rd-bible .rd-page"],
+      ["devotional", "/read/devotional", ".rd-devo-screen"],
+      ["notebook", "/read/notebook", ".rd-notebook"],
     ];
     for (const [label, size] of [["tablet", { width: 768, height: 1024 }], ["desktop", { width: 1440, height: 900 }]]) {
       await ux.setViewportSize(size);
@@ -2018,23 +2035,20 @@ try {
           nav: Boolean(nav && nav.height > 20),
         };
       });
-      for (const [view, button] of readViews) {
-        await open("/read");
-        if (button) {
-          await ux.getByText(button).first().click({ timeout: 5000 }).catch(() => {});
-          await wait(1500);
-        }
+      for (const [view, path, selector] of readViews) {
+        await open(path);
+        await ux.waitForSelector(selector, { timeout: 20000 }).catch(() => {});
         const c = await navCovered();
         if (c) wide.push(`${label} Read → ${view}: ${c}`);
         // The open view (or the Read page) sits in a centred column of about 720px, not in the left half.
-        readColumn[`${label} ${view}`] = await ux.evaluate(() => {
-          const el = document.querySelector("body.pc-reading .pc-book, body.pc-reading .book-window, .bv, .read-home");
+        readColumn[`${label} ${view}`] = await ux.evaluate((selector) => {
+          const el = document.querySelector(selector);
           const r = el?.getBoundingClientRect();
           if (!r) return "missing";
           const middle = (r.left + r.right) / 2;
           const off = Math.abs(middle - window.innerWidth / 2);
           return r.width <= 735 && off <= 12 ? "ok" : `width ${Math.round(r.width)}, ${Math.round(off)}px off centre`;
-        });
+        }, selector);
         const e = await emptyButtons();
         if (e.length) unlabelled.push(`${label} Read → ${view}: ${e.join(", ")}`);
       }
@@ -2349,18 +2363,21 @@ try {
     // The compress link, under every PDF upload button in Manage books, and on a refusal for size.
     const mbp = await ann.context.newPage();
     await mbp.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await mbp.waitForSelector(".mbk-book", { timeout: 60000 }).catch(() => {});
+    await mbp.waitForSelector(".rd-book-row", { timeout: 60000 }).catch(() => {});
+    // The page shows the copy kept from an earlier visit first; wait for the fresh list (both new books).
+    await mbp.waitForSelector('.rd-book-row:has-text("Second Big Book")', { timeout: 30000 }).catch(() => {});
+    await wait(800);
     const links = mbp.locator('a[href="https://www.ilovepdf.com/compress_pdf"]');
     const linkCount = await links.count().catch(() => 0);
-    const books = await mbp.locator(".mbk-book").count().catch(() => 0);
+    const books = await mbp.locator(".rd-book-row").count().catch(() => 0);
     const first = { text: await links.first().innerText().catch(() => ""), target: await links.first().getAttribute("target").catch(() => ""), rel: await links.first().getAttribute("rel").catch(() => "") };
-    const greyNote = await mbp.locator(".cph-line small", { hasText: "iLovePDF is an outside service; use it only for files meant to be shared." }).count().catch(() => 0);
+    const greyNote = await mbp.locator(".rd-compress small", { hasText: "iLovePDF is an outside service; use it only for files meant to be shared." }).count().catch(() => 0);
     record("sanity", "read", "Manage books: under every PDF upload button, \"File too big? Compress it free at iLovePDF ↗\" (new tab) and the grey note", books >= 2 && linkCount === books + 1 && greyNote === linkCount && /File too big\?|Compress it free at iLovePDF ↗/.test(first.text) && first.target === "_blank" && /noopener/.test(first.rel ?? ""), JSON.stringify({ books, linkCount, greyNote, first, url: mbp.url(), body: books ? "" : (await mbp.locator("body").innerText().catch(() => "")).slice(0, 400) }));
-    const row = mbp.locator(".mbk-book", { hasText: "Second Big Book" });
+    const row = mbp.locator(".rd-book-row", { hasText: "Second Big Book" });
     await row.locator('input[type=file][accept*=".pdf"]').setInputFiles({ name: "too-big.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(25 * 1048576 + 10, 48) }).catch(() => {});
-    await mbp.waitForSelector(".cph-refused", { timeout: 20000 }).catch(() => {});
-    const refusal = await row.locator(".cph-refused").innerText().catch(() => "");
-    const button = await row.locator(".cph-refused a.pb-btn").getAttribute("href").catch(() => "");
+    await mbp.waitForSelector(".rd-refused", { timeout: 20000 }).catch(() => {});
+    const refusal = await row.locator(".rd-refused").innerText().catch(() => "");
+    const button = await row.locator(".rd-refused a.ui-btn").getAttribute("href").catch(() => "");
     record("sanity", "read", "A PDF refused for size: the message says the limit and shows \"Compress it free, then upload again\" as a button", /25 MB at most/.test(refusal) && /Compress it free, then upload again/.test(refusal) && button === "https://www.ilovepdf.com/compress_pdf", refusal);
     await mbp.close().catch(() => {});
     await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [made?.key, made2?.key].filter(Boolean) });
@@ -2373,37 +2390,37 @@ try {
     await mb.setViewportSize({ width: 1440, height: 900 });
     const openBooks = async () => {
       await mb.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-      await mb.waitForSelector(".mbk-add", { timeout: 60000 }).catch(() => {});
+      await mb.waitForSelector(".rd-add-book", { timeout: 60000 }).catch(() => {});
       await wait(800);
     };
     await openBooks();
     const addBook = async (title, cover) => {
-      await mb.locator(".mbk-add input.ofc-input").fill(title);
-      if (cover) await mb.locator(".mbk-add input[type=file]").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: readFileSync(join(ROOT, "public", "icon-192.png")) });
+      await mb.locator(".rd-add-book input.ui-field").fill(title);
+      if (cover) await mb.locator(".rd-add-book input[type=file]").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: readFileSync(join(ROOT, "public", "icon-192.png")) });
       await mb.getByRole("button", { name: "Add book" }).click({ timeout: 5000 }).catch(() => {});
-      await mb.waitForSelector(`.mbk-book:has-text("${title}")`, { timeout: 20000 }).catch(() => {});
+      await mb.waitForSelector(`.rd-book-row:has-text("${title}")`, { timeout: 20000 }).catch(() => {});
       await wait(800);
     };
     await addBook("Test Book Alpha", true);
     await addBook("Test Book Beta", false);
-    const rows = async () => mb.locator(".mbk-book b").allInnerTexts().catch(() => []);
+    const rows = async () => mb.locator("b.rd-book-row-name").allInnerTexts().catch(() => []);
     const added = await rows();
-    const alphaRow = mb.locator(".mbk-book", { hasText: "Test Book Alpha" });
+    const alphaRow = mb.locator(".rd-book-row", { hasText: "Test Book Alpha" });
     const alphaText = await alphaRow.innerText().catch(() => "");
     const writeHref = await alphaRow.locator("a", { hasText: /Write pages/ }).getAttribute("href").catch(() => "");
-    record("sanity", "read", "An admin adds books on Manage books (title, cover picture), each ready for a PDF or written pages", added.includes("Test Book Alpha") && added.includes("Test Book Beta") && /Upload a PDF/.test(alphaText) && /Change cover/.test(alphaText) && /^\/read\?open=book/.test(writeHref ?? ""), JSON.stringify({ added, writeHref }));
-    await mb.locator(".mbk-book", { hasText: "Test Book Beta" }).getByRole("button", { name: "Move Test Book Beta up" }).click({ timeout: 5000 }).catch(() => {});
+    record("sanity", "read", "An admin adds books on Manage books (title, cover picture), each ready for a PDF or written pages", added.includes("Test Book Alpha") && added.includes("Test Book Beta") && /Upload a file/.test(alphaText) && /Change cover/.test(alphaText) && /^\/read\/book\/[^?]+\?edit=1$/.test(writeHref ?? ""), JSON.stringify({ added, writeHref }));
+    await mb.locator(".rd-book-row", { hasText: "Test Book Beta" }).getByRole("button", { name: "Move Test Book Beta up" }).click({ timeout: 5000 }).catch(() => {});
     await wait(1500);
     await openBooks();
     const reordered = await rows();
     record("sanity", "read", "…books can be put in order (kept after opening the page again)", reordered.indexOf("Test Book Beta") >= 0 && reordered.indexOf("Test Book Beta") < reordered.indexOf("Test Book Alpha"), JSON.stringify(reordered));
     // Members: a tidy shelf of covers, in that order; no tools; the cover picture is theirs to see.
     await abe.page.goto(`${BASE}/read`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await abe.page.waitForSelector(".read-shelf", { timeout: 60000 }).catch(() => {});
+    await abe.page.waitForSelector(".rd-shelf", { timeout: 60000 }).catch(() => {});
     await wait(1200);
     const shelf = await abe.page.evaluate(() => ({
-      names: [...document.querySelectorAll(".read-shelf .read-book-name")].map((n) => n.textContent),
-      pictures: [...document.querySelectorAll(".read-shelf .read-cover.has-picture")].map((n) => (n.getAttribute("style") ?? "").match(/url\("?([^")]+)/)?.[1] ?? ""),
+      names: [...document.querySelectorAll(".rd-shelf .rd-book-name")].map((n) => n.textContent),
+      pictures: [...document.querySelectorAll(".rd-shelf .rd-cover.has-picture")].map((n) => (n.getAttribute("style") ?? "").match(/url\("?([^")]+)/)?.[1] ?? ""),
       manage: Boolean([...document.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Manage books")),
       tools: document.body.innerText.includes("Shelf tools"),
     }));
@@ -2411,26 +2428,26 @@ try {
     const benCover = shelf.pictures[0] ? await ben.get(shelf.pictures[0]) : { status: 0 };
     record("sanity", "read", "Members see a tidy shelf of covers in that order (with the cover picture), and no admin tools", shelf.names.indexOf("Test Book Beta") >= 0 && shelf.names.indexOf("Test Book Beta") < shelf.names.indexOf("Test Book Alpha") && shelf.pictures.length === 1 && cover.status === 200 && !shelf.manage && !shelf.tools, JSON.stringify({ ...shelf, cover: cover.status }));
     record("isolation", "read", "Another church can't open Porch A's book cover", benCover.status === 404, String(benCover.status));
-    await abe.page.locator(".read-book", { hasText: "Test Book Alpha" }).click({ timeout: 5000 }).catch(() => {});
+    await abe.page.locator(".rd-shelf .rd-book", { hasText: "Test Book Alpha" }).click({ timeout: 5000 }).catch(() => {});
     await wait(2500);
-    const opened = await abe.page.evaluate(() => ({ reading: document.body.classList.contains("pc-reading"), back: Boolean(document.querySelector(".fr-back")), full: Boolean(document.querySelector(".read-full-btn")) }));
+    const opened = await abe.page.evaluate(() => ({ reading: /^\/read\/book\//.test(location.pathname) && Boolean(document.querySelector(".rd-book-page")), back: Boolean(document.querySelector(".fr-back")), full: Boolean(document.querySelector(".rd-book-page [aria-label='Full screen']")) }));
     record("sanity", "read", "…tapping a cover opens the book in the reader, with Back and full screen", opened.reading && opened.back && opened.full, JSON.stringify(opened));
     await abe.page.goto(`${BASE}/read-books`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await abe.page.waitForSelector(".mbk-page", { timeout: 60000 }).catch(() => {});
+    await abe.page.waitForSelector(".rd-manage", { timeout: 60000 }).catch(() => {});
     await wait(800);
-    const abeBooks = await abe.page.locator(".mbk-page").innerText().catch(() => "");
+    const abeBooks = await abe.page.locator(".rd-manage").innerText().catch(() => "");
     record("isolation", "read", "A member who isn't an admin can't manage books", /Only your church's admins/.test(abeBooks) && !/Add book/.test(abeBooks), abeBooks.slice(0, 120));
     // Admin: Read has a clear "Manage books" button and no "Shelf tools" (also not under the Bible).
     await mb.goto(`${BASE}/read`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await mb.waitForSelector(".read-home", { timeout: 60000 }).catch(() => {});
+    await mb.waitForSelector(".rd-home", { timeout: 60000 }).catch(() => {});
     await wait(1200);
-    const adminRead = await mb.evaluate(() => ({ manage: [...document.querySelectorAll("a.read-manage")].map((a) => a.getAttribute("href")), tools: document.body.innerText.includes("Shelf tools") }));
+    const adminRead = await mb.evaluate(() => ({ manage: [...document.querySelectorAll("a.rd-manage")].map((a) => a.getAttribute("href")), tools: document.body.innerText.includes("Shelf tools") }));
     await mb.getByText(/^Continue reading$/).first().click({ timeout: 5000 }).catch(() => {});
     await wait(2000);
     const underBible = await mb.evaluate(() => document.body.innerText.includes("Shelf tools") || document.body.innerText.includes("Add another book"));
     record("sanity", "read", "Admins get a clear \"Manage books\" button on Read; \"Shelf tools\" are gone from Read and from under the Bible", adminRead.manage.includes("/read-books") && !adminRead.tools && !underBible, JSON.stringify({ ...adminRead, underBible }));
     await openBooks();
-    await mb.locator(".mbk-book", { hasText: "Test Book Beta" }).getByRole("button", { name: "Remove book" }).click({ timeout: 5000 }).catch(() => {});
+    await mb.locator(".rd-book-row", { hasText: "Test Book Beta" }).getByRole("button", { name: "Remove book" }).click({ timeout: 5000 }).catch(() => {});
     await mb.getByRole("button", { name: "Yes, remove" }).click({ timeout: 5000 }).catch(() => {});
     await wait(1500);
     const left = await rows();
@@ -2544,20 +2561,9 @@ try {
         await ctx.close().catch(() => {});
       }
     };
-    await run("My notebook", abe, "/read?open=notebook", ".nbk-body", async (pg) => {
-      // If the link left Abe on the shelf, open My notebook the way a person would.
-      if (!(await pg.getByRole("button", { name: "New note" }).isVisible().catch(() => false))) {
-        await pg.getByText("My notebook").last().click().catch(() => {});
-        await wait(2500);
-      }
-      await pg.getByRole("button", { name: "New note" }).click();
-      await wait(1500);
-      if (!(await pg.locator(".nbk-body").first().isVisible())) {
-        await pg.getByRole("button", { name: "New note" }).click();
-        await wait(1500);
-      }
-    });
-    await run("Writing a devotional", ann, "/read?open=devotion-write", "textarea");
+    // 17 Dec 2026 (R4): each writing page has its own address; on a phone the bars step aside while writing.
+    await run("My notebook", abe, "/read/notebook/new", ".rd-note-body");
+    await run("Writing a devotional", ann, "/read/devotional?write=1", "textarea");
     await run("An office message", abe, "/offices", "textarea", async (pg) => {
       await pg.locator(".dsk-tile, .ofc-row").first().click();
       await wait(2000);
@@ -2569,11 +2575,7 @@ try {
       await wait(1200);
     });
     const book = (await ann.call("lib/porch/read.ts", "addReadBook", { title: "Menu Test Book" }))?.key;
-    await run("Writing a book's pages", ann, `/read?open=${book}`, ".pc-book textarea", async (pg) => {
-      // A new book opens at its cover; its first page to write is next.
-      await pg.getByRole("button", { name: "Next" }).click();
-      await wait(1500);
-    });
+    await run("Writing a book's pages", ann, `/read/book/${book}?edit=1`, ".rd-write-pages textarea");
     if (book) await ann.call("lib/porch/read.ts", "dropReadBooks", { keys: [book] });
     const bad = steps.filter((s) => !s.ok);
     for (const where of ["My notebook", "Writing a devotional", "An office message", "A new post", "Writing a book's pages"]) {
@@ -2605,12 +2607,10 @@ try {
     const screenIs = () => pg.evaluate(() => ({ at: location.pathname, nav: [...document.querySelectorAll("nav a")].map((a) => a.getAttribute("href")), text: document.body.innerText.slice(0, 160) })).catch((e) => String(e));
     // My notebook, the way a person opens it (the link can leave you on the shelf).
     const openNotebook = async (ms = 6000) => {
-      await open("/read?open=notebook", ms);
-      // 16 Dec 2026: the notebook's panel is .nbk (.nbk-body is a single note's writing area).
-      if (!(await pg.locator(".nbk").count())) {
-        await pg.getByText("My notebook").last().click().catch(() => {});
-        await wait(3000);
-      }
+      // 17 Dec 2026 (R4): My notebook is its own page.
+      await open("/read/notebook", ms);
+      await pg.waitForSelector(".rd-notebook", { timeout: 20000 }).catch(() => {});
+      await wait(1500);
       return pg.evaluate(() => document.body.innerText).catch(() => "");
     };
     const phoneHolds = () => pg.evaluate(() => {
@@ -2633,7 +2633,7 @@ try {
     const oliveScreen = oliveTab ? "" : await screenIs();
     await signOutHere();
     const afterOut = await phoneHolds();
-    const leftKeys = Object.keys(afterOut.local).filter((key) => key !== "better-auth.message").filter((key) => !/^(porch-build-seen|porch-mode-v1|porch-colours-v2|porch-bright|porch-feel|porch-note-font|porch-note-size|porch-read-mode|porch-bible-night|porch-bibles-look|porch-word-study|porch-hear-lang)$/.test(key) && !key.startsWith("porch-sizes:") && !key.startsWith("pb-notebook-v2:"));
+    const leftKeys = Object.keys(afterOut.local).filter((key) => key !== "better-auth.message").filter((key) => !/^(porch-build-seen|porch-mode-v1|porch-colours-v2|porch-bright|porch-feel|porch-note-font|porch-note-size|porch-read-mode|porch-bible-night|porch-bibles-look|porch-word-study|porch-hear-lang|pb-read-size|pb-read-look|pb-read-study)$/.test(key) && !key.startsWith("porch-sizes:") && !key.startsWith("pb-notebook-v2:") && !key.startsWith("porch-keep:"));
     record("isolation", "accounts", "Signing out wipes the person's things from the phone (only phone settings and their own filed notebook stay)", leftKeys.length === 0 && afterOut.session.length === 0, JSON.stringify({ leftKeys, session: afterOut.session }));
     await signInAs(abe);
     await open("/platform");
@@ -2679,7 +2679,7 @@ try {
     await signInAs(ann);
     await open("/messages");
     const annNote = await pg.evaluate(async (id) => {
-      const store = await import("/src/lib/porch/notebook-store.ts");
+      const store = await import("/src/screens/read/notebook-store.ts");
       const note = store.newLocalNote(id);
       store.putNote(id, { id: note.id, title: "Ann's phone-only note", body: "Only Ann may read this" });
       return note.id;
@@ -2688,28 +2688,28 @@ try {
     await signInAs(ben);
     const benChats = await open("/messages", 7000);
     const benHolds = await phoneHolds();
-    const annLeft = Object.entries(benHolds.local).filter(([key, value]) => !key.startsWith("pb-notebook-v2:") && /Private chat inside Porch A|Porch A book|Test Book Alpha/.test(value)).map(([key]) => key);
+    const annLeft = Object.entries(benHolds.local).filter(([key, value]) => !key.startsWith("pb-notebook-v2:") && !key.startsWith(`porch-keep:${ann.userId}:`) && /Private chat inside Porch A|Porch A book|Test Book Alpha/.test(value)).map(([key]) => key);
     record("isolation", "accounts", "Switching straight to another account on one phone: none of Ann's chats show for Ben", /Abe/.test(annSees) && !/Private chat inside Porch A/.test(benChats) && !/Abe A/.test(benChats), benChats.slice(0, 200));
     record("isolation", "accounts", "…and nothing of Ann's is left in the phone's storage", annLeft.length === 0 && benHolds.local["porch-phone-owner"] === ben.userId, JSON.stringify(annLeft));
     const benShelf = await open("/read");
     record("isolation", "accounts", "…and Ben's Read shows only Porch B's books", !/Porch A book|Test Book Alpha/.test(benShelf));
     const benNotes = await openNotebook();
     await shared.setOffline(true);
-    const benNotesOffline = await pg.evaluate(async (id) => (await import("/src/lib/porch/notebook-store.ts")).localNotes(id).map((n) => n.title), ben.userId).catch(() => []);
+    const benNotesOffline = await pg.evaluate(async (id) => (await import("/src/screens/read/notebook-store.ts")).localNotes(id).map((n) => n.title), ben.userId).catch(() => []);
     await shared.setOffline(false);
     record("isolation", "notebook", "Offline notes never cross accounts: Ben never sees Ann's phone-only note, online or offline", !/Ann's phone-only note/.test(benNotes) && !benNotesOffline.includes("Ann's phone-only note"), JSON.stringify(benNotesOffline));
     // The reverse: Ben signs out, Ann comes back: her note is still hers, and nothing of Ben's shows.
     await signOutHere();
     await signInAs(ann);
     const annBack = await openNotebook(8000);
-    // 16 Dec 2026: the notebook keeps one back step of its own; the phone's Back still returns to Read's shelf.
-    const wasOpen = (await pg.locator(".nbk").count()) > 0;
-    await pg.goBack().catch(() => {});
-    await wait(1500);
-    const shelfAfterBack = await pg.evaluate(() => ({ closed: !document.querySelector(".nbk"), shelf: /HOLY BIBLE/i.test(document.body.innerText), path: location.pathname })).catch(() => ({}));
+    // 17 Dec 2026 (R4): My notebook is a page under Read: Back returns to Read's shelf.
+    const wasOpen = (await pg.locator(".rd-notebook").count()) > 0;
+    await pg.locator(".fr-back").first().click({ timeout: 5000 }).catch(() => {});
+    await wait(2000);
+    const shelfAfterBack = await pg.evaluate(() => ({ closed: !document.querySelector(".rd-notebook"), shelf: /HOLY BIBLE/i.test(document.body.innerText), path: location.pathname })).catch(() => ({}));
     record("sanity", "notebook", "Back from My notebook returns to Read's shelf (one press)", wasOpen && shelfAfterBack.closed === true && shelfAfterBack.shelf === true && shelfAfterBack.path === "/read", JSON.stringify({ wasOpen, ...shelfAfterBack }));
     const annChats = await open("/messages");
-    record("isolation", "accounts", "The reverse: back on Ann, her phone-only note is still hers, and Ben's chats don't show", /Ann's phone-only note/.test(annBack) && /Abe/.test(annChats), JSON.stringify({ note: /Ann's phone-only note/.test(annBack), annNote, ...(/Ann's phone-only note/.test(annBack) ? {} : { screen: annBack.slice(0, 300), held: await pg.evaluate((id) => ({ owner: localStorage.getItem("porch-phone-owner"), mine: (localStorage.getItem(`pb-notebook-v2:${id}`) ?? "").slice(0, 200), keys: Object.keys(localStorage).filter((k) => k.startsWith("pb-notebook")) }), ann.userId).catch((e) => String(e)) }) }));
+    record("isolation", "accounts", "The reverse: back on Ann, her phone-only note is still hers, and Ben's chats don't show", /Ann's phone-only note/.test(annBack) && /Abe/.test(annChats), JSON.stringify({ note: /Ann's phone-only note/.test(annBack), annNote, ...(/Ann's phone-only note/.test(annBack) ? {} : { screen: annBack.slice(0, 300), held: await pg.evaluate((id) => ({ owner: localStorage.getItem("porch-phone-owner"), mine: (localStorage.getItem(`pb-notebook-v2:${id}`) ?? "").slice(0, 200), keys: Object.keys(localStorage).filter((k) => k.startsWith("pb-notebook") || k.startsWith("porch-keep:")) }), ann.userId).catch((e) => String(e)) }) }));
 
     // Health check (13 Dec): a request made with no signal waits and finishes when the signal is back.
     await shared.setOffline(true);
@@ -2890,25 +2890,26 @@ try {
     record("isolation", "notebook", "Ben can't change or delete Abe's note by its id", (abeStill?.notes ?? []).some((n) => n.id === note.id && n.body === "Grace upon grace, edited on the phone") && benTakes?.note?.id !== note.id);
     // On the phone, with no data.
     const nbPage = abe.page;
-    await nbPage.goto(`${BASE}/read?open=notebook`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await nbPage.goto(`${BASE}/read/notebook`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
     const nbErrors = [];
     nbPage.on("pageerror", (e) => nbErrors.push(String(e).slice(0, 300)));
-    await nbPage.waitForSelector(".nbk-row", { timeout: 60000 }).catch(async () => {
+    await nbPage.waitForSelector(".rd-note-row", { timeout: 60000 }).catch(async () => {
       await nbPage.screenshot({ path: "C:/Users/LEN/Desktop/Porchbook/porchbook-code/notebook-fail.png" }).catch(() => {});
       console.log("    notebook did not open:", nbPage.url(), JSON.stringify(nbErrors));
     });
-    await nbPage.waitForSelector(".nbk-status.is-synced", { timeout: 30000 }).catch(() => {});
+    await nbPage.waitForSelector(".rd-sync.is-synced", { timeout: 30000 }).catch(() => {});
+    await wait(3000); // the page for writing a note is fetched while there's data
     const listed = await nbPage.evaluate(() => document.body.innerText);
     record("sanity", "notebook", "The new notebook lists notes with their title, first line and date, pinned first", listed.includes("My notebook") && /pinned/i.test(listed) && listed.includes("Sunday sermon") && /Synced/.test(listed), listed.slice(0, 400).replace(/\s+/g, " "));
     await abe.context.setOffline(true);
     await nbPage.evaluate(() => window.dispatchEvent(new Event("offline")));
-    await nbPage.getByRole("button", { name: "New note" }).click().catch(() => {});
-    await nbPage.fill(".nbk-title", "Written with no data").catch(() => {});
-    await nbPage.click(".nbk-body").catch(() => {});
+    await nbPage.getByRole("link", { name: "New note" }).click().catch(() => {});
+    await nbPage.fill(".rd-note-title", "Written with no data").catch(() => {});
+    await nbPage.click(".rd-note-body").catch(() => {});
     await nbPage.keyboard.type("Saved on this phone first").catch(() => {});
     await wait(1200);
     const offlineText = await nbPage.evaluate(() => document.body.innerText);
-    const onPhone = await nbPage.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("pb-notebook-v2:")).map((k) => localStorage.getItem(k)).join(""));
+    const onPhone = await nbPage.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("porch-keep:") && k.endsWith(":notebook")).map((k) => localStorage.getItem(k)).join(""));
     record("sanity", "notebook", "With no data, a new note is written and saved on the phone (\"Offline · saved on this phone\")", offlineText.includes("Offline · saved on this phone") && onPhone.includes("Written with no data"), offlineText.slice(0, 200));
     await nbPage.getByRole("button", { name: "Back to my notes" }).click().catch(() => {});
     await wait(600);
@@ -2918,7 +2919,7 @@ try {
     await nbPage.evaluate(() => window.dispatchEvent(new Event("online")));
     // It syncs at once when the connection returns, and again every 30 s if that first try is unlucky.
     await wait(2000);
-    await nbPage.waitForSelector(".nbk-status.is-synced", { timeout: 40000 }).catch(() => {});
+    await nbPage.waitForSelector(".rd-sync.is-synced", { timeout: 40000 }).catch(() => {});
     const syncedText = await nbPage.evaluate(() => document.body.innerText);
     const server = await abe.call(NB, "notebookAll");
     record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\"", /Synced/.test(syncedText) && (server?.notes ?? []).some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first")), syncedText.slice(0, 200));

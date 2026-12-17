@@ -1,5 +1,3 @@
-const STUDY_KEY = "porch-word-study";
-
 export type StrongEntry = {
   id: string;
   original: string;
@@ -121,13 +119,6 @@ export async function searchOriginal(query: string) {
   return entries.filter((item): item is StrongEntry => Boolean(item));
 }
 
-export function keepStudy(text: string) {
-  try {
-    sessionStorage.setItem(STUDY_KEY, text);
-  } catch {
-    /* the panel still shows the study */
-  }
-}
 
 
 

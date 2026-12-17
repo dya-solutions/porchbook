@@ -60,9 +60,18 @@ export const Route = createFileRoute("/api/porch-test")({
               // R3 (private files): a link signed for this person two hours ago, now run out.
               const { fileToken } = await import("@/lib/porch/file-links.server");
               const userId = await userIdOf(body.email);
-              const kind = String(body.kind ?? "chat") as "chat" | "post";
+              const kind = String(body.kind ?? "chat") as "chat" | "post" | "note";
               const ref = String(body.ref ?? "");
               return json({ ok: true, t: fileToken(kind, ref, userId, Date.now() - 2 * 60 * 60 * 1000) });
+            }
+            case "notePicture": {
+              // R4 (signed note pictures): a picture kept in this person's notebook, as older notes have.
+              const { ensureNotePictures } = await import("@/lib/porch/note-pictures");
+              await ensureNotePictures(sql);
+              const userId = await userIdOf(body.email);
+              const id = `test${crypto.randomUUID().replace(/-/g, "")}`.slice(0, 32);
+              await sql.query("insert into note_pictures (id, user_id, picture) values ($1, $2, $3)", [id, userId, String(body.picture ?? "")]);
+              return json({ ok: true, id });
             }
             case "whoAmI": {
               // Which database account the app runs as, and whether it can switch to porch_app.

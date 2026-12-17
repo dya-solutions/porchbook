@@ -28,7 +28,6 @@ import { Route as PorchesWaitingRouteImport } from './routes/porches-waiting'
 import { Route as PrayerMusicRouteImport } from './routes/prayer-music'
 import { Route as PresenceRouteImport } from './routes/presence'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as ReadRouteImport } from './routes/read'
 import { Route as ReadBooksRouteImport } from './routes/read-books'
 import { Route as RollRouteImport } from './routes/roll'
 import { Route as StartRouteImport } from './routes/start'
@@ -60,10 +59,16 @@ import { Route as PeopleIndexRouteImport } from './routes/people/index'
 import { Route as PeopleUserIdRouteImport } from './routes/people/$userId'
 import { Route as PorchPorchIdRouteImport } from './routes/porch/$porchId'
 import { Route as PublicPostIdRouteImport } from './routes/public/$postId'
+import { Route as ReadIndexRouteImport } from './routes/read/index'
+import { Route as ReadBibleRouteImport } from './routes/read/bible'
+import { Route as ReadDevotionalRouteImport } from './routes/read/devotional'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCallingIceConfigRouteImport } from './routes/api/calling/ice-config'
 import { Route as ApiFaceUserIdRouteImport } from './routes/api/face.$userId'
 import { Route as ApiPorchPhotoPorchIdRouteImport } from './routes/api/porch-photo.$porchId'
+import { Route as ReadBookKeyRouteImport } from './routes/read/book/$key'
+import { Route as ReadNotebookIndexRouteImport } from './routes/read/notebook/index'
+import { Route as ReadNotebookNoteIdRouteImport } from './routes/read/notebook/$noteId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -158,11 +163,6 @@ const PresenceRoute = PresenceRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReadRoute = ReadRouteImport.update({
-  id: '/read',
-  path: '/read',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReadBooksRoute = ReadBooksRouteImport.update({
@@ -320,6 +320,21 @@ const PublicPostIdRoute = PublicPostIdRouteImport.update({
   path: '/public/$postId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReadIndexRoute = ReadIndexRouteImport.update({
+  id: '/read/',
+  path: '/read/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadBibleRoute = ReadBibleRouteImport.update({
+  id: '/read/bible',
+  path: '/read/bible',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadDevotionalRoute = ReadDevotionalRouteImport.update({
+  id: '/read/devotional',
+  path: '/read/devotional',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -338,6 +353,21 @@ const ApiFaceUserIdRoute = ApiFaceUserIdRouteImport.update({
 const ApiPorchPhotoPorchIdRoute = ApiPorchPhotoPorchIdRouteImport.update({
   id: '/api/porch-photo/$porchId',
   path: '/api/porch-photo/$porchId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadBookKeyRoute = ReadBookKeyRouteImport.update({
+  id: '/read/book/$key',
+  path: '/read/book/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadNotebookIndexRoute = ReadNotebookIndexRouteImport.update({
+  id: '/read/notebook/',
+  path: '/read/notebook/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadNotebookNoteIdRoute = ReadNotebookNoteIdRouteImport.update({
+  id: '/read/notebook/$noteId',
+  path: '/read/notebook/$noteId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -361,7 +391,6 @@ export interface FileRoutesByFullPath {
   '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
-  '/read': typeof ReadRoute
   '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
@@ -389,14 +418,20 @@ export interface FileRoutesByFullPath {
   '/people/$userId': typeof PeopleUserIdRoute
   '/porch/$porchId': typeof PorchPorchIdRoute
   '/public/$postId': typeof PublicPostIdRoute
+  '/read/bible': typeof ReadBibleRoute
+  '/read/devotional': typeof ReadDevotionalRoute
   '/groups/': typeof GroupsIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/offices/': typeof OfficesIndexRoute
   '/people/': typeof PeopleIndexRoute
+  '/read/': typeof ReadIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
   '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
+  '/read/book/$key': typeof ReadBookKeyRoute
+  '/read/notebook/$noteId': typeof ReadNotebookNoteIdRoute
+  '/read/notebook/': typeof ReadNotebookIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -418,7 +453,6 @@ export interface FileRoutesByTo {
   '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
-  '/read': typeof ReadRoute
   '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
@@ -446,14 +480,20 @@ export interface FileRoutesByTo {
   '/people/$userId': typeof PeopleUserIdRoute
   '/porch/$porchId': typeof PorchPorchIdRoute
   '/public/$postId': typeof PublicPostIdRoute
+  '/read/bible': typeof ReadBibleRoute
+  '/read/devotional': typeof ReadDevotionalRoute
   '/groups': typeof GroupsIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/offices': typeof OfficesIndexRoute
   '/people': typeof PeopleIndexRoute
+  '/read': typeof ReadIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
   '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
+  '/read/book/$key': typeof ReadBookKeyRoute
+  '/read/notebook/$noteId': typeof ReadNotebookNoteIdRoute
+  '/read/notebook': typeof ReadNotebookIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -476,7 +516,6 @@ export interface FileRoutesById {
   '/prayer-music': typeof PrayerMusicRoute
   '/presence': typeof PresenceRoute
   '/privacy': typeof PrivacyRoute
-  '/read': typeof ReadRoute
   '/read-books': typeof ReadBooksRoute
   '/roll': typeof RollRoute
   '/start': typeof StartRoute
@@ -504,14 +543,20 @@ export interface FileRoutesById {
   '/people/$userId': typeof PeopleUserIdRoute
   '/porch/$porchId': typeof PorchPorchIdRoute
   '/public/$postId': typeof PublicPostIdRoute
+  '/read/bible': typeof ReadBibleRoute
+  '/read/devotional': typeof ReadDevotionalRoute
   '/groups/': typeof GroupsIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/offices/': typeof OfficesIndexRoute
   '/people/': typeof PeopleIndexRoute
+  '/read/': typeof ReadIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/calling/ice-config': typeof ApiCallingIceConfigRoute
   '/api/face/$userId': typeof ApiFaceUserIdRoute
   '/api/porch-photo/$porchId': typeof ApiPorchPhotoPorchIdRoute
+  '/read/book/$key': typeof ReadBookKeyRoute
+  '/read/notebook/$noteId': typeof ReadNotebookNoteIdRoute
+  '/read/notebook/': typeof ReadNotebookIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -535,7 +580,6 @@ export interface FileRouteTypes {
     | '/prayer-music'
     | '/presence'
     | '/privacy'
-    | '/read'
     | '/read-books'
     | '/roll'
     | '/start'
@@ -563,14 +607,20 @@ export interface FileRouteTypes {
     | '/people/$userId'
     | '/porch/$porchId'
     | '/public/$postId'
+    | '/read/bible'
+    | '/read/devotional'
     | '/groups/'
     | '/messages/'
     | '/offices/'
     | '/people/'
+    | '/read/'
     | '/api/auth/$'
     | '/api/calling/ice-config'
     | '/api/face/$userId'
     | '/api/porch-photo/$porchId'
+    | '/read/book/$key'
+    | '/read/notebook/$noteId'
+    | '/read/notebook/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -592,7 +642,6 @@ export interface FileRouteTypes {
     | '/prayer-music'
     | '/presence'
     | '/privacy'
-    | '/read'
     | '/read-books'
     | '/roll'
     | '/start'
@@ -620,14 +669,20 @@ export interface FileRouteTypes {
     | '/people/$userId'
     | '/porch/$porchId'
     | '/public/$postId'
+    | '/read/bible'
+    | '/read/devotional'
     | '/groups'
     | '/messages'
     | '/offices'
     | '/people'
+    | '/read'
     | '/api/auth/$'
     | '/api/calling/ice-config'
     | '/api/face/$userId'
     | '/api/porch-photo/$porchId'
+    | '/read/book/$key'
+    | '/read/notebook/$noteId'
+    | '/read/notebook'
   id:
     | '__root__'
     | '/'
@@ -649,7 +704,6 @@ export interface FileRouteTypes {
     | '/prayer-music'
     | '/presence'
     | '/privacy'
-    | '/read'
     | '/read-books'
     | '/roll'
     | '/start'
@@ -677,14 +731,20 @@ export interface FileRouteTypes {
     | '/people/$userId'
     | '/porch/$porchId'
     | '/public/$postId'
+    | '/read/bible'
+    | '/read/devotional'
     | '/groups/'
     | '/messages/'
     | '/offices/'
     | '/people/'
+    | '/read/'
     | '/api/auth/$'
     | '/api/calling/ice-config'
     | '/api/face/$userId'
     | '/api/porch-photo/$porchId'
+    | '/read/book/$key'
+    | '/read/notebook/$noteId'
+    | '/read/notebook/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -707,7 +767,6 @@ export interface RootRouteChildren {
   PrayerMusicRoute: typeof PrayerMusicRoute
   PresenceRoute: typeof PresenceRoute
   PrivacyRoute: typeof PrivacyRoute
-  ReadRoute: typeof ReadRoute
   ReadBooksRoute: typeof ReadBooksRoute
   RollRoute: typeof RollRoute
   StartRoute: typeof StartRoute
@@ -735,14 +794,20 @@ export interface RootRouteChildren {
   PeopleUserIdRoute: typeof PeopleUserIdRoute
   PorchPorchIdRoute: typeof PorchPorchIdRoute
   PublicPostIdRoute: typeof PublicPostIdRoute
+  ReadBibleRoute: typeof ReadBibleRoute
+  ReadDevotionalRoute: typeof ReadDevotionalRoute
   GroupsIndexRoute: typeof GroupsIndexRoute
   MessagesIndexRoute: typeof MessagesIndexRoute
   OfficesIndexRoute: typeof OfficesIndexRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
+  ReadIndexRoute: typeof ReadIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCallingIceConfigRoute: typeof ApiCallingIceConfigRoute
   ApiFaceUserIdRoute: typeof ApiFaceUserIdRoute
   ApiPorchPhotoPorchIdRoute: typeof ApiPorchPhotoPorchIdRoute
+  ReadBookKeyRoute: typeof ReadBookKeyRoute
+  ReadNotebookNoteIdRoute: typeof ReadNotebookNoteIdRoute
+  ReadNotebookIndexRoute: typeof ReadNotebookIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -878,13 +943,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/read': {
-      id: '/read'
-      path: '/read'
-      fullPath: '/read'
-      preLoaderRoute: typeof ReadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/read-books': {
@@ -1104,6 +1162,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicPostIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/read/': {
+      id: '/read/'
+      path: '/read'
+      fullPath: '/read/'
+      preLoaderRoute: typeof ReadIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read/bible': {
+      id: '/read/bible'
+      path: '/read/bible'
+      fullPath: '/read/bible'
+      preLoaderRoute: typeof ReadBibleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read/devotional': {
+      id: '/read/devotional'
+      path: '/read/devotional'
+      fullPath: '/read/devotional'
+      preLoaderRoute: typeof ReadDevotionalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1132,6 +1211,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPorchPhotoPorchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/read/book/$key': {
+      id: '/read/book/$key'
+      path: '/read/book/$key'
+      fullPath: '/read/book/$key'
+      preLoaderRoute: typeof ReadBookKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read/notebook/': {
+      id: '/read/notebook/'
+      path: '/read/notebook'
+      fullPath: '/read/notebook/'
+      preLoaderRoute: typeof ReadNotebookIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/read/notebook/$noteId': {
+      id: '/read/notebook/$noteId'
+      path: '/read/notebook/$noteId'
+      fullPath: '/read/notebook/$noteId'
+      preLoaderRoute: typeof ReadNotebookNoteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1155,7 +1255,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrayerMusicRoute: PrayerMusicRoute,
   PresenceRoute: PresenceRoute,
   PrivacyRoute: PrivacyRoute,
-  ReadRoute: ReadRoute,
   ReadBooksRoute: ReadBooksRoute,
   RollRoute: RollRoute,
   StartRoute: StartRoute,
@@ -1183,14 +1282,20 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleUserIdRoute: PeopleUserIdRoute,
   PorchPorchIdRoute: PorchPorchIdRoute,
   PublicPostIdRoute: PublicPostIdRoute,
+  ReadBibleRoute: ReadBibleRoute,
+  ReadDevotionalRoute: ReadDevotionalRoute,
   GroupsIndexRoute: GroupsIndexRoute,
   MessagesIndexRoute: MessagesIndexRoute,
   OfficesIndexRoute: OfficesIndexRoute,
   PeopleIndexRoute: PeopleIndexRoute,
+  ReadIndexRoute: ReadIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCallingIceConfigRoute: ApiCallingIceConfigRoute,
   ApiFaceUserIdRoute: ApiFaceUserIdRoute,
   ApiPorchPhotoPorchIdRoute: ApiPorchPhotoPorchIdRoute,
+  ReadBookKeyRoute: ReadBookKeyRoute,
+  ReadNotebookNoteIdRoute: ReadNotebookNoteIdRoute,
+  ReadNotebookIndexRoute: ReadNotebookIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

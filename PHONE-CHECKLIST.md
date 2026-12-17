@@ -102,3 +102,29 @@ The automatic tests can't feel these things. Write down the number of anything t
     add and remove (asks first); a member can leave (asks first).
 42. **Tablet or computer:** Chat shows the list on the left and the conversation on the right, in Light with no
     dark patches, and in Dark.
+
+## Chat fixes and Read (rebuilt in R4, 17 Dec 2026)
+43. **Chat, platform owner:** signed in as the platform owner, Chat → Groups shows only your own church's groups.
+44. **A long name in a conversation:** open a chat with someone with a long name (e.g. "Daniel Ssemakula"). The
+    whole name shows (on two lines if needed), and the call buttons and ⋮ still fit.
+45. **Unread clears at once:** have the other phone send you two messages, then open that chat: its unread
+    count goes away straight away (on a tablet or computer, in the list beside it too).
+46. **Read home:** Bible (Continue reading), Today's devotional, Church books (covers) and My notebook. Admins see
+    "Manage books" and "Write devotional".
+47. **Bible:** Continue reading opens where you stopped. Tap a verse number: colours, Save, Copy, Share, Word
+    study, Other versions. Try the book picker, Search, Aa (size and Light / Sepia / Dark) and full screen.
+    Back goes back one step each time.
+48. **Today's devotional:** reads well; Aa changes the size; earlier days open. With no data (aeroplane mode)
+    it still shows the copy kept on the phone.
+49. **Church books:** open a PDF: it scrolls page under page; pinch to zoom; the slider on the right jumps
+    pages. Download it, turn data off, and it still opens. A Word or text book reads as one scrolling column with
+    Contents (the page-turning book is gone on purpose).
+50. **Manage books (admin):** add a book with a PDF and no cover: its first page becomes the cover. Rename,
+    move up/down, change cover, remove (asks first).
+51. **My notebook with no data:** turn data off, write a new note with a title and a few lines, go Back: it's in
+    the list, "Offline · saved on this phone". Turn data on: it says "Synced" by itself.
+52. **Writing never lifts the menu:** in a note, while writing a devotional, and while writing a book's pages,
+    the bottom menu is not there while you type (open and close the keyboard, turn the phone).
+53. **Shared phone:** sign out, sign in as someone else: none of the first person's notes show. Sign back in:
+    your notes are all there.
+54. **Tablet or computer:** every Read page sits in one centred column, in Light and in Dark.
