@@ -4,7 +4,7 @@
 
 import { useRef } from "react";
 import { useData } from "@/lib/data/use-data";
-import { refreshData } from "@/lib/data/store";
+import { peek, refreshData, setData } from "@/lib/data/store";
 import { phoneGet, phoneSet } from "@/lib/data/phone";
 import type { Seed } from "@/frame/frame-data";
 import { getThread, listPeople, listThreads } from "@/lib/porch/api";
@@ -35,7 +35,7 @@ export function useChatLists(me: string, seed: Seed) {
     async () => {
       const [threads, groups, offices, leaders] = await Promise.all([
         listThreads({ data: latest.current }),
-        myGroups({ data: latest.current }),
+        myGroups({ data: { ...latest.current, chat: true } }),
         myOfficeChats(),
         myLeadersChat(),
       ]);
@@ -76,6 +76,18 @@ export function useThread(me: string, userId: string, seed: Seed) {
     fresh: 2_000,
     what: "this conversation",
   });
+}
+
+/**
+ * An open conversation is read: its unread count in the chat list goes at once (the list beside it on a
+ * tablet or computer too), and the Chat tab's count asks again. Safe to call on every refresh.
+ */
+export function markThreadRead(me: string, userId: string) {
+  const key = `chat:list:${me}`;
+  const lists = peek<ChatLists>(key).data;
+  if (!lists?.threads.some((thread) => thread.otherUserId === userId && thread.unread > 0)) return;
+  setData<ChatLists>(key, (old) => (old ? { ...old, threads: old.threads.map((thread) => (thread.otherUserId === userId ? { ...thread, unread: 0 } : thread)) } : (old as unknown as ChatLists)));
+  void refreshData(`frame:inbox:${me}`);
 }
 
 /** After a change: this conversation and the chat list ask again. */

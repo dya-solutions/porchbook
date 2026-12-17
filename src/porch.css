@@ -2023,12 +2023,28 @@ html.pb-dark .po-quiet a {
   display: flex;
   flex-direction: column;
 }
+/* The name always shows in full: it wraps onto a second line rather than being cut ("Daniel Sa…"). */
 .ch-who-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 700;
   font-size: 16px;
+  line-height: 1.2;
+}
+/* On a phone the header packs a little tighter (the buttons stay full size to tap) so the name has room. */
+@media (max-width: 480px) {
+  .ch-convo-head {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .ch-convo-head .ch-who {
+    gap: 8px;
+    padding-inline: 4px;
+  }
+  .ch-convo-head .ch-who .ui-face {
+    width: 36px !important;
+    height: 36px !important;
+  }
 }
 .ch-who-line {
   overflow: hidden;

@@ -487,6 +487,24 @@ try {
     record("isolation", "groups", "Ann can't add Ben (another porch) to her group", addBen?.ok === false);
   }
 
+  // ---- 18 Dec 2026: Chat lists only your own groups and chats, the platform owner included ----
+  {
+    const benStarts = await ben.call("lib/porch/groups.ts", "startGroup", { name: "Porch B choir", purpose: "Singing in Porch B" });
+    const chatLists = async (p) => {
+      const [threads, groups, offices] = await Promise.all([
+        p.call("lib/porch/api.ts", "listThreads"),
+        p.call("lib/porch/groups.ts", "myGroups", { chat: true }),
+        p.call("lib/porch/offices.ts", "myOfficeChats"),
+      ]);
+      return JSON.stringify({ threads, groups, offices });
+    };
+    const oliveChat = await chatLists(olive);
+    const annChat = await chatLists(ann);
+    const abeChat = await chatLists(abe);
+    record("isolation", "chat", "The platform owner's Chat list shows no other church's groups or chats, and no group she isn't in", !/Porch B choir|Porch A prayer group|Hello from Porch B|Ben Other/.test(oliveChat), oliveChat.slice(0, 160));
+    record("sanity", "chat", "…while a group's leader (Ann) sees her own group in Chat, and Ben's church's group stays out of Porch A's lists", annChat.includes("Porch A prayer group") && !annChat.includes("Porch B choir") && !abeChat.includes("Porch B choir"), String(benStarts?.ok));
+  }
+
   // ---- On the porch now ----
   await ann.call("lib/porch/presence.ts", "setPresence", { status: "online" });
   await abe.call("lib/porch/presence.ts", "setPresence", { status: "online" });
@@ -2061,6 +2079,29 @@ try {
     }
     const r3Box = await ux.locator("#private-note").inputValue().catch(() => "x");
     record("sanity", "chat", "R3: a message typed in the conversation shows at once, reaches the other person, and the typing box empties", r3Shown && r3Kept && r3Box === "", JSON.stringify({ r3Shown, r3Kept, r3Box }));
+    // 18 Dec 2026: at 360 px the conversation header shows a long name in full (wrapped), with the call
+    // buttons and ⋮ still fitting on screen.
+    const headFits = await ux.evaluate(() => {
+      const name = document.querySelector(".ch-who-name");
+      const more = document.querySelector('.ch-convo-head [aria-label="More"]');
+      if (!name || !more) return "header missing";
+      name.textContent = "Bartholomew Nakamya-Ssempijja Kiwanuka";
+      const style = getComputedStyle(name);
+      const cut = name.scrollWidth > name.clientWidth + 1 || style.textOverflow === "ellipsis" || style.whiteSpace === "nowrap";
+      const n = name.getBoundingClientRect();
+      const m = more.getBoundingClientRect();
+      const offScreen = [...document.querySelectorAll(".ch-convo-head button, .ch-convo-head a")].filter((b) => b.getBoundingClientRect().right > innerWidth + 1).length;
+      return cut ? "the name is cut" : offScreen ? `${offScreen} buttons off screen` : n.right > m.left + 1 ? "the name runs under ⋮" : m.width < 40 ? "⋮ too small" : "";
+    });
+    record("sanity", "ux", "At 360 px a long name shows in full in the conversation header, with the call buttons and ⋮ still fitting", headFits === "", headFits);
+    // 18 Dec 2026: opening a conversation clears its unread count at once, in the list beside it too.
+    await ux.setViewportSize({ width: 1440, height: 900 });
+    await abe.call("lib/porch/api.ts", "sendMessage", { userId: ann.userId, body: `Unread check ${Date.now()}` });
+    await open("/messages");
+    const unreadBefore = await ux.evaluate((id) => Boolean(document.querySelector(`.ch-item[href="/messages/${id}"] .ch-count`)), abe.userId);
+    await ux.locator(`.ch-item[href="/messages/${abe.userId}"]`).click().catch(() => {});
+    const cleared = await ux.waitForFunction((id) => document.querySelector(".ch-convo") && !document.querySelector(`.ch-item[href="/messages/${id}"] .ch-count`), abe.userId, { timeout: 4000 }).then(() => true).catch(() => false);
+    record("sanity", "chat", "Opening a conversation clears its unread count at once, in the list beside it too (desktop)", unreadBefore && cleared, JSON.stringify({ unreadBefore, cleared }));
     // Light mode has no dark patches in Chat (list, conversation, bubbles, typing box), at desktop width.
     await ux.setViewportSize({ width: 1440, height: 900 });
     await open(`/messages/${abe.userId}`);

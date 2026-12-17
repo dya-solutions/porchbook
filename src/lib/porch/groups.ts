@@ -352,10 +352,14 @@ async function leaderFlags(sql: Sql, userId: string) {
 export type PlainGroup = { id: number; name: string; purpose: string; ownerId: string; ownerName: string; members: number };
 export type PlainMember = { userId: string; displayName: string; imageUrl: string | null; leader: boolean };
 
-/** The groups you lead or are in (an admin sees them all), and whether you may start one. */
+/**
+ * The groups you lead or are in (a Lead admin sees all of their church's), and whether you may start one.
+ * `chat: true` (the Chat list, 18 Dec 2026): only the groups you lead or are in, for everyone, the
+ * platform owner and Lead admins included: Chat never lists a group you can't open.
+ */
 export const myGroups = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: unknown) => parseSeed(input))
+  .validator((input: unknown) => ({ ...parseSeed(input), chat: asRecord(input).chat === true }))
   .handler(async ({ context, data: seed }) => {
     const sql = await getSql();
     await touchProfile(sql, context.userId, seed);
@@ -371,7 +375,7 @@ export const myGroups = createServerFn({ method: "POST" })
          and ($2::boolean or g.owner_id = $1 or exists (
            select 1 from group_members m where m.group_id = g.id and m.user_id = $1 and coalesce(m.status, 'active') = 'active'))
        order by g.created_at desc`,
-      [context.userId, me.founder],
+      [context.userId, me.founder && !seed.chat],
     );
     const groups: PlainGroup[] = rows.map((row) => ({
       id: num(row.id),

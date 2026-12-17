@@ -24,7 +24,7 @@ import { act } from "@/ui/act";
 import { Face, LinkedText, Loaded, Said } from "@/ui/parts";
 import { Sheet } from "@/ui/sheet";
 import { useMe } from "@/screens/porch/porch-data";
-import { freshenThread, useThread } from "./chat-data";
+import { freshenThread, markThreadRead, useThread } from "./chat-data";
 import { BackToChat, Compose, Convo, Messages } from "./convo-parts";
 import { clock, dayLabel } from "./when";
 
@@ -110,6 +110,11 @@ function Conversation({ userId, page }: { userId: string; page: ThreadPage }) {
   const [follow, setFollow] = useState(0);
   const press = useRef<{ id: number; at: number; x: number; y: number; swiped: boolean } | null>(null);
 
+  // Open means read: the list's unread count for this person goes at once, and stays gone while it's open
+  // (each refresh of the conversation marks it read on the server too).
+  useEffect(() => {
+    markThreadRead(me.id, userId);
+  }, [page, me.id, userId]);
   // The chat list and the Chat tab's count catch up when something new arrives here.
   const newestId = page.messages.at(-1)?.id ?? 0;
   useEffect(() => {
