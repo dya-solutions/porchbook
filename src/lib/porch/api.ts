@@ -277,6 +277,8 @@ type NameRow = {
 
 async function hydratePosts(sql: Sql, rows: PostRow[], userId: string): Promise<Post[]> {
   if (rows.length === 0) return [];
+  // R3 (private files): each photo link is signed for this person and runs out after a short time.
+  const { fileLink } = await import("@/lib/porch/file-links.server");
   const ids = rows.map((row) => num(row.id));
   const ph = ids.map((_, i) => `$${i + 1}`).join(", ");
   const [comments, reactions, names, keeps] = await Promise.all([
@@ -408,7 +410,7 @@ async function hydratePosts(sql: Sql, rows: PostRow[], userId: string): Promise<
       afloat: false,
       pinned: false,
       // The photo itself is fetched separately (once, then kept by the phone).
-      photo: row.photo_v ? `/api/post-photo?id=${id}&v=${row.photo_v}` : null,
+      photo: row.photo_v ? fileLink("/api/post-photo", { id, v: row.photo_v }, "post", String(id), userId) : null,
       comments: commentsByPost.get(id) ?? [],
       askedTo: row.asked_to ? { id: row.asked_to, name: row.asked_name || "Teammate" } : null,
       answered: boolish(row.answered),
@@ -992,6 +994,9 @@ export const getPerson = createServerFn({ method: "POST" })
       [data.userId, context.userId],
     );
     const { levelName } = await import("@/lib/porch/admin-levels");
+    const { fileLink } = await import("@/lib/porch/file-links.server");
+    // `v` is the photo's fingerprint: a changed photo gets a new address, so no phone shows the old one.
+    const postLink = (postId: number, v: string) => fileLink("/api/post-photo", { id: postId, v }, "post", String(postId), context.userId);
     return {
       adminLevel: level[0]?.level ? levelName(level[0].level) : "",
       profile: mapProfile(row, isSelf),
@@ -1002,7 +1007,7 @@ export const getPerson = createServerFn({ method: "POST" })
         createdAt: text(post.created_at),
         commentCount: num(post.comment_count),
         reactionCount: num(post.reaction_count),
-        photo: post.photo_v ? `/api/post-photo?id=${num(post.id)}&v=${post.photo_v}` : null,
+        photo: post.photo_v ? postLink(num(post.id), post.photo_v) : null,
       })),
       isSelf,
     };
@@ -1272,6 +1277,9 @@ export const getThread = createServerFn({ method: "POST" })
          )`,
       [conversationId, context.userId],
     );
+    // R3 (private files): each photo link is signed for this person and runs out after a short time.
+    const { fileLink } = await import("@/lib/porch/file-links.server");
+    const chatLink = (messageId: number, v: string) => fileLink("/api/chat-photo", { id: messageId, v }, "chat", String(messageId), context.userId);
     return {
       profile,
       truncated: false,
@@ -1306,7 +1314,7 @@ export const getThread = createServerFn({ method: "POST" })
           reactions: [...grouped.values()],
           canEdit: mine && !deleted && age <= 15 * 60 * 1000,
           canDeleteAll: mine && !deleted && age <= 48 * 60 * 60 * 1000,
-          photo: !deleted && message.photo ? `/api/chat-photo?id=${id}&v=${message.photo}` : "",
+          photo: !deleted && message.photo ? chatLink(id, message.photo) : "",
           seen: mine && seenUpTo > 0 && Date.parse(message.created_at) <= seenUpTo,
         };
       }),

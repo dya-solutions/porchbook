@@ -35,14 +35,17 @@ export const Route = createFileRoute("/api/office-doc")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const session = await auth.api.getSession({ headers: request.headers });
-        if (!session?.user) return new Response("Sign in to read this.", { status: 401 });
+        // R3 (private files): a link signed for the signed-in person, short-lived, and they must still
+        // be on this office's team.
         const url = new URL(request.url);
         const key = url.searchParams.get("key") ?? "";
         const part = url.searchParams.get("part") ?? "";
+        const { checkFileLink, refuse } = await import("@/lib/porch/file-links.server");
+        const check = await checkFileLink(request, "office-doc", `${key}/${part}`);
+        if (!check.ok) return refuse(check);
         const sql = await getSql();
         const { docAccess } = await import("@/lib/porch/office-desk");
-        const me = await docAccess(sql, session.user.id, key);
+        const me = await docAccess(sql, check.userId, key);
         if (!me.office || !me.team) return new Response("Only this office's team can open its documents.", { status: 403 });
         const rows = await sql.query<{ pdf: string; mime: string; name: string }>("select pdf, mime, name from office_pdfs where porch_id = $1 and office_key = $2 and part = $3", [me.porch, key, part]);
         const row = rows[0];

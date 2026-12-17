@@ -11,7 +11,16 @@ export const MAIN_TABS = [
 
 /** Screens rebuilt on the new foundation (REBUILD-PLAN.md): no old-screen adapter around them. R2: the Porch. */
 export function isRebuilt(pathname: string) {
-  return pathname === "/" || pathname === "/find" || pathname.startsWith("/porch/") || pathname.startsWith("/public/");
+  return (
+    pathname === "/" ||
+    pathname === "/find" ||
+    pathname.startsWith("/porch/") ||
+    pathname.startsWith("/public/") ||
+    // R3: Chat, its conversations and group conversations (the groups list itself is R5).
+    pathname === "/messages" ||
+    pathname.startsWith("/messages/") ||
+    /^\/groups\/[^/]+$/.test(pathname)
+  );
 }
 
 /** "Refresh Porchbook" on Your account asks the frame to refresh. */

@@ -897,9 +897,16 @@ try {
     record("sanity", "storage", "Office documents count towards the church's allowance and are listed with the other files; another church doesn't see them", officeUp?.ok === true && officeRow?.bytes === smallOffice.length && /^Office document/.test(officeRow?.label ?? "") && !benOffice, JSON.stringify({ officeUp, officeRow }));
     const bigOffice = await uploadAs(ann, "/api/office-doc", { base64: officePdf(4 * 1048576).toString("base64"), name: "big-report.pdf", extra: { key: "pastor" } });
     record("sanity", "storage", "…an office document that would go over the allowance is refused with the same clear message", bigOffice?.ok === false && /storage is full/.test(bigOffice.error ?? ""), JSON.stringify(bigOffice));
+    // R3: office documents open with a link signed for the person (from the documents list).
+    const officeHref = ((await ann.call("lib/porch/office-desk.ts", "deskDocs", { key: "pastor" }))?.docs ?? []).find((d) => d.part === officeUp?.part)?.href ?? "";
+    const officeBefore = officeHref ? await ann.get(officeHref) : null;
+    const officeBare = await ann.get(`/api/office-doc?key=pastor&part=${encodeURIComponent(officeUp?.part ?? "")}`);
+    record("isolation", "files", "An office document opens with its signed link, and not with a bare address", officeBefore?.status === 200 && officeBare.status === 403, `${officeBefore?.status} ${officeBare.status}`);
+    const benOfficeLink = officeHref ? await ben.get(officeHref) : null;
+    record("isolation", "files", "…and another church's member is refused with Ann's exact link", benOfficeLink?.status === 403, String(benOfficeLink?.status));
     const officeDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "office", key: `pastor/${officeUp?.part}` });
     const officeGone = !((await ann.call("lib/porch/church-storage.ts", "churchStorage"))?.files ?? []).some((f) => f.kind === "office" && f.key === `pastor/${officeUp?.part}`);
-    const officeOpen = await ann.get(`/api/office-doc?key=pastor&part=${encodeURIComponent(officeUp?.part ?? "")}`);
+    const officeOpen = officeHref ? await ann.get(officeHref) : { status: 0 };
     record("sanity", "storage", "…and an admin can delete one there (it's gone from the office's documents)", officeDelete?.ok === true && officeGone && officeOpen.status === 404, JSON.stringify({ officeDelete, officeGone, status: officeOpen.status }));
     const annDelete = await ann.call("lib/porch/church-storage.ts", "deleteChurchFile", { kind: "book", key });
     const afterDelete = await ann.call("lib/porch/church-storage.ts", "churchStorage");
@@ -1397,6 +1404,33 @@ try {
   record("sanity", "feed", "Abe (same church) sees the photo", abePhoto?.status === 200 && abePhoto.text === Buffer.from(photoBytes, "base64").toString());
   const benPhoto = photoUrl ? await ben.get(photoUrl) : null;
   record("isolation", "feed", "Ben (other church) can't open that photo even with its exact address", !!photoUrl && benPhoto?.status !== 200, String(benPhoto?.status ?? ""));
+
+  // ---- R3 (17 Dec 2026): private files open only for the people allowed to see them ----
+  {
+  console.log("\nR3: private chat photos, post photos and office documents (signed, short-lived links)");
+  const signedOut = async (path) => fetch(`${BASE}${path}`).then((r) => r.status).catch(() => 0);
+  const withT = (url, t) => url.replace(/([?&]t=)[^&]+/, `$1${t}`);
+  record("isolation", "files", "A post photo's link is signed (t=…) and refused to someone signed out", /[?&]t=[^&]+/.test(photoUrl) && [401, 403].includes(await signedOut(photoUrl)), photoUrl);
+  const oldPost = await helper("oldFileLink", { email: abe.email, kind: "post", ref: String(new URL(photoUrl, BASE).searchParams.get("id")) });
+  const abeExpired = await abe.get(withT(photoUrl, oldPost?.t ?? "x"));
+  record("isolation", "files", "…and an expired post-photo link is refused, even to its own person", abeExpired?.status === 403, String(abeExpired?.status));
+  const chatPic = Buffer.from("two-church private chat photo " + Date.now());
+  const picSent = await ann.call("lib/porch/api.ts", "sendMessage", { userId: abe.userId, body: "", photo: `data:image/jpeg;base64,${chatPic.toString("base64")}` });
+  const abeSees = await abe.call("lib/porch/api.ts", "getThread", { userId: ann.userId });
+  const annSees = await ann.call("lib/porch/api.ts", "getThread", { userId: abe.userId });
+  const abePicUrl = [...(abeSees?.messages ?? [])].reverse().find((m) => m.photo)?.photo ?? "";
+  const annPicUrl = [...(annSees?.messages ?? [])].reverse().find((m) => m.photo)?.photo ?? "";
+  const abePic = abePicUrl ? await abe.get(abePicUrl) : null;
+  record("sanity", "files", "A chat photo opens for both people in the conversation (each with their own link)", picSent?.ok === true && abePic?.status === 200 && abePic.text === chatPic.toString() && annPicUrl && (await ann.get(annPicUrl))?.status === 200 && annPicUrl !== abePicUrl, `${picSent?.error ?? ""} ${abePic?.status}`);
+  const benPic = abePicUrl ? await ben.get(abePicUrl) : null;
+  const miaPic = abePicUrl ? await mia.get(abePicUrl) : null;
+  record("isolation", "files", "Another church's member can't open that chat photo with Abe's exact link", Boolean(abePicUrl) && benPic?.status === 403, String(benPic?.status));
+  record("isolation", "files", "…nor someone in the same church who isn't in the conversation", Boolean(abePicUrl) && miaPic?.status === 403, String(miaPic?.status));
+  record("isolation", "files", "…nor someone signed out", Boolean(abePicUrl) && [401, 403].includes(await signedOut(abePicUrl)));
+  const oldChat = await helper("oldFileLink", { email: abe.email, kind: "chat", ref: String(new URL(abePicUrl || "/x?id=0", BASE).searchParams.get("id")) });
+  const abeOld = abePicUrl ? await abe.get(withT(abePicUrl, oldChat?.t ?? "x")) : null;
+  record("isolation", "files", "…and an expired chat-photo link is refused, even to Abe", abeOld?.status === 403, String(abeOld?.status));
+  }
   const benStatus = await ben.call("lib/porch/file-move.ts", "fileStorageStatus");
   const benMoves = await ben.call("lib/porch/file-move.ts", "moveFilesToBlob");
   record("isolation", "settings", "Only the platform owner sees the file-storage panel or moves files", benStatus?.ok === false && benMoves?.ok === false);
@@ -1870,7 +1904,7 @@ try {
     await ux.setViewportSize({ width: 360, height: 740 });
     const open = async (path) => {
       await ux.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-      await ux.waitForSelector(".fr-menu, .pb-convo-head", { timeout: 60000 }).catch(() => {});
+      await ux.waitForSelector(".fr-menu, .ch-convo-head", { timeout: 60000 }).catch(() => {});
       await wait(1500);
     };
     const backAt = () =>
@@ -1948,17 +1982,17 @@ try {
       }
       await open("/messages");
       chatPanels[`${label} list`] = await ux.evaluate(() => {
-        const list = document.querySelector(".pc-chat-list")?.getBoundingClientRect();
-        const pick = document.querySelector(".pc-chat-pick");
-        const bg = getComputedStyle(document.querySelector(".pc-chat-list") ?? document.body).backgroundColor;
+        const list = document.querySelector(".ch-list-panel")?.getBoundingClientRect();
+        const pick = document.querySelector(".ch-pick");
+        const bg = getComputedStyle(document.querySelector(".ch-list-panel") ?? document.body).backgroundColor;
         const rgb = (bg.match(/\d+/g) ?? []).map(Number);
         return { list: Boolean(list && list.width > 200 && list.height > 200), pick: pick ? getComputedStyle(pick).display !== "none" && /Choose a chat/.test(pick.textContent ?? "") : false, light: rgb.length >= 3 && rgb[0] + rgb[1] + rgb[2] > 600 };
       });
       await open(`/messages/${abe.userId}`);
       chatPanels[`${label} open`] = await ux.evaluate(() => {
-        const list = document.querySelector(".pc-chat-list")?.getBoundingClientRect();
-        const convo = document.querySelector(".pc-chat-open .pc-thread")?.getBoundingClientRect();
-        const box = document.querySelector(".pc-chat-open textarea, .pc-chat-open [contenteditable='true']")?.getBoundingClientRect();
+        const list = document.querySelector(".ch-list-panel")?.getBoundingClientRect();
+        const convo = document.querySelector(".ch-open-panel .ch-convo")?.getBoundingClientRect();
+        const box = document.querySelector(".ch-open-panel textarea")?.getBoundingClientRect();
         const nav = document.querySelector(".fr-menu")?.getBoundingClientRect();
         return {
           side: Boolean(list && convo && list.width > 200 && convo.left >= list.right - 1 && convo.width > 300),
@@ -2011,6 +2045,39 @@ try {
     const small = await boxSeen();
     const convoBack = await backAt();
     record("sanity", "ux", "In a chat the typing box stays visible (full screen, and with the keyboard up), with Back at the top left", !full && !small && convoBack, `${full} ${small} ${convoBack ? "" : "no Back"}`.trim());
+
+    // ---- R3 (17 Dec 2026): the rebuilt Chat screens ----
+    await ux.setViewportSize({ width: 360, height: 740 });
+    await open(`/messages/${abe.userId}`);
+    const r3Words = `Hello from the R3 typing box ${Date.now()}`;
+    await ux.locator("#private-note").fill(r3Words).catch(() => {});
+    await ux.locator("#private-note").press("Enter").catch(() => {});
+    const r3Shown = await ux.waitForFunction((w) => [...document.querySelectorAll(".ch-messages .ch-bubble")].some((b) => b.textContent?.includes(w)), r3Words, { timeout: 15000 }).then(() => true).catch(() => false);
+    // The screen shows the message at once; the server copy can take a moment longer.
+    let r3Kept = false;
+    for (let i = 0; i < 10 && !r3Kept; i += 1) {
+      r3Kept = ((await abe.call("lib/porch/api.ts", "getThread", { userId: ann.userId }))?.messages ?? []).some((m) => m.body === r3Words);
+      if (!r3Kept) await wait(1000);
+    }
+    const r3Box = await ux.locator("#private-note").inputValue().catch(() => "x");
+    record("sanity", "chat", "R3: a message typed in the conversation shows at once, reaches the other person, and the typing box empties", r3Shown && r3Kept && r3Box === "", JSON.stringify({ r3Shown, r3Kept, r3Box }));
+    // Light mode has no dark patches in Chat (list, conversation, bubbles, typing box), at desktop width.
+    await ux.setViewportSize({ width: 1440, height: 900 });
+    await open(`/messages/${abe.userId}`);
+    const darkPatches = await ux.evaluate(() => {
+      if (document.documentElement.classList.contains("pb-dark")) return ["(this person is in Dark mode)"];
+      const out = [];
+      for (const el of document.querySelectorAll(".ch-panels, .ch-panels *")) {
+        if (el.closest("img, svg")) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 60 || r.height < 30) continue;
+        const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [];
+        if (m.length >= 3 && (m[3] ?? 1) > 0.5 && m[0] + m[1] + m[2] < 300) out.push(`${el.className || el.tagName} ${m.slice(0, 3).join(",")}`);
+      }
+      return out;
+    });
+    record("sanity", "ux", "R3: Chat in Light mode has no dark patches (desktop, two panels)", darkPatches.length === 0, darkPatches.slice(0, 6).join(" | "));
+    await ux.setViewportSize({ width: 360, height: 740 });
     await ux.close().catch(() => {});
   }
 
@@ -2975,7 +3042,9 @@ try {
     for (const p of [ann, abe, rob, ben, olive]) docOut.push(await p.call(DK, "deskDocs", { key }));
     record("isolation", "offices", "Nobody outside the team sees the documents list", docOut.every((r) => r?.ok === false && !has(r, "Counselling policy")));
     const opens = [];
-    for (const p of [max, ann, abe, ben]) opens.push(await p.get(`/api/office-doc?key=${key}&part=${encodeURIComponent(part)}`));
+    // R3: Max's signed link, tried by each (only the team member it was signed for gets the file).
+    const maxHref = (maxDocs?.docs ?? []).find((d) => d.part === part)?.href ?? "";
+    for (const p of [max, ann, abe, ben]) opens.push(await p.get(maxHref));
     record("isolation", "offices", "Only the team can open a document (a Lead admin, a member and Porch B get \"no\")", opens[0].status === 200 && opens[0].text.startsWith("%PDF") && opens.slice(1).every((r) => r.status === 403 && !r.text.includes("%PDF")), JSON.stringify(opens.map((o) => o.status)));
     const oldRoute = await ann.get(`/api/office-pdf?key=${key}&part=${encodeURIComponent(part)}`);
     record("isolation", "offices", "…the old office PDF address doesn't open it for an admin either", oldRoute.status === 403 || oldRoute.status === 404, String(oldRoute.status));

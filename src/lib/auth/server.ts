@@ -64,6 +64,11 @@ function previewAuthSecret(): string {
   return globalAuthRef.__grokAuthPreviewSecret__;
 }
 
+/** The sign-in secret, for signing private file links (lib/porch/file-links.server.ts). Never sent anywhere. */
+export function signingSecret(): string {
+  return process.env.BETTER_AUTH_SECRET?.trim() || previewAuthSecret();
+}
+
 /** Read an env var, treating empty/whitespace as unset. */
 const env = (key: string): string | undefined => {
   const value = process.env[key]?.trim();

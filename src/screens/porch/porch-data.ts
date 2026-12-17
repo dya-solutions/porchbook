@@ -117,11 +117,12 @@ export const rhemaSeen = {
 // ---------------- The bell ----------------
 
 /** The bell's count: every 2 minutes on screen, paused in the background. */
+/** As quick as Chat's unread count: every 10 s while Porchbook is on screen, every minute while hidden. */
 export function useBell(me: string) {
-  return useData(me ? `porch:bell:${me}` : null, () => bellCount(), { live: 120_000, liveHidden: 0, fresh: 30_000, what: "your notifications" });
+  return useData(me ? `porch:bell:${me}` : null, () => bellCount(), { live: 10_000, liveHidden: 60_000, fresh: 5_000, what: "your notifications" });
 }
 export function useBellNotes(me: string, open: boolean) {
-  return useData(open && me ? `porch:bell-notes:${me}` : null, () => bellNotes({ data: {} }), { fresh: 0, what: "your notifications" });
+  return useData(open && me ? `porch:bell-notes:${me}` : null, () => bellNotes({ data: {} }), { fresh: 0, live: 10_000, what: "your notifications" });
 }
 export function earlierNotes(before: string) {
   return bellNotes({ data: { before } });

@@ -56,6 +56,14 @@ export const Route = createFileRoute("/api/porch-test")({
         const sql = await getSql();
         try {
           switch (body.action) {
+            case "oldFileLink": {
+              // R3 (private files): a link signed for this person two hours ago, now run out.
+              const { fileToken } = await import("@/lib/porch/file-links.server");
+              const userId = await userIdOf(body.email);
+              const kind = String(body.kind ?? "chat") as "chat" | "post";
+              const ref = String(body.ref ?? "");
+              return json({ ok: true, t: fileToken(kind, ref, userId, Date.now() - 2 * 60 * 60 * 1000) });
+            }
             case "whoAmI": {
               // Which database account the app runs as, and whether it can switch to porch_app.
               const rows = await sql.query<{ owner: string; superuser: boolean; can_switch: boolean }>(

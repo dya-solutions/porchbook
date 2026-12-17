@@ -86,3 +86,19 @@ The automatic tests can't feel these things. Write down the number of anything t
     post. Manage → Public page still posts publicly and edits the description.
 35. **No signal:** with Airplane mode on, My porch still shows the posts saved on this phone with a note
     saying so; reacting or posting says it couldn't go (never a silent nothing).
+
+## Chat (rebuilt in R3, 17 Dec 2026)
+36. **The bell is quick now:** react to the other account's post. With Porchbook open on the other phone, the
+    bell's count shows within about 10 seconds (not 2 minutes).
+37. **Chat list:** All / People / Groups / Offices work; the search finds people and chats; the pen starts a new
+    message. The alerts card is small; ✕ closes it and it stays closed.
+38. **A conversation:** send words and a photo. The typing box stays just above the keyboard, and the screen
+    follows the newest message. The other phone shows ✓ then ✓✓ once it's read.
+39. **Hold a message:** let go after holding and the menu opens: react, Reply, Copy, Edit (yours), Star, Pin,
+    Delete. Swiping a message to the right starts a reply. Back closes the menu first, then the conversation.
+40. **Photos are private:** long-press a chat photo, copy its address, and open it in a private (incognito) tab:
+    it should say "Sign in to see this", not show the photo.
+41. **A group:** open it from Chat, send a message, tap its name: Group info shows the members; the leader can
+    add and remove (asks first); a member can leave (asks first).
+42. **Tablet or computer:** Chat shows the list on the left and the conversation on the right, in Light with no
+    dark patches, and in Dark.

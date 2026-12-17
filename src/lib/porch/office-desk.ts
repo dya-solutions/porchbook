@@ -761,7 +761,8 @@ export const deskSettings = createServerFn({ method: "POST" })
   });
 
 // ---- office documents ------------------------------------------------------------------------------
-export type OfficeDoc = { part: string; name: string; mime: string; size: number; by: string; at: string; comments: number; mine: boolean };
+/** `href`: R3 (private files): the link to open it, signed for the person asking and short-lived. */
+export type OfficeDoc = { part: string; name: string; mime: string; size: number; by: string; at: string; comments: number; mine: boolean; href: string };
 
 /** The office's private documents folder (the team only). */
 export const deskDocs = createServerFn({ method: "POST" })
@@ -779,11 +780,12 @@ export const deskDocs = createServerFn({ method: "POST" })
        where d.porch_id = $1 and d.office_key = $2 and d.pdf <> '' order by d.uploaded_at desc`,
       [me.porch, data.key],
     );
+    const { fileLink } = await import("@/lib/porch/file-links.server");
     return {
       ok: true as const,
       canUpload: me.can.upload,
       canDeleteAll: me.position === "head",
-      docs: rows.map((row): OfficeDoc => ({ part: row.part, name: row.name || row.part, mime: row.mime, size: Number(row.byte_size ?? 0), by: row.by_name?.trim() || "", at: row.at, comments: Number(row.comments), mine: row.uploaded_by === context.userId })),
+      docs: rows.map((row): OfficeDoc => ({ part: row.part, name: row.name || row.part, mime: row.mime, size: Number(row.byte_size ?? 0), by: row.by_name?.trim() || "", at: row.at, comments: Number(row.comments), mine: row.uploaded_by === context.userId, href: fileLink("/api/office-doc", { key: data.key, part: row.part }, "office-doc", `${data.key}/${row.part}`, context.userId) })),
     };
   });
 

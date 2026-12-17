@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { MessagesRail } from "@/components/porch/messages-view";
-import { ChatList } from "@/components/porch/chat-screens";
-import { ThreadView } from "@/components/porch/thread-view";
+import { ChatPanels } from "@/screens/chat/chat-panels";
+import { ThreadScreen } from "@/screens/chat/thread";
 
+// R3 (17 Dec 2026): a one-to-one conversation (beside the chat list on a tablet or computer).
 export const Route = createFileRoute("/messages/$userId")({
   component: ThreadRoute,
 });
@@ -11,16 +11,10 @@ export const Route = createFileRoute("/messages/$userId")({
 function ThreadRoute() {
   const { userId } = Route.useParams();
   return (
-    <AppFrame rail={<MessagesRail />}>
-      {/* On computers the conversation list stays on the left, like WhatsApp on a PC. */}
-      <div className="pc-chat">
-        <div className="pc-chat-list">
-          <ChatList />
-        </div>
-        <div className="pc-chat-open">
-          <ThreadView userId={userId} />
-        </div>
-      </div>
+    <AppFrame>
+      <ChatPanels openKey={`p-${userId}`}>
+        <ThreadScreen key={userId} userId={userId} />
+      </ChatPanels>
     </AppFrame>
   );
 }

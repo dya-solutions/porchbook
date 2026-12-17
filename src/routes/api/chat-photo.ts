@@ -1,28 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSql } from "@/lib/db";
+import { getSql, runAsUser } from "@/lib/db";
 
 /**
- * 10 Dec 2026 (chat rebuild): a photo sent in a private conversation.
- * Like post photos: the `v` code (part of the photo's fingerprint) is only handed to the two people
- * in the conversation, inside the conversation itself, so the photo stays private.
+ * A photo sent in a private conversation (R3, 17 Dec 2026). Opens only with a link signed for the
+ * signed-in person (lib/porch/file-links.server.ts), and only while they are one of the two people in
+ * that conversation. Someone signed out, someone else, and an expired link are all refused.
  */
 export const Route = createFileRoute("/api/chat-photo")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const url = new URL(request.url);
-        const id = Number(url.searchParams.get("id"));
-        const v = url.searchParams.get("v") ?? "";
-        if (!Number.isInteger(id) || id <= 0 || !/^[0-9a-f]{16}$/.test(v)) return new Response("Missing.", { status: 404 });
+        const { checkFileLink, privateCache, refuse } = await import("@/lib/porch/file-links.server");
+        const id = Number(new URL(request.url).searchParams.get("id"));
+        if (!Number.isInteger(id) || id <= 0) return refuse({ status: 404, why: "That photo isn't here." });
+        const check = await checkFileLink(request, "chat", String(id));
+        if (!check.ok) return refuse(check);
         const sql = await getSql();
-        const rows = await sql.query<{ photo: string; photo_mime: string }>(
-          "select photo, photo_mime from messages where id = $1 and deleted_at is null and coalesce(photo, '') <> '' and left(md5(photo), 16) = $2",
-          [id, v],
+        const rows = await runAsUser(check.userId, () =>
+          sql.query<{ photo: string; photo_mime: string }>(
+            `select m.photo, m.photo_mime
+             from messages m join conversations c on c.id = m.conversation_id
+             where m.id = $1 and m.deleted_at is null and coalesce(m.photo, '') <> ''
+               and $2 in (c.low_user_id, c.high_user_id)`,
+            [id, check.userId],
+          ),
         );
         const row = rows[0];
-        if (!row) return new Response("Missing.", { status: 404 });
+        if (!row) return refuse({ status: 404, why: "That photo isn't here." });
         const { storedResponse } = await import("@/lib/porch/stored-file.server");
-        return storedResponse(row.photo, row.photo_mime || "image/jpeg");
+        return storedResponse(row.photo, row.photo_mime || "image/jpeg", privateCache(check.secondsLeft));
       },
     },
   },

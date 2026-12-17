@@ -70,6 +70,9 @@ a short time, and on every open check the link against the signed-in person (is 
 conversation, office or notebook?). A long random address on its own is not enough. Flyers, public porch
 pictures and profile faces can stay public. The two-church test proves it: another church's member,
 someone signed out, and an expired link are each refused.
+Done in R3 (17 Dec 2026) for chat photos, church post photos and office documents. Note pictures got the
+sign-in and owner check in R3; **their links become signed and short-lived in R4**, when the notebook
+(which draws its own picture links today) is rebuilt.
 
 **Why two changes from the suggested order:**
 
@@ -120,7 +123,7 @@ someone signed out, and an expired link are each refused.
 | --- | --- | --- |
 | R1 Foundation | Done 16 Dec 2026 (see CHANGES.md #51) | `undo-16dec-r1` |
 | R2 Porch | Done 16 Dec 2026 (see CHANGES.md #55) | `undo-16dec-r2` |
-| R3 Chat | Not started | |
+| R3 Chat | Done 17 Dec 2026 (see CHANGES.md #56) | `undo-17dec-r3` |
 | R4 Read | Not started | |
 | R5 People and Tour | Not started | |
 | R6 Offices, Manage, Platform | Not started | |

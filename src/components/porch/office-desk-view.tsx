@@ -789,7 +789,7 @@ function Documents({ officeKey, name, back }: { officeKey: string; name: string;
         {data?.docs.map((doc) => (
           <div key={doc.part} className="st-file">
             <span>
-              <a className="dsk-doc-name" href={`/api/office-doc?key=${encodeURIComponent(officeKey)}&part=${encodeURIComponent(doc.part)}`} target="_blank" rel="noreferrer">
+              <a className="dsk-doc-name" href={doc.href} target="_blank" rel="noreferrer">
                 {doc.name}
               </a>
               <small className="pb-quiet" style={{ display: "block" }}>
@@ -853,7 +853,7 @@ function DocComments({ officeKey, doc, back }: { officeKey: string; doc: OfficeD
   }, [load]);
   return (
     <Shell title={doc.name} back={back}>
-      <a className="pb-btn2" style={{ alignSelf: "flex-start", textDecoration: "none" }} href={`/api/office-doc?key=${encodeURIComponent(officeKey)}&part=${encodeURIComponent(doc.part)}`} target="_blank" rel="noreferrer">
+      <a className="pb-btn2" style={{ alignSelf: "flex-start", textDecoration: "none" }} href={doc.href} target="_blank" rel="noreferrer">
         Open the document
       </a>
       <Problem text={error} />
