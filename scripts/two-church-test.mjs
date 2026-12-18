@@ -1808,6 +1808,98 @@ try {
   await c8_annPage.close();
   await c8_abePage.close();
 
+  // ---------------- R7 (18 Dec 2026): the new calls, beside the usual ones ----------------
+  console.log("\nR7: the new calls");
+  const r7_state = (p) => p.evaluate(() => document.querySelector("[data-call-state]")?.getAttribute("data-call-state") ?? "");
+  const r7_try = async (p, choice) => {
+    await p.goto(BASE + "/calls?try=" + choice, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await p.waitForFunction(() => location.search === "" || !location.search.includes("try="), null, { timeout: 30000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+  };
+  // One real call: Abe calls Ann; Ann answers; both screens say connected; Abe ends it.
+  const r7_call = async (abeChoice, annChoice, label) => {
+    const annP = ann.page;
+    const abeP = abe.page;
+    let connected = false;
+    let note = "";
+    try {
+      await r7_try(annP, annChoice);
+      await r7_try(abeP, abeChoice);
+      await abeP.goto(BASE + "/calls?to=" + encodeURIComponent(ann.userId) + "&name=Ann%20Admin", { waitUntil: "domcontentloaded", timeout: 120000 });
+      const accept = annP.getByRole("button", { name: /^Answer/ }).first();
+      await accept.waitFor({ timeout: 45000 });
+      await accept.click({ timeout: 8000, force: true });
+      for (let i = 0; i < 40 && !connected; i += 1) {
+        await abeP.waitForTimeout(1000);
+        connected = (await Promise.all([abeP, annP].map(r7_state))).every((st) => st === "connected");
+      }
+      const end = abeP.getByRole("button", { name: /^End call/ }).first();
+      if (await end.count()) await end.click({ timeout: 8000, force: true }).catch(() => {});
+      await abeP.waitForTimeout(2500);
+    } catch (error) {
+      note = String(error).slice(0, 160);
+      for (const [who, p] of [["ANN", annP], ["ABE", abeP]]) console.log("    " + who + " " + new URL(p.url()).pathname + ": " + (await p.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 240)).catch(() => "?")));
+    }
+    const after = await Promise.all([abeP, annP].map(r7_state));
+    record("sanity", "calls", label + (note ? ": " + note : ""), connected && after.every((st) => st === "" || st === "ended"), JSON.stringify(after));
+  };
+  await r7_call("new", "new", "R7: a real call on the new calls connects (Abe to Ann), and ending it closes both screens");
+  await r7_call("new", "current", "R7: a phone on the new calls and a phone on the usual calls can call each other (they connect)");
+
+  // Someone ringing reaches an open Porchbook at once: the phone alert is passed on by the service worker
+  // (here the same signal is given by hand); Ann is on the Tour, so the call shows as a banner.
+  {
+    const annP = ann.page;
+    const abeP = abe.page;
+    await r7_try(annP, "new");
+    await r7_try(abeP, "new");
+    await annP.goto(BASE + "/next", { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await annP.waitForTimeout(3000);
+    await abeP.goto(BASE + "/calls?to=" + encodeURIComponent(ann.userId) + "&name=Ann%20Admin", { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    // The ring is waiting on the line (the server says so), and Ann's screen doesn't show it yet.
+    for (let i = 0; i < 30; i += 1) {
+      if ((await ann.call("lib/porch/api.ts", "inboxUnread"))?.ring) break;
+      await annP.waitForTimeout(500);
+    }
+    const before = await annP.locator("[data-call-state='incoming-banner']").count();
+    const t0 = Date.now();
+    await annP.evaluate(() => window.dispatchEvent(new Event("porch-ring")));
+    const banner = await annP.waitForSelector("[data-call-state='incoming-banner']", { timeout: 10000 }).then(() => Date.now() - t0).catch(() => -1);
+    record("sanity", "calls", "R7: once the ring signal arrives, the call shows on an open Porchbook within 3 seconds (as a banner on the Tour, " + banner + " ms)", before === 0 && banner >= 0 && banner <= 3000, JSON.stringify({ before, banner }));
+    const callerRinging = await abeP.waitForFunction(() => /Ringing/.test(document.body.innerText), null, { timeout: 10000 }).then(() => true).catch(() => false);
+    await annP.getByRole("button", { name: "Decline" }).first().click({ timeout: 8000 }).catch(() => {});
+    const told = await abeP.waitForFunction(() => /can.t take your call/.test(document.body.innerText), null, { timeout: 15000 }).then(() => true).catch(() => false);
+    const abeSaw = await abeP.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch(() => "?");
+    record("sanity", "calls", "R7: the caller sees Ringing…, and Declining tells the caller kindly (\"… can't take your call right now\")", callerRinging && told, JSON.stringify({ callerRinging, told, abeSaw }));
+    await abeP.getByRole("button", { name: "Close" }).first().click({ timeout: 5000 }).catch(() => {});
+  }
+
+  // No asking the line while nobody calls: 12 seconds on the Calls page send nothing to the call line,
+  // and the old every-2.5-seconds ring check is gone.
+  {
+    const p = abe.page;
+    await r7_try(p, "new");
+    await p.waitForTimeout(31000); // the line closes 30 s after the last call
+    const asked = [];
+    p.on("request", (r) => {
+      if (/line-relay|incomingCall|call-ask/.test(r.url())) asked.push(r.url());
+    });
+    await p.waitForTimeout(12000);
+    record("sanity", "calls", "R7: an open Calls page asks the call line nothing while nobody calls (the database can sleep)", asked.length === 0, asked.slice(0, 3).join(" "));
+    await r7_try(p, "everyone");
+  }
+  await r7_try(ann.page, "everyone");
+
+  // The Platform page's switch: owners only; phones learn it with their message check.
+  const r7_annSwitch = await ann.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "new" });
+  const r7_oliveNew = await olive.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "new" });
+  const r7_abeSees = await abe.call("lib/porch/api.ts", "inboxUnread");
+  const r7_oliveBack = await olive.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "current" });
+  const r7_abeBack = await abe.call("lib/porch/api.ts", "inboxUnread");
+  record("sanity", "calls", "R7: only a platform owner switches everyone's calls; phones learn it with their message check, and switching back works", r7_annSwitch?.ok !== true && r7_oliveNew?.ok === true && r7_abeSees?.calls === "new" && r7_oliveBack?.ok === true && r7_abeBack?.calls === "current", JSON.stringify({ ann: r7_annSwitch?.ok, olive: r7_oliveNew?.ok, sees: r7_abeSees?.calls, back: r7_abeBack?.calls }));
+  const r7_sw = readFileSync(join(ROOT, "public", "sw.js"), "utf8");
+  record("sanity", "calls", "R7: the service worker passes a call alert straight to an open Porchbook", r7_sw.includes("porch-ring") && r7_sw.includes("postMessage"));
+
   // ---------------- 8 Dec 2026: admin actions stay in one church ----------------
   // Settings shared by every church (the radio, the devotional voice, the PorchGuy and his screen) are
   // Phaneroo's alone: another church's Lead admin can't change them for everyone.

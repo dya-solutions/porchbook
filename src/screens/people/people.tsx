@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { CallLink } from "@/components/porch/bits";
+import { CallButton } from "@/screens/calls/call-button";
 import { CardShapes, EmptyNote, Face, Loaded } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { usePeople, type PeopleRow } from "./people-data";
@@ -54,8 +54,8 @@ function PeopleList({ list, query, me }: { list: PeopleRow[]; query: string; me:
           </Link>
           {person.userId === me ? null : (
             <span className="pp-row-calls">
-              <CallLink userId={person.userId} name={person.displayName} />
-              <CallLink video userId={person.userId} name={person.displayName} />
+              <CallButton userId={person.userId} name={person.displayName} />
+              <CallButton video userId={person.userId} name={person.displayName} />
             </span>
           )}
         </li>

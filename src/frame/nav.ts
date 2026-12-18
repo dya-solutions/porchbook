@@ -39,7 +39,8 @@ export function isRebuilt(pathname: string) {
     pathname === "/manage" ||
     pathname === "/invite" ||
     pathname === "/platform" ||
-    pathname === "/prayer-music"
+    pathname === "/prayer-music" ||
+    pathname === "/calls"
   );
 }
 

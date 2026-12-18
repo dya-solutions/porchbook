@@ -7,7 +7,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
-import { CallLink } from "@/components/porch/bits";
+import { CallButton } from "@/screens/calls/call-button";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { setData } from "@/lib/data/store";
 import { updateMe } from "@/lib/porch/api";
@@ -66,8 +66,8 @@ function Person({ page, profile, me }: { page: PersonPage; profile: Profile; me:
           </div>
           {self ? null : (
             <span className="pp-head-calls">
-              <CallLink userId={profile.userId} name={profile.displayName} />
-              <CallLink video userId={profile.userId} name={profile.displayName} />
+              <CallButton userId={profile.userId} name={profile.displayName} />
+              <CallButton video userId={profile.userId} name={profile.displayName} />
             </span>
           )}
         </div>

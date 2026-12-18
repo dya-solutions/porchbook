@@ -273,14 +273,11 @@ export async function send(userId: string, session: string, list: unknown) {
           continue;
         }
         await sql.query("insert into line_calls (call_id, caller_id, callee_id, video) values ($1, $2, $3, $4)", [callId, userId, to, video]);
-        // Porchbook closed on their phone? Ring it with a phone alert.
-        const open = await sql
-          .query<{ open: unknown }>("select last_beat > now() - interval '45 seconds' as open from presence where user_id = $1", [to])
-          .catch(() => []);
-        if (!yes(open[0]?.open)) {
-          const { notifyLineCall } = await import("@/lib/porch/push.server");
-          await notifyLineCall(sql, to, userId, video).catch(() => 0);
-        }
+        // R7 (18 Dec 2026): always send the phone alert, so the ring arrives in a second or two. With
+        // Porchbook open, the service worker passes it to the open app (which rings on screen) instead of
+        // showing an alert; closed or locked, it shows the alert with Answer and Decline as before.
+        const { notifyLineCall } = await import("@/lib/porch/push.server");
+        await notifyLineCall(sql, to, userId, video).catch(() => 0);
       }
       await sql.query("delete from line_mail where user_id = $1 and body->>'type' = 'ring' and body->>'from' = $2", [to, userId]);
       await mail(sql, to, out);

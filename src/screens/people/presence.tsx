@@ -5,10 +5,8 @@
 import { Link } from "@tanstack/react-router";
 import { Eye, EyeOff, MessageCircle } from "lucide-react";
 import { useState } from "react";
-import { CallLink } from "@/components/porch/bits";
-import { QuietSwitch } from "@/components/porch/calls-home";
+import { CallButton, DoNotDisturb } from "@/screens/calls/call-button";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 import { choosePresence, usePorch } from "@/lib/porch/presence-store";
 import { reportProblem } from "@/lib/data/problems";
 import { usePorchLook } from "@/frame/look";
@@ -55,7 +53,7 @@ export function PresenceScreen() {
         </div>
         <Said text={said} bad />
       </div>
-      {featureShown("calls") ? <QuietSwitch /> : null}
+      <DoNotDisturb />
       {!porch.loaded ? (
         <CardShapes count={3} label="Looking who's here" />
       ) : !visible ? null : porch.people.length === 0 ? (
@@ -78,7 +76,7 @@ export function PresenceScreen() {
                 <Link to="/messages/$userId" params={{ userId: person.userId }} className="pp-icon" aria-label={`Message ${person.name}`}>
                   <MessageCircle size={20} />
                 </Link>
-                <CallLink userId={person.userId} name={person.name} />
+                <CallButton userId={person.userId} name={person.name} />
               </span>
             </li>
           ))}

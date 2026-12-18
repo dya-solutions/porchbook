@@ -182,15 +182,5 @@ html.pb-dark .cs-strip { background: #3f4f22; }
 .cs-strip-key[aria-pressed="true"] { background: #fff; color: #3f4f22; }
 .cs-strip-key.is-end { background: #d9442e; }
 
-/* Call buttons on People, profiles and posts: the church accent */
-.pb-callbtn {
-  width: 44px; height: 44px; border-radius: 22px; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
-  border: none; background: color-mix(in srgb, var(--pb-accent, #8a5e0e) 13%, transparent); color: var(--pb-accent, #8a5e0e);
-  transition: background 0.15s ease, transform 0.12s ease;
-}
-.pb-callbtn:hover { background: color-mix(in srgb, var(--pb-accent, #8a5e0e) 22%, transparent); }
-.pb-callbtn:active { transform: scale(0.94); }
-.pb-callbtn:focus-visible { outline: 3px solid var(--pb-accent, #8a5e0e); outline-offset: 2px; }
-.pb-callbtn.is-small { width: 32px; height: 32px; border-radius: 16px; vertical-align: middle; }
 /* In a call, End lines up with Mute and Video (only Calling and Incoming have the bigger round buttons). */
 .cs-keys:not(.is-one):not(.is-two) .cs-key.is-end { width: 64px; height: 64px; border-radius: 32px; }

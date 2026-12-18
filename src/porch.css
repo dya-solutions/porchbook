@@ -55,7 +55,7 @@ html.pb-dark {
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
-  padding-top: var(--radio-strip, 0px);
+  padding-top: max(var(--call-bar, 0px), var(--radio-strip, 0px));
   background: var(--pb-bg);
   color: var(--pb-text);
   font-family: var(--font-text);
@@ -6124,3 +6124,220 @@ html.pb-dark .mg-bar {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===================== 9. Calls (R7: screens/calls/) ===================== */
+/* The call screens (from the 8 Dec 2026 calls redesign). Light: deep olive. Dark: night with an olive
+   glow. Answer is green and End/Decline red everywhere, as on every phone. */
+.cl-screen {
+  --cl-bg: radial-gradient(circle at 50% 30%, #6c8540 0%, #4a5c28 45%, #2f3b19 100%);
+  --cl-text: #ffffff;
+  --cl-quiet: rgb(255 255 255 / 0.8);
+  --cl-key: rgb(255 255 255 / 0.16);
+  --cl-key-on: #ffffff;
+  --cl-key-on-text: #1f2416;
+  --cl-glow: rgb(255 255 255 / 0.1);
+  --cl-time: #e6ebd8;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 14px) 24px calc(env(safe-area-inset-bottom) + 36px);
+  background: var(--cl-bg);
+  color: var(--cl-text);
+  font-family: var(--font-text);
+  animation: cl-in 0.22s ease-out;
+  overscroll-behavior: contain;
+}
+html.pb-dark .cl-screen {
+  --cl-bg: radial-gradient(circle at 50% 30%, #26301d 0%, #161a12 55%, #0e110c 100%);
+  --cl-text: #eef0e6;
+  --cl-quiet: #a9b09b;
+  --cl-key: rgb(238 240 230 / 0.12);
+  --cl-key-on: #eef0e6;
+  --cl-key-on-text: #121510;
+  --cl-glow: rgb(163 184 108 / 0.14);
+  --cl-time: #a3b86c;
+}
+@keyframes cl-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.cl-top { width: 100%; max-width: 560px; min-height: var(--tap); display: flex; align-items: center; }
+.cl-round {
+  width: var(--tap); height: var(--tap); border-radius: 50%; border: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; background: var(--cl-key); color: var(--cl-text);
+}
+.cl-kind { margin: 6px 0 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--cl-quiet); }
+.cl-middle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 40px; min-height: 0; max-width: 100%; }
+.cl-face { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 10px var(--cl-glow), 0 0 0 22px color-mix(in srgb, var(--cl-glow) 50%, transparent); }
+.cl-face .ui-face { border: 3px solid rgb(255 255 255 / 0.85); box-sizing: border-box; }
+html.pb-dark .cl-face .ui-face { border-color: rgb(163 184 108 / 0.55); }
+.cl-face.is-ringing { animation: cl-pulse 2.2s ease-in-out infinite; }
+@keyframes cl-pulse {
+  0%, 100% { box-shadow: 0 0 0 10px var(--cl-glow), 0 0 0 22px color-mix(in srgb, var(--cl-glow) 50%, transparent); }
+  50% { box-shadow: 0 0 0 16px var(--cl-glow), 0 0 0 32px color-mix(in srgb, var(--cl-glow) 35%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-face.is-ringing, .cl-screen, .cl-banner, .cl-bar-dot { animation: none; }
+}
+.cl-name { margin: 30px 0 0; font: 500 30px/1.15 var(--font-title); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.cl-status { margin: 8px 0 0; font-size: 17px; color: var(--cl-quiet); text-align: center; }
+.cl-status.is-time { color: var(--cl-time); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0.02em; }
+.cl-status.is-gentle { color: var(--cl-text); font-size: 18px; max-width: 300px; line-height: 1.35; }
+.cl-weak {
+  margin: 14px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  background: rgb(0 0 0 / 0.35); color: #ffe2a8; font-size: 14px; font-weight: 600;
+}
+.cl-keys { width: 100%; max-width: 360px; display: flex; justify-content: space-around; align-items: flex-start; gap: 8px; }
+.cl-keys.is-one { justify-content: center; }
+.cl-keys.is-two { justify-content: space-between; padding: 0 28px; }
+.cl-keywrap { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 68px; }
+.cl-key {
+  width: 64px; height: 64px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; background: var(--cl-key); color: var(--cl-text);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.cl-key:active { transform: scale(0.94); }
+.cl-key.is-on { background: var(--cl-key-on); color: var(--cl-key-on-text); }
+.cl-key.is-end { background: #d9442e; color: #fff; }
+.cl-key.is-answer { background: #2e9e57; color: #fff; }
+/* Calling and Incoming have the bigger round buttons; in a call, End lines up with Mute and Video. */
+.cl-keys.is-one .cl-key, .cl-keys.is-two .cl-key { width: 72px; height: 72px; }
+.cl-key:focus-visible, .cl-round:focus-visible, .cl-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.cl-keylabel { font-size: 13px; color: var(--cl-quiet); }
+/* The phone, turned to hang up. */
+.cl-hang { transform: rotate(135deg); }
+
+/* After a call that didn't go through */
+.cl-after { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; min-height: 52px; }
+.cl-btn {
+  min-height: 52px; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.35); background: transparent; color: var(--cl-text);
+  font: 700 16px var(--font-text); display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; padding: 0 16px;
+}
+html.pb-dark .cl-btn { border-color: rgb(238 240 230 / 0.22); }
+.cl-btn.is-main { background: var(--pb-accent); color: var(--pb-on-accent); border-color: transparent; }
+
+/* Video */
+.cl-screen.is-video { padding: 0; background: #0b0d09; }
+.cl-stage { position: absolute; inset: 0; overflow: hidden; }
+.cl-remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #0b0d09; }
+.cl-screen .is-mirror { transform: scaleX(-1); }
+.cl-nocam { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #26301d, #0e110c 70%); }
+.cl-nocam p { margin: 0; color: #a9b09b; font-size: 16px; }
+.cl-mine {
+  position: absolute; width: 108px; height: 152px; border-radius: 18px; overflow: hidden; z-index: 3;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); border: 2px solid rgb(255 255 255 / 0.7); touch-action: none; cursor: grab;
+  transition: top 0.2s ease, bottom 0.2s ease, left 0.2s ease, right 0.2s ease;
+}
+.cl-mine.at-tr { top: calc(env(safe-area-inset-top) + 76px); right: 14px; }
+.cl-mine.at-tl { top: calc(env(safe-area-inset-top) + 76px); left: 14px; }
+.cl-mine.at-br { bottom: calc(env(safe-area-inset-bottom) + 24px); right: 14px; }
+.cl-mine.at-bl { bottom: calc(env(safe-area-inset-bottom) + 24px); left: 14px; }
+.cl-mine.at-br.is-raised, .cl-mine.at-bl.is-raised { bottom: calc(env(safe-area-inset-bottom) + 150px); }
+.cl-mine-video { width: 100%; height: 100%; object-fit: cover; background: #1b2017; }
+.cl-vtop {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 14px) 16px 28px;
+  background: linear-gradient(rgb(0 0 0 / 0.5), transparent); color: #fff; transition: opacity 0.3s ease;
+}
+.cl-vtop .cl-round { background: rgb(0 0 0 / 0.35); color: #fff; }
+.cl-vwho { min-width: 0; }
+.cl-vname { margin: 0; font: 500 20px var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-vtime { margin: 2px 0 0; font-size: 14px; color: #e6ebd8; font-variant-numeric: tabular-nums; }
+.cl-vweak { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 84px); z-index: 2; display: flex; justify-content: center; }
+.cl-vkeys {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: space-around;
+  max-width: 560px; margin: 0 auto;
+  padding: 18px 12px calc(env(safe-area-inset-bottom) + 22px);
+  transition: opacity 0.3s ease;
+  --cl-key: rgb(255 255 255 / 0.18); --cl-text: #fff; --cl-quiet: rgb(255 255 255 / 0.85); --cl-key-on: #fff; --cl-key-on-text: #1f2416;
+}
+.cl-stage::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 190px; pointer-events: none; z-index: 1;
+  background: linear-gradient(transparent, rgb(10 12 8 / 0.72) 45%);
+}
+.cl-screen .is-faded { opacity: 0; pointer-events: none; }
+
+/* Allow the microphone / camera */
+.cl-screen.is-allow { justify-content: center; padding: 20px; background: rgb(18 21 16 / 0.55); backdrop-filter: blur(6px); }
+.cl-allow {
+  width: 100%; max-width: 380px; max-height: 100%; overflow: auto; background: var(--pb-card); color: var(--pb-text);
+  border: 1px solid var(--pb-border); border-radius: 22px; padding: 22px 20px 18px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.3);
+}
+.cl-allow-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--pb-olive-tint); color: var(--pb-main); }
+.cl-allow-title { margin: 14px 0 0; font: 500 24px/1.2 var(--font-title); }
+.cl-allow-text { margin: 8px 0 0; font-size: 16px; line-height: 1.45; }
+.cl-allow-how { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--pb-bg); }
+.cl-allow-phone { margin: 6px 0 2px; font-weight: 700; font-size: 15px; }
+.cl-allow-how ol { list-style: decimal; margin: 0 0 6px; padding-left: 22px; font-size: 15px; line-height: 1.45; }
+.cl-allow-note { margin: 6px 0 0; font-size: 13px; color: var(--pb-quiet); line-height: 1.4; }
+.cl-allow-keys { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+
+/* Incoming call while you're busy: a banner at the top */
+.cl-banner {
+  position: fixed; z-index: 2147483001; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 10px);
+  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
+  border-radius: 22px; background: var(--pb-card); color: var(--pb-text); border: 1px solid var(--pb-border);
+  box-shadow: 0 12px 32px rgb(20 26 12 / 0.22); animation: cl-drop 0.25s ease-out; font-family: var(--font-text);
+}
+@keyframes cl-drop {
+  from { transform: translateY(-120%); }
+  to { transform: none; }
+}
+.cl-banner-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: none; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.cl-banner-words { min-width: 0; display: flex; flex-direction: column; }
+.cl-banner-words b { font: 500 18px/1.2 var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-banner-words span { font-size: 14px; color: var(--pb-quiet); }
+.cl-mini { width: 48px; height: 48px; border-radius: 50%; border: none; padding: 0; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+.cl-mini.is-end { background: #d9442e; }
+.cl-mini.is-answer { background: #2e9e57; }
+
+/* A shrunk call: a slim olive bar at the very top while you use the app (the frame moves down for it). */
+.cl-bar {
+  position: fixed; z-index: 2147482999; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px;
+  padding: calc(env(safe-area-inset-top) + 6px) 10px 6px 14px; background: #576c31; color: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); font-family: var(--font-text);
+}
+html.pb-dark .cl-bar { background: #3f4f22; }
+.cl-bar-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: none; color: inherit; font: 15px var(--font-text); cursor: pointer; padding: 6px 0; text-align: left; }
+.cl-bar-open b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.cl-bar-open span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.92; font-variant-numeric: tabular-nums; }
+.cl-bar-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: none; animation: cl-blink 1.6s ease-in-out infinite; }
+@keyframes cl-blink {
+  50% { opacity: 0.35; }
+}
+.cl-bar-key { width: 38px; height: 38px; border-radius: 50%; border: none; padding: 0; display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / 0.2); color: #fff; cursor: pointer; flex: none; }
+.cl-bar-key[aria-pressed="true"] { background: #fff; color: #3f4f22; }
+.cl-bar-key.is-end { background: #d9442e; }
+
+/* Call buttons on People, profiles, posts and Chat: the church accent */
+.cl-call {
+  width: var(--tap); height: var(--tap); border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  border: none; background: color-mix(in srgb, var(--pb-accent) 13%, transparent); color: var(--pb-accent);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.cl-call:hover { background: color-mix(in srgb, var(--pb-accent) 22%, transparent); }
+.cl-call:active { transform: scale(0.94); }
+.cl-call:focus-visible { outline: 3px solid var(--pb-accent); outline-offset: 2px; }
+.cl-call.is-small { width: 32px; height: 32px; vertical-align: middle; }
+
+/* The Calls page */
+.cl-page { display: flex; flex-direction: column; gap: var(--gap-3); }
+.cl-quiet, .cl-alerts, .cl-trying { padding: var(--gap-3) var(--gap-4); display: flex; flex-direction: column; gap: var(--gap-2); }
+.cl-alerts-btn { align-self: flex-start; }
+.cl-trying { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; border-color: var(--pb-accent); }
+.cl-trying p { margin: 0; flex: 1 1 14rem; }
+.cl-search { margin: 0; }
+.cl-open { background: none; border: none; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.cl-count { color: var(--pb-quiet); font-weight: 400; }
+.cl-way { display: inline-flex; align-items: center; gap: 6px; }
+.cl-page .is-missed { color: var(--danger); }
+.cl-person { list-style: none; }
+.cl-person + .cl-person { border-top: 1px solid var(--pb-border); }
+.cl-each { list-style: none; margin: 0 0 var(--gap-3); padding: 0 var(--gap-4) 0 66px; display: flex; flex-direction: column; gap: 6px; }
+.cl-each li { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--pb-quiet); }
+.cl-each-word { flex: 1; min-width: 0; color: var(--pb-text); }
+.cl-each li.is-missed .cl-each-word { color: var(--danger); }
+.cl-each-time { font-variant-numeric: tabular-nums; white-space: nowrap; }

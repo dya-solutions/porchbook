@@ -183,3 +183,33 @@ The automatic tests can't feel these things. Write down the number of anything t
     finish it (Back). Signed out, the same address shows Log in / Create account.
 79. **Prayer music (admin):** Tour → "Change prayer music": Play, Upload, Paste a link with Preview, Remove.
 80. **Tablet or computer:** Offices, an office, Manage, Settings and Platform in Light and in Dark.
+
+## Calls, the new version (R7, 18 Dec 2026): two real phones
+Use two phones with Porchbook, signed in as two people **in the same church**: phone A on Wi-Fi, phone B on
+mobile data. On both: Calls → **Turn on call alerts** (Allow). On iPhone, call alerts only work when Porchbook is
+added to the Home Screen and opened from there.
+81. **Start the new calls on both phones:** open porchbook's address with **/calls?try=new** on each phone. The
+    Calls page says "This phone is trying the new calls". (Everyone else stays on the usual calls.)
+82. **Voice:** A calls B (People → B → green call button). B rings within 1–2 seconds; A sees "Calling…" then
+    "Ringing…". B answers: both hear each other; the time counts up. Try Mute and Speaker. A ends: both screens close.
+83. **Video:** B calls A with the video button. Both see each other; your own picture is in a small box you can
+    drag to another corner. Turn the camera off and on; flip to the back camera; End.
+84. **Ringing in another screen:** A is reading the Porch or Chat; B calls. A sees a banner at the top with
+    red and green buttons. Answer it; tap the arrow (top left) to shrink the call: a slim olive bar stays on top
+    while A uses the app; tap it to go back.
+85. **Locked phone / Porchbook closed:** lock phone B (or close Porchbook). A calls. B shows a call alert with
+    Answer / Decline within a few seconds; Answer opens the call. Try again with Decline.
+86. **Declining:** B declines from the call screen: A sees "B can't take your call right now." with Try again and
+    Send a message.
+87. **Do not disturb:** B → Calls → Do not disturb on. A calls: A sees "B has Do not disturb on." and B does not
+    ring. Turn it off again.
+88. **Weak connection:** during a call, walk phone B somewhere with poor signal (or switch mobile data to 3G /
+    2G in settings). A small "Connection is weak" note may show; sound should carry on or come back by itself
+    within about 15 seconds. If it drops: "The call dropped."
+89. **Mixed:** put phone B back with **/calls?try=everyone** (the usual calls) and call between A (new) and B
+    (usual) both ways: they connect.
+90. **Only your church:** someone in another church has no call button for you, and calling by a link says
+    "You can only call people in your own church."
+91. **If anything fails:** open **/calls?try=current** on that phone to use the usual calls at once. When all of
+    81–90 are good, a platform owner can choose Platform → Calls → **New calls** for everyone (and **Usual calls**
+    to go back).

@@ -92,7 +92,7 @@ const ICON = new URL("/icon-192.png?v=6", self.location.origin).href;
 const BADGE = new URL("/badge-icon.png?v=6", self.location.origin).href;
 
 self.addEventListener("push", (event) => {
-  let payload = { title: "Porchbook", body: "New private message", url: "/messages", call: false, tag: "", renotify: false };
+  let payload = { title: "Porchbook", body: "New private message", url: "/messages", call: false, tag: "", renotify: false, from: "", video: false };
   try {
     const data = event.data ? event.data.json() : null;
     if (data && typeof data.title === "string") payload.title = data.title.slice(0, 80);
@@ -101,6 +101,8 @@ self.addEventListener("push", (event) => {
     if (data && data.call === true) payload.call = true;
     if (data && typeof data.tag === "string") payload.tag = data.tag.slice(0, 80);
     if (data && data.renotify === true) payload.renotify = true;
+    if (data && typeof data.from === "string") payload.from = data.from.slice(0, 120);
+    if (data && data.video === true) payload.video = true;
   } catch {
     // Keep the default alert.
   }
@@ -121,13 +123,18 @@ self.addEventListener("push", (event) => {
     ];
   }
   // Porchbook is open on screen: no pop-up (the page shows it), so phones and Chrome don't see a stream of alerts.
-  // Calls always show.
+  // R7 (18 Dec 2026): a call is passed straight to every open Porchbook, which joins the call line and
+  // rings on screen within a second or two. The alert still shows when Porchbook isn't on screen (closed,
+  // locked, another app in front), and always on iPhones and Macs (Safari stops alerts for a site that
+  // receives them without showing them).
+  const apple = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent || "") && !/Chrome|Android/.test(self.navigator.userAgent || "");
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((list) => {
+        if (payload.call) for (const client of list) client.postMessage({ type: "porch-ring", from: payload.from, video: payload.video });
         const watching = list.some((client) => client.visibilityState === "visible" && client.focused);
-        if (watching && !payload.call) return undefined;
+        if (watching && (!payload.call || !apple)) return undefined;
         return self.registration.showNotification(payload.title, options);
       })
       .catch(() => self.registration.showNotification(payload.title, options)),

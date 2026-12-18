@@ -113,15 +113,18 @@ export async function choosePresence(status: PresenceStatus) {
   }
 }
 
-/** Stage 8: switch "Do not disturb" on or off. */
-export async function chooseQuiet(on: boolean) {
-  if (!seed) return;
+/** Stage 8: switch "Do not disturb" on or off. R7: says when it didn't work (and switches back). */
+export async function chooseQuiet(on: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!seed) return { ok: false, error: "Open Porchbook again, then try once more." };
+  const was = porch.quiet;
   porch = { ...porch, quiet: on };
   tell();
-  try {
-    const result = await setQuiet({ data: { ...seed, on } });
-    if (result.ok) take(result);
-  } catch {
-    /* the next beat brings the truth */
+  const result = await setQuiet({ data: { ...seed, on } });
+  if (result.ok) {
+    take(result);
+    return { ok: true };
   }
+  porch = { ...porch, quiet: was };
+  tell();
+  return { ok: false, error: "Couldn't change Do not disturb just now. Try again." };
 }

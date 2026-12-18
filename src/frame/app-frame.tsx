@@ -22,7 +22,7 @@ import { reportProblem } from "@/lib/data/problems";
 import { canGoBack, toast, useOpenLayers } from "@/lib/porch/back-stack";
 import { shown as featureShown } from "@/lib/porch/on-hold";
 import { capturePlace, finishRestore, keepForReload, keepInMemory, onCall, placeToRestore, restoreDrafts, scroller } from "@/lib/porch/place";
-import { claimLine, useLine } from "@/lib/porch/line-call";
+import { claimForCalls, someoneRinging, useInCall } from "@/lib/calls/choice";
 // Old parts still shown inside the new frame until their own stage (REBUILD-PLAN.md section 2).
 import { W, WordsEditor } from "@/components/porch/words";
 import { LiteOffer } from "@/components/porch/lite-bits";
@@ -32,8 +32,8 @@ import { BrandLoading } from "@/components/porch/brand-logo";
 import { useButtonSound } from "@/components/porch/button-sound";
 import { MiniPlayer } from "@/components/porch/mini-player";
 import { useMyFace } from "@/screens/people/people-data";
-import { CallCard, useGlassCalls } from "@/components/porch/call-card";
-import { IncomingCall } from "@/components/porch/call-asks";
+import { CallScreen } from "@/components/porch/call-screen";
+import { CallLayer } from "@/screens/calls/call-layer";
 import { RhemaStage, useRhemaPlay } from "@/components/porch/rhema";
 import { FeedbackSheet } from "@/screens/tour/feedback";
 import { Welcome } from "@/components/porch/auth-card";
@@ -104,8 +104,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const search = useRouterState({ select: (state) => state.location.search });
-  const line = useLine();
-  const inCall = Boolean(line.call);
+  const inCall = useInCall();
   const unread = useUnread(user, pathname, inCall);
   const manage = useManage(me);
   const platform = usePlatform(me);
@@ -116,7 +115,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   const account = useAccount(user?.id);
   const openLayers = useOpenLayers();
   const rhema = useRhemaPlay();
-  const glassCalls = useGlassCalls();
   const [actSheet, setActSheet] = useState(false);
   const [detailsDone, setDetailsDone] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -235,12 +233,25 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   }, []);
 
   // ---- Calls (only where they're switched on) ----
+  // R7: the current calls or the new ones (lib/calls/choice.ts). Someone ringing reaches an open
+  // Porchbook at once through its phone alert, passed on by the service worker (sw.js).
   useEffect(() => {
-    if (featureShown("calls") && user?.id) claimLine(user.id, user.displayName ?? "");
+    if (featureShown("calls") && user?.id) claimForCalls(user.id, user.displayName ?? "");
   }, [user?.id, user?.displayName]);
   useEffect(() => {
-    if (!glassCalls && line.call?.incoming && pathname !== "/calls") void navigate({ to: "/calls", search: { to: "", name: "", video: "" } });
-  }, [line.call, navigate, pathname, glassCalls]);
+    if (!featureShown("calls") || !user?.id) return;
+    const ring = (event: Event) => {
+      const data = (event as MessageEvent).data as { type?: string } | undefined;
+      if (event.type === "porch-ring" || data?.type === "porch-ring") someoneRinging();
+    };
+    const worker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    worker?.addEventListener("message", ring);
+    window.addEventListener("porch-ring", ring);
+    return () => {
+      worker?.removeEventListener("message", ring);
+      window.removeEventListener("porch-ring", ring);
+    };
+  }, [user?.id]);
 
   // ---- Before the app: loading, signed out, and the account steps ----
   if (!hydrated) return <BrandLoading />;
@@ -304,7 +315,12 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
 
   return (
     <div className="fr-shell" style={{ ["--book-dock" as string]: showBars ? "calc(4.25rem + env(safe-area-inset-bottom))" : "0px" }}>
-      <CallCard />
+      {featureShown("calls") ? (
+        <>
+          <CallScreen />
+          <CallLayer />
+        </>
+      ) : null}
       <HeadMeasure>
         {showBars ? (
           <TopBar
@@ -319,7 +335,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
           />
         ) : null}
         {actSheet && account ? <ActAsSheet account={account} me={meCard} churchName={account.porchName} onClose={() => setActSheet(false)} /> : null}
-        {featureShown("calls") ? <IncomingCall /> : null}
         <LiteOffer />
       </HeadMeasure>
       <div className={bodyClass}>

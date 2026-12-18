@@ -1,11 +1,8 @@
-import { askLine } from "@/lib/porch/line-call";
 import { crackOverlay, creak, shatterCard, smash } from "@/components/porch/shatter";
 import { PresenceDot } from "@/components/porch/porch-online";
 import { isDoNotDisturb } from "@/lib/porch/presence-store";
-import { playBendSound, playButtonSound, stopBendSound } from "@/lib/porch/button-sound-play";
-import { CallIcon } from "@/components/porch/call-icons";
+import { playBendSound, stopBendSound } from "@/lib/porch/button-sound-play";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { shown as featureShown } from "@/lib/porch/on-hold";
 
 const SIZES = {
   sm: "size-8 text-sm",
@@ -307,40 +304,6 @@ export function stopTone() {
 }
 
 
-/**
- * A voice or video call button (8 Dec 2026 redesign): a round button in the church accent that starts
- * the call right where you are. `className` is kept for older callers but no longer changes the look.
- */
-export function CallLink({
-  userId,
-  name,
-  video = false,
-  small = false,
-}: {
-  userId: string;
-  name: string;
-  video?: boolean;
-  small?: boolean;
-  className?: string;
-}) {
-  // Calls are switched off unless VITE_CALLS_ON=1 (on-hold.ts): no call buttons anywhere.
-  if (!featureShown("calls")) return null;
-  return (
-    <button
-      type="button"
-      className={`pb-callbtn${small ? " is-small" : ""}`}
-      aria-label={video ? `Video call ${name}` : `Voice call ${name}`}
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        playButtonSound();
-        askLine(userId, video, name);
-      }}
-    >
-      <CallIcon name={video ? "video" : "phone"} size={small ? 16 : 20} />
-    </button>
-  );
-}
 
 
 export const fieldClass =

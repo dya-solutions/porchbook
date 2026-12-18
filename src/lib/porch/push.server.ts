@@ -263,6 +263,8 @@ export async function notifyLineCall(sql: Sql, recipientId: string, senderId: st
       body: video ? "Video call on Porchbook. Tap to answer" : "Calling you on Porchbook. Tap to answer",
       url: `/calls?answer=${encodeURIComponent(senderId)}${video ? "&video=1" : ""}`,
       call: true,
+      from: senderId,
+      video,
       tag: "porch-line-call",
     }),
   );

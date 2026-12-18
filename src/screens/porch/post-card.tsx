@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { PbIcon } from "@/components/porch/pb-shell";
 import { W } from "@/components/porch/words";
 // Still used by Calls (R7) and Chat (R3): the call button and the full-screen photo viewer.
-import { CallLink } from "@/components/porch/bits";
+import { CallButton } from "@/screens/calls/call-button";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { useLite } from "@/lib/porch/lite";
 import { playDropSound } from "@/lib/porch/button-sound-play";
@@ -239,7 +239,7 @@ export function PostCard({ post, me, seed, moderator, onFresh, repliesOpen = fal
         </Link>
         {!mine ? (
           <>
-            <CallLink userId={post.authorId} name={post.authorName} />
+            <CallButton userId={post.authorId} name={post.authorName} />
             <Link to="/messages/$userId" params={{ userId: post.authorId }} className="ui-iconbtn" aria-label={`Message ${post.authorName}`}>
               <PbIcon name="chat" size={18} />
             </Link>
@@ -529,7 +529,7 @@ function ReplyRow({
             <time dateTime={comment.createdAt}>{formatWhen(comment.createdAt)}</time>
             {comment.editedAt ? " · edited" : ""}
           </small>
-          {!mine ? <CallLink userId={comment.authorId} name={comment.authorName} small /> : null}
+          {!mine ? <CallButton userId={comment.authorId} name={comment.authorName} small /> : null}
         </p>
         {editing ? (
           <form

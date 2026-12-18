@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Camera, Check, CheckCheck, Clock, Copy, MoreVertical, Pencil, Pin, Reply, Search, Star, Trash2, User, X } from "lucide-react";
-import { CallLink } from "@/components/porch/bits";
+import { CallButton } from "@/screens/calls/call-button";
 import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { after } from "@/lib/data/live";
 import { reportProblem } from "@/lib/data/problems";
@@ -260,8 +260,8 @@ function Conversation({ userId, page }: { userId: string; page: ThreadPage }) {
           <span className={`ch-who-line${here && !page.responding ? " is-here" : ""}`}>{page.responding ? `${first} is responding…` : here ? "On the porch now" : meta || "Private"}</span>
         </span>
       </Link>
-      <CallLink userId={profile.userId} name={profile.displayName} />
-      <CallLink video userId={profile.userId} name={profile.displayName} />
+      <CallButton userId={profile.userId} name={profile.displayName} />
+      <CallButton video userId={profile.userId} name={profile.displayName} />
       <button type="button" className="ui-iconbtn" aria-label="More" onClick={() => setMore(true)}>
         <MoreVertical size={20} aria-hidden="true" />
       </button>

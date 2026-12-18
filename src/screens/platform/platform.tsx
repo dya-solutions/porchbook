@@ -9,8 +9,11 @@ import { blockedAttempts, decidePorch, waitingPorches } from "@/lib/porch/porch-
 import { kindName } from "@/lib/porch/porch-kinds";
 import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
 import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
+import { callsChoice, chooseCalls } from "@/lib/calls/choice-api";
+import { setEveryonesCalls } from "@/lib/calls/choice";
+import { shown } from "@/lib/porch/on-hold";
 import { act } from "@/ui/act";
-import { CardShapes, EmptyNote, Loaded, Said } from "@/ui/parts";
+import { CardShapes, Chip, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { PlatformStorage } from "@/screens/manage/storage";
 
@@ -81,6 +84,7 @@ export function PlatformScreen() {
               )}
               <AllPorches />
               <BlockedAttempts />
+              {shown("calls") ? <CallsSwitch /> : null}
               <FileStorage />
               <PlatformStorage />
             </>
@@ -222,6 +226,48 @@ function BlockedAttempts() {
           </div>
         );
       }}
+    </Loaded>
+  );
+}
+
+/**
+ * R7: which calls everyone uses. "Usual calls" until the new calls are proven on real phones; if a real
+ * call fails on the new calls, switch back here (every open Porchbook follows within about a minute).
+ */
+function CallsSwitch() {
+  const me = useMe();
+  const choice = useData(me.id ? `platform:calls:${me.id}` : null, () => callsChoice(), { what: "which calls are in use" });
+  const [said, setSaid] = useState({ text: "", bad: false });
+  async function pick(engine: "current" | "new") {
+    setSaid({ text: "", bad: false });
+    const result = await act("platform:calls", () => chooseCalls({ data: { engine } }), "Couldn't change the calls just now. Try again.");
+    if (!result.ok) return setSaid({ text: result.error, bad: true });
+    setEveryonesCalls(result.engine);
+    setSaid({ text: result.engine === "new" ? "Everyone uses the new calls now." : "Everyone uses the usual calls now.", bad: false });
+    void refreshData("platform:calls");
+  }
+  return (
+    <Loaded state={choice} shapes={<CardShapes count={1} label="Opening which calls are in use" />}>
+      {(data) =>
+        !data.ok ? null : (
+          <div className="ui-card pp-card">
+            <span className="pp-row-name">Calls</span>
+            <p className="pp-words">
+              The usual calls are the ones in use since December. The new calls are R7&apos;s rebuild, being tested. Both can call each other. If a real call fails on the new calls, choose Usual calls here.
+            </p>
+            <span className="tr-chips" role="group" aria-label="Calls for everyone">
+              <Chip on={data.engine === "current"} onClick={() => void pick("current")}>
+                Usual calls
+              </Chip>
+              <Chip on={data.engine === "new"} onClick={() => void pick("new")}>
+                New calls
+              </Chip>
+            </span>
+            <p className="pp-hint">To try the new calls on one phone only, open porchbook&apos;s address with /calls?try=new on that phone (and /calls?try=everyone to follow this switch again).</p>
+            <Said text={said.text} bad={said.bad} />
+          </div>
+        )
+      }
     </Loaded>
   );
 }

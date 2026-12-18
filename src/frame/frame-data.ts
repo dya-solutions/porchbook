@@ -15,7 +15,7 @@ import { INBOX_EVENT } from "@/lib/porch/inbox-events";
 import { isDoNotDisturb, startPresence } from "@/lib/porch/presence-store";
 import { refreshMessageSound, ringForUnread } from "@/lib/porch/message-sound-play";
 import { alertsSupported, pushIsArmed } from "@/lib/porch/alerts";
-import { ringHere } from "@/lib/porch/line-call";
+import { setEveryonesCalls, someoneRinging } from "@/lib/calls/choice";
 
 export type Seed = { displayName: string; email: string | null; imageUrl: string | null };
 
@@ -33,7 +33,10 @@ export function useUnread(user: AppUser | null, pathname: string, inCall: boolea
   const seed = seedOf(user);
   const seedRef = useRef(seed);
   seedRef.current = seed;
-  const inbox = useData(me ? `frame:inbox:${me}` : null, () => inboxUnread({ data: seedRef.current }), { live: 10_000, liveHidden: 60_000, fresh: 5_000, what: "your messages" });
+  // R7: with phone alerts allowed, messages and calls reach this phone as alerts, so Porchbook left open
+  // in the background stops asking (and the database can sleep when nobody is using Porchbook).
+  const alerted = alertsSupported() && Notification.permission === "granted";
+  const inbox = useData(me ? `frame:inbox:${me}` : null, () => inboxUnread({ data: seedRef.current }), { live: 10_000, liveHidden: alerted ? 0 : 60_000, fresh: 5_000, what: "your messages" });
 
   const seen = useRef<number | null>(null);
   const reading = pathname.startsWith("/messages");
@@ -43,7 +46,8 @@ export function useUnread(user: AppUser | null, pathname: string, inCall: boolea
   useEffect(() => {
     const result = inbox.data;
     if (!result) return;
-    if (result.ring) ringHere();
+    if (result.ring) someoneRinging();
+    if ("calls" in result) setEveryonesCalls(result.calls === "new" ? "new" : "current");
     if (seen.current !== null && result.unread > seen.current && document.hidden && alertsSupported() && Notification.permission === "granted" && !pushIsArmed()) {
       const notice = new Notification("Porchbook", { body: "New private message", icon: "/icon-192.png?v=6", badge: "/badge-icon.png?v=6" });
       notice.onclick = () => {
