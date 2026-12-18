@@ -136,7 +136,6 @@ html.pb-on body::after {
 
 /* ---- Cards, chips, pills, buttons ---- */
 .pb-card { background: var(--pb-card); border: 1px solid var(--pb-line); border-radius: 20px; }
-.pb-row { display: flex; align-items: center; gap: 12px; }
 .pb-av {
   width: 40px;
   height: 40px;
@@ -255,25 +254,13 @@ html.pb-on body::before {
 /* "Let the porch see you're here?" in the theme's colours. */
 
 /* ---- Offices (Stage 4b: Offices.dc, Office.dc, OfficeThread.dc) ---- */
-.ofc { display: flex; flex-direction: column; gap: 10px; }
-.ofc-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; color: var(--pb-text); text-decoration: none; min-height: 48px; }
-.ofc-row:hover { color: var(--pb-text); }
-.ofc-row.is-still { opacity: 0.6; }
-.ofc-list { overflow: hidden; margin-top: 14px; list-style: none; padding: 0; }
-.ofc-list > .ofc-row + .ofc-row { border-top: 1px solid var(--pb-line); }
-.ofc-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ofc-name { margin: 0; font-weight: 700; font-size: 16px; color: var(--pb-text); }
-.ofc-hint { margin: 2px 0 0; font-size: 13px; color: var(--pb-quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ofc-sec { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pb-quiet); margin: 18px 4px 6px; }
-.ofc-sec + .ofc-row + .ofc-row, .ofc-sec ~ .ofc-row { margin-bottom: 8px; }
 .ofc-admin { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .ofc-admin > button { flex: 1; min-width: 140px; }
 .ofc-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .ofc-lbl { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--pb-text) 85%, var(--pb-quiet)); }
 .ofc-input { min-height: 52px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 1px solid var(--pb-line-3); background: var(--pb-card); color: var(--pb-text); padding: 0 16px; font: 400 16px "Source Sans 3", sans-serif; }
-.ofc-actions { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.ofc-check { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
-.ofc-check input { width: 20px; height: 20px; accent-color: var(--pb-main); flex: none; }
 
 /* The conversation with an office */
 
@@ -289,7 +276,6 @@ html.pb-on body::before {
 .pb-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--pb-quiet); display: flex; }
 .pb-search input { min-height: 52px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 1px solid var(--pb-line-3); background: var(--pb-card); color: var(--pb-text); padding: 0 16px 0 44px; font: 400 16px "Source Sans 3", sans-serif; outline: none; }
 .pb-search input::placeholder, .ofc-input::placeholder { color: var(--pb-quiet); }
-.pb-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--pb-main); color: var(--pb-on-main); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 /* 11 Dec 2026: on a tablet, Chat shows two panels (list and conversation) with the menu bar, like a
    computer; only a phone (or a conversation outside Chat) gives the whole screen to the conversation. */
 
@@ -300,7 +286,6 @@ html.pb-on body::before {
 /* ---- Porch settings (Stage 4c) ---- */
 .ps { display: flex; flex-direction: column; gap: 18px; }
 .ps .ofc-sec { margin: 0 4px 4px; }
-.ps-door { cursor: pointer; }
 .pb-switch.is-on { background: var(--pb-second); }
 .pb-switch.is-on::after { left: 25px; background: color-mix(in srgb, var(--pb-second) 12%, #000); }
 .pb-switch > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -344,9 +329,6 @@ html.pb-on body::before {
 .welcome-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .welcome-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--pb-main); cursor: pointer; min-height: 32px; }
 .welcome-joining { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--pb-second-soft); color: var(--pb-text); font-size: 15px; }
-.start-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.start-kinds .pb-chip { height: 48px; justify-content: center; }
-.start-code { margin: 8px 0; font: 700 26px/1.2 "Source Sans 3", monospace; letter-spacing: 0.08em; color: var(--pb-main); user-select: all; }
 .welcome .rounded-3xl.glass-edge { border: 1px solid var(--pb-line-2); box-shadow: none; }
 
 /* ======================================================================================
@@ -372,7 +354,6 @@ html.pb-on .pb-top .pb-logo { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pb-
 
 /* Bottom bar: the card colour with an olive line; the selected tab is olive. */
 /* Notification badges and unread counts wear the accent. */
-html.pb-on .pb-count { background: var(--pb-accent); color: var(--pb-on-accent); }
 
 /* Selected chips and switches are olive; the My porch / Public porch track is the olive tint. */
 html.pb-on .pb-chip.is-on { background: var(--pb-main); color: var(--pb-on-main); border-color: var(--pb-main); }
@@ -415,11 +396,6 @@ html .welcome.is-olive .welcome-card .text-danger { color: #a8323a; }
 @media (prefers-reduced-motion: reduce) { .brand-loading .brand-logo { animation: none; } }
 
 /* Accent picker (Porch settings) */
-.ps-accents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.ps-accent { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; border: 2px solid var(--pb-line-2); background: var(--pb-card); color: var(--pb-text); font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
-.ps-accent.is-on { border-color: var(--pb-main); }
-.ps-accent i { width: 28px; height: 28px; border-radius: 14px; flex: none; display: block; }
-.ps-preview { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; border-radius: 16px; background: var(--pb-card); border: 1px solid var(--pb-line); }
 .pb-look-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; }
 .pb-look-label { font-weight: 600; font-size: 15px; flex: 1; min-width: 80px; }
 
@@ -524,33 +500,6 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 }
 
 /* ---- N6: the invite QR code, big enough to scan from the back of a room ---- */
-.qr-big {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  background: #ffffff;
-  color: #1f2a14;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2vmin;
-  padding: 3vmin;
-}
-.qr-big img { width: min(92vw, 78vh); height: min(92vw, 78vh); image-rendering: pixelated; }
-.qr-big-code { margin: 0; font-size: clamp(16px, 3vmin, 34px); font-weight: 600; text-align: center; }
-.qr-big-close {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
-  right: 12px;
-  border: 1px solid #c9cfbf;
-  background: #ffffff;
-  color: #1f2a14;
-  border-radius: 999px;
-  padding: 8px 16px;
-  font: inherit;
-  font-weight: 600;
-}
 
 /* ---- The app's one scrolling area (frame.tsx). Older iPhones need momentum scrolling switched on;
    "contain" stops a long swipe from dragging the whole app (and the bars) with it. ---- */
@@ -576,87 +525,9 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 /* A long name wraps; the "approved" tick stays right after the last word. */
 
 /* ---- Stage 5d: Admins ---- */
-.adm-list { display: flex; flex-direction: column; }
-.adm-row { padding: 12px 14px; border-top: 1px solid var(--pb-line-2); display: flex; flex-direction: column; gap: 10px; }
-.adm-row:first-child { border-top: 0; }
-.adm-main { display: flex; align-items: center; gap: 10px; }
-.adm-main .ofc-words { flex: 1; }
-.adm-edit { display: flex; flex-direction: column; gap: 8px; }
-.adm-levels { display: flex; flex-direction: column; gap: 8px; }
-.adm-level {
-  text-align: left;
-  font: inherit;
-  color: var(--pb-text);
-  background: var(--pb-card, #fff);
-  border: 1px solid var(--pb-line-2);
-  border-radius: 14px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  cursor: pointer;
-}
-.adm-level small { color: var(--pb-quiet); font-size: 13px; }
-.adm-level.is-on { border-color: var(--pb-main); box-shadow: 0 0 0 1px var(--pb-main); }
 
 /* ---- Admin tools (K51, 7 Dec 2026): the same list rows as Your account ---- */
-.pb-desk { padding: 4px 0; display: flex; flex-direction: column; overflow: hidden; }
-.pb .pb-desk > button,
-.pb .pb-desk > a,
-.pb .pb-desk > label {
-  min-height: 52px;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 0 16px;
-  border-radius: 0;
-  background: none;
-  border: none;
-  color: var(--pb-text);
-  font: 600 16px "Source Sans 3", sans-serif;
-  text-align: left;
-  cursor: pointer;
-}
-.pb .pb-desk > button:hover,
-.pb .pb-desk > a:hover { background: var(--pb-raised); }
-.pb .pb-desk > * + * { border-top: 1px solid var(--pb-line); }
-.pb .pb-desk small { color: var(--pb-quiet); font-weight: 400; font-size: 13px; margin-left: auto; text-align: right; }
 /* A tool that is open (its form) sits inside the card with room around it. */
-.pb .pb-desk > div,
-.pb .pb-desk > form { margin: 0; padding: 14px 16px; display: grid; gap: 10px; }
-.pb .pb-desk > div p,
-.pb .pb-desk > form p { color: var(--pb-quiet); font-size: 14px; margin: 0; }
-.pb .pb-desk > div button,
-.pb .pb-desk > div label,
-.pb .pb-desk > div select,
-.pb .pb-desk > form button {
-  min-height: 44px;
-  border-radius: 14px;
-  border: 1px solid var(--pb-line-3);
-  background: transparent;
-  color: var(--pb-text);
-  font: 700 15px "Source Sans 3", sans-serif;
-  padding: 0 16px;
-}
-.pb .pb-desk > div button:hover,
-.pb .pb-desk > div label:hover { background: var(--pb-raised); }
-.pb .pb-desk > form .pb-btn { background: var(--pb-main); color: var(--pb-on-main); border: none; }
-.pb .pb-desk input[type="text"],
-.pb .pb-desk input[type="url"],
-.pb .pb-desk input:not([type]) {
-  width: 100%;
-  min-height: 48px;
-  border-radius: 14px;
-  border: 1px solid var(--pb-line-2);
-  background: var(--pb-bg);
-  color: var(--pb-text);
-  font: 400 16px "Source Sans 3", sans-serif;
-  padding: 10px 14px;
-}
-.pb .pb-desk button[type="submit"] { background: var(--pb-main); color: var(--pb-on-main); border-color: transparent; }
-.pb .pb-desk button[type="submit"]:disabled { opacity: 0.45; }
 
 /* ---- Notifications (K15, 7 Dec 2026): the bell's sheet in the brand look ---- */
 .note-shade:has(.note-sheet.is-brand) { background: rgba(31, 36, 22, 0.45); }
@@ -713,10 +584,6 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
 /* ---- Read → Shelf tools (K30, 7 Dec 2026): the brand look ---- */
 
 /* ---- Your account: Porchbook Lite as an on/off row (K41, 7 Dec 2026) ---- */
-.pb-lite-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; border-top: 1px solid var(--pb-line); }
-.pb-lite-row > span { flex: 1; display: flex; flex-direction: column; }
-.pb-lite-row strong { font: 600 16px "Source Sans 3", sans-serif; color: var(--pb-text); }
-.pb-lite-row small { font-size: 13px; color: var(--pb-quiet); }
 
 /* ---- Edit words (K50, 7 Dec 2026): the editing bar and the box, in the brand look ---- */
 .w-strip { background: var(--pb-card) !important; color: var(--pb-text) !important; border: 1px solid var(--pb-line-2) !important; box-shadow: 0 8px 24px rgba(31, 36, 22, 0.18); font: 600 14px "Source Sans 3", sans-serif; padding: 6px 6px 6px 16px !important; }
@@ -768,7 +635,6 @@ html.pb-on :is(.bible-slim em, .cr-wall, .nb-hear-time) { font-family: "Source S
 
 /* 9 Dec 2026 (UX walkthrough): Your account rows keep their name on one line; the hint goes to the
    right and wraps there. Leave this church is red, apart from the everyday rows. */
-html.pb-on .ofc-open { width: auto !important; min-height: 38px !important; padding: 0 14px !important; font-size: 14px !important; flex: none; text-decoration: none; display: inline-flex; align-items: center; }
 
 /* 9 Dec 2026: a porch's photo across the top of its public page; the badge sits on its edge. */
 
@@ -850,8 +716,6 @@ body.pb-read-full .pb-top { display: none !important; }
 /* ---- 10 Dec 2026: Events (events-home.tsx) ---- */
 /* Rule 2 (10 Dec 2026): the "Show your church you're on Porchbook?" question sits in the page above the
    feed instead of floating over the cards. */
-.mg-arrow { min-width: 44px !important; min-height: 40px !important; }
-.mg-door-order { gap: 4px; }
 /* Rule 2 (10 Dec 2026): on phones the notifications panel stops above the menu bar, and the menu bar
    stays visible and usable (tapping a tab closes the panel and goes there). */
 @media (max-width: 1023px) {
@@ -884,9 +748,6 @@ body.pb-read-full .pb-top { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .mini-player-dot.is-on { animation: none; } }
 
 /* 10 Dec 2026: the join QR card (always white, whatever the Light or Dark look). */
-.join-qr-card { width: min(280px, 100%); line-height: 0; }
-.join-qr-card svg { width: 100%; height: auto; display: block; }
-.join-qr-card.is-big { width: min(90vw, 68vh); }
 /* Each tab is a compact pill even on a wide screen (the badge stays beside its icon). */
 
 /* ---- 11 Dec 2026: Read on tablets and computers: one comfortable reading column (about 720px), centred ---- */
@@ -899,43 +760,14 @@ body.pb-read-full .pb-top { display: none !important; }
 /* ---- 11 Dec 2026: Church books: a tidy shelf of covers, and the admins' Manage books page ---- */
 .read-cover { aspect-ratio: 3 / 4; height: auto !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
 .read-cover.has-picture { background-size: cover !important; background-position: center !important; }
-.mbk-note { margin: 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--pb-main) 12%, var(--pb-card)); color: var(--pb-text); font-size: 15px; }
-.mbk-error { margin: 0; color: var(--pb-danger, #b3261e); font-size: 14px; font-weight: 600; }
-.mbk-key { min-height: 44px !important; padding: 0 14px !important; font-size: 15px !important; cursor: pointer; }
-.mbk-key.is-danger { color: var(--pb-danger, #b3261e); }
-.mbk-key.is-danger-fill { background: var(--pb-danger, #b3261e) !important; color: #fff !important; }
 
 /* In the compact row of keys (a door open beside it) the tile is too small: the button shows only on the full Tour. */
 
 /* ---- 11 Dec 2026: Prayer music page ---- */
-.pm-page { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
-.pm-title { font-size: 28px; }
-.pm-lead { margin: -6px 0 0; }
-.pm-sec { margin: 0 0 6px !important; }
-.pm-sub { font-size: 20px; }
-.pm-small { margin: 0; font-size: 14px; }
-.pm-now { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.pm-now-row { display: flex; align-items: center; gap: 12px; }
-.pm-now-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pm-now-words b { font-size: 17px; overflow-wrap: anywhere; }
-.pm-now-words small { font-size: 13px; color: var(--pb-quiet); }
-.pm-play { min-height: 48px !important; min-width: 96px; }
-.pm-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #d8a23a 18%, var(--pb-card)); color: var(--pb-text); font-size: 14px; }
-.pm-remove { min-height: 44px !important; font-size: 15px !important; align-self: flex-start; }
-.pm-box { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.pm-upload { cursor: pointer; align-self: flex-start; }
-.pm-keys { display: flex; flex-wrap: wrap; gap: 8px; }
-.pm-keys .pb-btn, .pm-keys .pb-btn2 { min-height: 48px; }
 
 /* 11 Dec 2026: Copy invite link. */
-.invite-copy { margin-top: 10px; min-height: 44px; width: 100%; }
 
 /* 12 Dec 2026: help for book files that are too big (compress-help.tsx) */
-.st-bar { height: 10px; border-radius: 999px; background: var(--pb-line, #e6e2d6); overflow: hidden; }
-.st-bar > span { display: block; height: 100%; background: var(--pb-main, #6b7a3a); }
-.st-bar.is-warn > span { background: var(--pb-danger, #b3261e); }
-.st-file { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--pb-line, #e6e2d6); }
-.st-file > span { min-width: 0; overflow-wrap: anywhere; }
 
 /* 12 Dec 2026: while typing on a phone or tablet the bottom menu hides cleanly (typing-watch.ts),
    instead of riding up above the keyboard or covering the field; it comes back when typing stops. */
@@ -944,78 +776,13 @@ body.pb-read-full .pb-top { display: none !important; }
 @keyframes nbk-spin { to { transform: rotate(360deg); } }
 
 /* 12 Dec 2026: the church's own devotionals (devotionals-view.tsx). */
-.dvo-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--pb-main-soft); }
-.dvo-area { min-height: 160px; padding: 12px 16px; line-height: 1.5; resize: vertical; }
-.dvo-area.is-short { min-height: 84px; }
-.dvo-row-keys { display: flex; gap: 6px; flex: none; }
 .pb-tag.is-accent { background: var(--pb-main); color: var(--pb-on-main); }
 
 /* 12 Dec 2026 (Part B): the offices (office-desk-view.tsx). */
-.dsk { display: flex; flex-direction: column; gap: 10px; }
-.dsk-head { display: flex; align-items: center; gap: 8px; }
-.dsk-h1 { margin: 0; font-size: 24px; line-height: 1.15; }
-.dsk-desc { margin: 0; color: var(--pb-quiet); font-size: 15.5px; }
-.dsk-small { margin: 0; font-size: 14px; }
-.dsk-card { text-decoration: none; color: inherit; align-items: center; }
-.dsk-head-line { display: block; font-size: 13.5px; color: var(--pb-quiet); margin-top: 2px; }
-.dsk-mine { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.dsk-team-names { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 14px 16px; }
-.dsk-person { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
-.dsk-person > span:last-child { display: flex; flex-direction: column; line-height: 1.2; }
-.dsk-person small { color: var(--pb-quiet); font-size: 13px; }
-.dsk-action { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
-.dsk-programme { padding: 14px 16px; white-space: pre-wrap; line-height: 1.55; }
-.dsk-teamzone { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; padding-top: 6px; border-top: 2px solid var(--pb-line); }
-.dsk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.dsk-tile { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 14px; font: inherit; color: inherit; cursor: pointer; }
-.dsk-tile small { color: var(--pb-quiet); font-size: 13px; }
-.dsk-tile:hover, .dsk-action:hover { border-color: var(--pb-main); }
-.dsk-inbox { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.dsk-inbox-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
-.dsk-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.dsk-filter { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--pb-line-3); background: var(--pb-card); color: var(--pb-text); font: 600 13.5px "Source Sans 3", sans-serif; cursor: pointer; }
-.dsk-filter.is-on { background: var(--pb-main); border-color: var(--pb-main); color: var(--pb-on-main); }
-.dsk-req { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--pb-line); background: var(--pb-bg); color: var(--pb-text); font: inherit; cursor: pointer; }
-.dsk-req:hover { border-color: var(--pb-main); }
-.dsk-req-top { display: flex; justify-content: space-between; gap: 8px; }
-.dsk-req-top small, .dsk-req-mid { color: var(--pb-quiet); font-size: 13.5px; }
-.dsk-req-low { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.dsk-req-last { flex: 1; min-width: 120px; font-size: 14.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.dsk-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.dsk-steps li { flex: 1; text-align: center; padding: 7px 6px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--pb-raised); color: var(--pb-quiet); }
-.dsk-steps li.is-done { background: var(--pb-main); color: var(--pb-on-main); }
-.dsk-msgs { display: flex; flex-direction: column; gap: 8px; }
-.dsk-msg { max-width: 86%; align-self: flex-start; padding: 10px 14px; border-radius: 16px; background: var(--pb-card); border: 1px solid var(--pb-line); }
-.dsk-msg.is-mine { align-self: flex-end; background: var(--pb-main-soft); }
-.dsk-msg.is-note { border-style: dashed; border-color: var(--pb-accent, var(--pb-main)); background: var(--pb-raised); }
-.dsk-msg small { color: var(--pb-quiet); font-size: 12.5px; }
-.dsk-msg p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.dsk-reply, .dsk-form, .dsk-assign, .dsk-offer { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
-.dsk-offer p { margin: 0; }
-.dsk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.dsk-keys { display: flex; flex-wrap: wrap; gap: 8px; }
-.dsk-docs { padding: 4px 14px 10px; }
-.dsk-doc-name { font-weight: 700; color: var(--pb-main); overflow-wrap: anywhere; }
-.dsk-select { min-height: 44px; width: auto; padding: 0 10px; }
-.dsk-fieldset { border: 1px solid var(--pb-line); border-radius: 14px; padding: 10px 14px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.dsk-fieldset legend { font-weight: 700; padding: 0 6px; }
-.dsk-check { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15.5px; }
-.dsk-check input { width: 20px; height: 20px; accent-color: var(--pb-main); }
-.dsk-templates { display: flex; flex-wrap: wrap; gap: 8px; }
-.dsk-template { min-height: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--pb-line-3); background: var(--pb-card); color: var(--pb-text); font: 600 14.5px "Source Sans 3", sans-serif; cursor: pointer; }
-.dsk-template.is-on { background: var(--pb-main); border-color: var(--pb-main); color: var(--pb-on-main); }
-.dsk-admin-row { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
-.dsk-admin-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dsk-admin-top a { text-decoration: none; color: var(--pb-text); }
-@media (max-width: 420px) { .dsk-row2 { grid-template-columns: 1fr; } }
 
 /* 13 Dec 2026: the Church leaders chat's mark in Chat → Groups. */
 .pb-tag.is-leaders { background: #7a4f12; color: #fff; }
 
 /* 13 Dec 2026: status pills show progress: done filled, current highlighted, still to come outlined. */
-.dsk-steps li.is-done { background: var(--pb-main); color: var(--pb-on-main); border: 2px solid var(--pb-main); }
-.dsk-steps li.is-now:not(.is-done) { background: var(--pb-main-soft); color: var(--pb-text); border: 2px solid var(--pb-main); }
-.dsk-steps li.is-next { background: transparent; color: var(--pb-quiet); border: 2px solid var(--pb-border); }
-.dsk-confirmed { margin: 10px 0; padding: 12px 14px; border-left: 4px solid var(--pb-main); font-size: 16px; }
 
 /* 13 Dec 2026: the notebook's search and "+ New" always fit, even on a 320-360 px phone. */

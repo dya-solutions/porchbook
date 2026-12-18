@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ask, refreshData } from "@/lib/data/store";
 import { isLite } from "@/lib/porch/lite";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
-import { getRhema, setRhema } from "@/lib/porch/rhema";
-import { fieldClass, quietButtonClass } from "@/components/porch/bits";
+import { getRhema } from "@/lib/porch/rhema";
 import { carrySound } from "@/lib/porch/carry-sound";
 import { rhemaSeen, rhemaStamp } from "@/screens/porch/porch-data";
 
@@ -19,89 +18,6 @@ function useSeed() {
 
 // 13 Dec 2026: a changed Rhema setting is fetched fresh (registered before any screen listens).
 if (typeof window !== "undefined") window.addEventListener("porch-rhema", () => void refreshData("getRhema"));
-
-export function RhemaSetter() {
-  const seed = useSeed();
-  const [founder, setFounder] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    if (!seed.id) return;
-    let cancel = false;
-    ask(`getRhema:${seed.id}`, () => getRhema({ data: { displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } }))
-      .then((result) => {
-        if (!cancel) setFounder(result.founder);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancel = true;
-    };
-  }, [seed.id, seed.displayName, seed.email, seed.imageUrl]);
-
-  if (!founder) return null;
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError("");
-    const result = await setRhema({
-      data: { url, displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl },
-    });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    setUrl("");
-    setOpen(false);
-    window.dispatchEvent(new Event("porch-rhema"));
-  }
-
-  async function clear() {
-    setPending(true);
-    await setRhema({ data: { url: "", displayName: seed.displayName, email: seed.email, imageUrl: seed.imageUrl } });
-    setPending(false);
-    setOpen(false);
-    window.dispatchEvent(new Event("porch-rhema"));
-  }
-
-  if (!open) {
-    return (
-      <button type="button" className={`${quietButtonClass} mt-3 px-0`} onClick={() => setOpen(true)}>
-        Set Rhemaclip
-      </button>
-    );
-  }
-
-  return (
-    <form onSubmit={save} className="mt-3 grid gap-2">
-      <label className="grid gap-1 text-sm font-medium text-ink">
-        YouTube, TikTok, or Instagram
-        <input
-          className={fieldClass}
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder="Paste a YouTube, TikTok, or Instagram link"
-        />
-      </label>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className={quietButtonClass} disabled={pending || !url.trim()}>
-          {pending ? "Saving…" : "Save"}
-        </button>
-        <button type="button" className={quietButtonClass} disabled={pending} onClick={() => void clear()}>
-          Remove
-        </button>
-        <button type="button" className={quietButtonClass} onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
-}
 
 function useWide() {
   return useSyncExternalStore(

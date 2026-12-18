@@ -1,0 +1,285 @@
+// R6 (18 Dec 2026): Platform, the owner's page, written fresh: porches waiting for approval (Approve /
+// Decline), every porch with its admins (porches with no admin stand out), Assign a Lead admin,
+// Blocked attempts (the last 30 days, no emails), where photos and uploads are kept, and storage.
+
+import { useState } from "react";
+import { refreshData } from "@/lib/data/store";
+import { useData } from "@/lib/data/use-data";
+import { blockedAttempts, decidePorch, waitingPorches } from "@/lib/porch/porch-join";
+import { kindName } from "@/lib/porch/porch-kinds";
+import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
+import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
+import { act } from "@/ui/act";
+import { CardShapes, EmptyNote, Loaded, Said } from "@/ui/parts";
+import { useMe } from "@/screens/porch/porch-data";
+import { PlatformStorage } from "@/screens/manage/storage";
+
+const statusName = (status: string) => (status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused");
+
+type Waiting = Extract<Awaited<ReturnType<typeof waitingPorches>>, { ok: true }>["porches"][number];
+type PorchRow = Extract<Awaited<ReturnType<typeof platformPorches>>, { ok: true }>["porches"][number];
+
+export function PlatformScreen() {
+  const me = useMe();
+  const waiting = useData(me.id ? `platform:waiting:${me.id}` : null, () => waitingPorches(), { live: 120_000, liveHidden: 0, what: "the porches waiting" });
+  const [busy, setBusy] = useState(0);
+  const [said, setSaid] = useState({ text: "", bad: false });
+
+  async function decide(porch: Waiting, approve: boolean) {
+    setBusy(porch.id);
+    setSaid({ text: "", bad: false });
+    const result = await act("platform:decide", () => decidePorch({ data: { id: porch.id, approve } }), "That didn't go through. Try again.");
+    setBusy(0);
+    if (!result.ok) return setSaid({ text: result.error, bad: true });
+    setSaid({ text: `${porch.name} ${approve ? "is approved" : "was declined"}.`, bad: false });
+    void refreshData("platform:");
+  }
+
+  return (
+    <div className="pp-column pf-page">
+      <h1 className="pp-h1">Platform</h1>
+      <Loaded state={waiting} shapes={<CardShapes count={3} label="Opening the Platform" />}>
+        {(data) =>
+          !data.ok ? (
+            <EmptyNote title="The Platform is for Porchbook's owners">{data.error}</EmptyNote>
+          ) : (
+            <>
+              <p className="pp-lead">Only you see this. New porches work privately until you approve them; only approved porches can post publicly.</p>
+              <h2 className="pp-h2">Waiting for approval{data.porches.length ? ` (${data.porches.length})` : ""}</h2>
+              <Said text={said.text} bad={said.bad} />
+              {data.porches.length ? (
+                data.porches.map((porch) => (
+                  <div key={porch.id} className="ui-card pp-card">
+                    <span className="pp-row-words">
+                      <span className="pp-row-name">{porch.name}</span>
+                      <span className="pp-row-sub">
+                        {kindName(porch.kind)}
+                        {porch.ministryType ? ` · ${porch.ministryType}` : ""}
+                        {porch.place ? ` · ${porch.place}` : ""}
+                        {porch.starter ? ` · started by ${porch.starter}` : ""}
+                      </span>
+                    </span>
+                    {porch.description ? (
+                      <p className="pp-words pf-about">
+                        <span className="ui-label">What it does</span>
+                        {porch.description}
+                      </p>
+                    ) : null}
+                    {porch.mainName ? <p className="pp-hint">Asks to be a branch of {porch.mainName} ({porch.mainName}&apos;s Lead admin decides that)</p> : null}
+                    <span className="tr-actions">
+                      <button type="button" className="ui-btn" disabled={busy === porch.id} onClick={() => void decide(porch, true)}>
+                        Approve
+                      </button>
+                      <button type="button" className="ui-btn is-quiet" disabled={busy === porch.id} onClick={() => void decide(porch, false)}>
+                        Decline
+                      </button>
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <EmptyNote title="Nothing waiting">New porches will show here.</EmptyNote>
+              )}
+              <AllPorches />
+              <BlockedAttempts />
+              <FileStorage />
+              <PlatformStorage />
+            </>
+          )
+        }
+      </Loaded>
+    </div>
+  );
+}
+
+/** Every porch, its status and its admins. Porches with no admin stand out. */
+function AllPorches() {
+  const me = useMe();
+  const porches = useData(me.id ? `platform:porches:${me.id}` : null, () => platformPorches(), { what: "every porch" });
+  return (
+    <Loaded state={porches} shapes={<CardShapes count={2} label="Opening every porch" />}>
+      {(data) => {
+        if (!data.ok) return null;
+        const live = data.porches.filter((p) => p.status !== "declined");
+        const noAdmin = live.filter((p) => p.admins === 0).length;
+        return (
+          <>
+            <div className="ui-card pp-card">
+              <span className="pp-row-words">
+                <span className="pp-row-name">All porches ({live.length})</span>
+                <span className="pp-row-sub">{noAdmin ? `${noAdmin} with no admin: give ${noAdmin === 1 ? "it" : "each"} a Lead admin below.` : "Every porch has an admin."}</span>
+              </span>
+              <ul className="pp-list">
+                {live.map((porch) => (
+                  <li key={porch.id} className="pp-row pf-porch">
+                    <span className="pp-row-words">
+                      <span className="pp-row-name">{porch.name}</span>
+                      <span className="pp-row-sub">
+                        {kindName(porch.kind)}
+                        {porch.country ? ` · ${porch.country}` : ""}
+                        {porch.kind === "church" ? ` · ${porch.members} ${porch.members === 1 ? "member" : "members"}` : ""}
+                      </span>
+                      <span className={porch.admins ? "pp-row-sub" : "pf-no-admin"}>{porch.admins === 0 ? "No admin" : porch.lead ? `Lead admin: ${porch.lead}` : `${porch.admins} admin${porch.admins === 1 ? "" : "s"}, no Lead admin`}</span>
+                    </span>
+                    <span className={`of-tag${porch.status === "approved" ? " is-done" : ""}`}>{statusName(porch.status)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <AssignLead porches={live} />
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+/** The owner makes someone a porch's Lead admin, by email or username. */
+function AssignLead({ porches }: { porches: PorchRow[] }) {
+  const [porchId, setPorchId] = useState(0);
+  const [who, setWho] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState({ text: "", bad: false });
+  async function assign() {
+    setBusy(true);
+    setSaid({ text: "", bad: false });
+    const result = await act("platform:assign-lead", () => assignLeadAdmin({ data: { porchId, who } }), "That didn't go through. Check the connection and try again.");
+    setBusy(false);
+    if (!result.ok) return setSaid({ text: result.error, bad: true });
+    setSaid({ text: `${result.name} is now the Lead admin of ${result.porch}.`, bad: false });
+    setWho("");
+    void refreshData("platform:");
+  }
+  return (
+    <div className="ui-card pp-card pp-form">
+      <span className="pp-row-words">
+        <span className="pp-row-name">Assign a Lead admin</span>
+        <span className="pp-row-sub">For a porch with no admin, or whose leader has changed. They need a Porchbook account with a confirmed email. Someone in another church can&apos;t lead a church until they leave it.</span>
+      </span>
+      <label className="pp-field">
+        <span className="ui-label">Porch</span>
+        <select className="ui-field" value={porchId || ""} onChange={(e) => setPorchId(Number(e.target.value) || 0)}>
+          <option value="">Choose a porch…</option>
+          {porches.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+              {p.admins === 0 ? " (no admin)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="pp-field">
+        <span className="ui-label">Their email or username</span>
+        <input className="ui-field" value={who} onChange={(e) => setWho(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="name@example.com or @username" />
+      </label>
+      <Said text={said.text} bad={said.bad} />
+      <button type="button" className="ui-btn of-start" disabled={busy || !porchId || who.trim().length < 2} onClick={() => void assign()}>
+        {busy ? "Assigning…" : "Make Lead admin"}
+      </button>
+    </div>
+  );
+}
+
+/** What people tried and were refused, the last 30 days. No emails. */
+function BlockedAttempts() {
+  const me = useMe();
+  const attempts = useData(me.id ? `platform:blocked:${me.id}` : null, () => blockedAttempts(), { what: "the blocked attempts" });
+  const [open, setOpen] = useState(false);
+  const when = (at: string) => new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (
+    <Loaded state={attempts} shapes={<CardShapes count={1} label="Opening the blocked attempts" />}>
+      {(data) => {
+        const list = data.ok ? data.attempts : [];
+        const shown = open ? list : list.slice(0, 5);
+        return (
+          <div className="ui-card pp-card">
+            <span className="pp-row-words">
+              <span className="pp-row-name">Blocked attempts</span>
+              <span className="pp-row-sub">Things people tried that Porchbook refused, in the last 30 days. Nothing was changed.</span>
+            </span>
+            {list.length ? (
+              <ul className="pp-list">
+                {shown.map((item) => (
+                  <li key={item.id} className="pp-row">
+                    <span className="pp-row-words">
+                      <span className="pp-row-name">
+                        {item.who}
+                        {item.church ? <span className="pp-you"> · {item.church}</span> : null}
+                      </span>
+                      <span className="pp-words">{item.detail}</span>
+                      <span className="pp-row-sub">{when(item.at)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="pp-hint">None.</p>
+            )}
+            {list.length > 5 ? (
+              <button type="button" className="ui-btn is-quiet of-start" onClick={() => setOpen((v) => !v)}>
+                {open ? "Show fewer" : `Show all ${list.length}`}
+              </button>
+            ) : null}
+          </div>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+/** Where photos and uploads are kept, and a button to move the old ones to Blob storage. */
+function FileStorage() {
+  const me = useMe();
+  const status = useData(me.id ? `platform:files:${me.id}` : null, () => fileStorageStatus(), { what: "where files are kept" });
+  const [moving, setMoving] = useState(false);
+  const [said, setSaid] = useState({ text: "", bad: false });
+
+  async function moveAll() {
+    setMoving(true);
+    setSaid({ text: "Moving…", bad: false });
+    let total = 0;
+    for (let round = 0; round < 400; round += 1) {
+      const result = await act("platform:move-files", () => moveFilesToBlob(), "That stopped part-way. Press the button again to carry on.");
+      if (!result.ok) {
+        setSaid({ text: result.error, bad: true });
+        break;
+      }
+      total += result.moved;
+      setSaid({ text: `Moved ${total}. ${result.left} left…`, bad: false });
+      if (result.left === 0 || result.moved === 0) {
+        setSaid({ text: result.left === 0 ? `Done: moved ${total}. Everything is in Blob storage now.` : `Moved ${total}. ${result.left} couldn't be moved.`, bad: result.left !== 0 });
+        break;
+      }
+    }
+    setMoving(false);
+    void refreshData("platform:files");
+  }
+
+  return (
+    <Loaded state={status} shapes={<CardShapes count={1} label="Opening where files are kept" />}>
+      {(data) => {
+        if (!data.ok) return null;
+        const left = data.places.reduce((n, p) => n + p.inDatabase, 0);
+        const inBlob = data.places.reduce((n, p) => n + p.inBlob, 0);
+        return (
+          <div className="ui-card pp-card">
+            <span className="pp-row-name">Photos and uploads</span>
+            <p className="pp-words">{data.connected ? `${inBlob} in Blob storage · ${left} still in the database.` : `Blob storage isn't connected here, so files stay in the database (${left}).`}</p>
+            {data.places
+              .filter((p) => p.inDatabase || p.inBlob)
+              .map((p) => (
+                <p key={p.name} className="pp-hint">
+                  {p.name}: {p.inBlob} in Blob · {p.inDatabase} in the database
+                </p>
+              ))}
+            <Said text={said.text} bad={said.bad} />
+            {data.connected && left > 0 ? (
+              <button type="button" className="ui-btn of-start" disabled={moving} onClick={() => void moveAll()}>
+                {moving ? "Moving…" : `Move ${left} to Blob storage`}
+              </button>
+            ) : null}
+          </div>
+        );
+      }}
+    </Loaded>
+  );
+}

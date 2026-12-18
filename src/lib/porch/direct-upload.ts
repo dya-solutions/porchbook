@@ -54,3 +54,8 @@ export async function uploadDirect(route: string, file: File, extra: Record<stri
   if (saved.ok) onProgress?.(100);
   return saved;
 }
+
+/** R6 (18 Dec 2026): an upload's answer with `ok` always set, for `act` (ui/act). */
+export function upAnswer(answer: Answer): { ok: boolean; error?: string } {
+  return { ok: Boolean(answer.ok), error: typeof answer.error === "string" ? answer.error : undefined };
+}

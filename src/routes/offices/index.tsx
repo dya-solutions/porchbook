@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { DeskHome } from "@/components/porch/office-desk-view";
+import { OfficesHome } from "@/screens/offices/offices";
 
 export const Route = createFileRoute("/offices/")({
-  component: OfficesPage,
+  component: () => (
+    <AppFrame>
+      <OfficesHome />
+    </AppFrame>
+  ),
 });
-
-function OfficesPage() {
-  // 12 Dec 2026 (Part B): the new front desk; the old list stays switched off (on-hold.ts: oldOffices).
-  return <AppFrame><DeskHome /></AppFrame>;
-}

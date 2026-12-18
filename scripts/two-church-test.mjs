@@ -2263,27 +2263,27 @@ try {
     const changeText = (await changeKey.first().innerText().catch(() => "")).trim();
     await changeKey.first().click({ timeout: 5000 }).catch(() => {});
     await pr.waitForURL(/\/prayer-music/, { timeout: 10000 }).catch(() => {});
-    await pr.waitForSelector(".pm-page", { timeout: 20000 }).catch(() => {});
+    await pr.waitForSelector(".pf-page section", { timeout: 20000 }).catch(() => {});
     await wait(1200);
     const musicPage = await pr.evaluate(() => ({
       url: location.pathname,
-      text: document.querySelector(".pm-page")?.textContent ?? "",
+      text: document.querySelector(".pf-page")?.textContent ?? "",
       back: Boolean(document.querySelector(".fr-back")),
     }));
     record("sanity", "prayer", "Admins have \"Change prayer music\" in the Pray door; it opens the Prayer music page (with Back)", changeText === "Change prayer music" && musicPage.url === "/prayer-music" && musicPage.back, JSON.stringify({ changeText, url: musicPage.url, back: musicPage.back }));
     record("sanity", "prayer", "…the page shows the current music (with Play), Upload, Paste link (with Preview) and Remove", ["our-prayer.mp3", "Play", "Upload a sound file", "Paste a link", "Preview", "Save link", "Remove (use the built-in music)"].every((w) => musicPage.text.includes(w)), musicPage.text.slice(0, 400));
-    await pr.locator(".pm-page input.ofc-input").fill("https://www.youtube.com/watch?v=CCCCCCCCCCC");
+    await pr.locator(".pf-page input[inputmode=url]").fill("https://www.youtube.com/watch?v=CCCCCCCCCCC");
     await pr.getByRole("button", { name: "Save link" }).click({ timeout: 5000 }).catch(() => {});
-    await pr.waitForSelector(".pm-page .mbk-error", { timeout: 15000 }).catch(() => {});
-    const linkSaid = await pr.locator(".pm-page .mbk-error").innerText().catch(() => "");
+    await pr.waitForSelector(".pf-page .ui-said.is-bad", { timeout: 15000 }).catch(() => {});
+    const linkSaid = await pr.locator(".pf-page .ui-said.is-bad").innerText().catch(() => "");
     record("sanity", "prayer", "…a YouTube link pasted there is refused when saving, with a clear message to upload instead", /not a sound file/.test(linkSaid) && /Upload/.test(linkSaid), linkSaid);
     await pr.getByRole("button", { name: "Remove (use the built-in music)" }).click({ timeout: 5000 }).catch(() => {});
-    await pr.waitForSelector(".pm-page .mbk-note", { timeout: 15000 }).catch(() => {});
+    await pr.waitForSelector(".pf-page .ui-said:not(.is-bad)", { timeout: 15000 }).catch(() => {});
     await wait(1500);
-    await pr.locator(".pm-play").click({ timeout: 5000 }).catch(() => {});
+    await pr.locator(".pf-page section[aria-label^='Your church'] .ui-btn", { hasText: /^(Play|Pause)$/ }).first().click({ timeout: 5000 }).catch(() => {});
     await wait(1500);
     const builtIn = await state();
-    const builtInText = await pr.locator(".pm-now").innerText().catch(() => "");
+    const builtInText = await pr.locator(".pf-page section[aria-label^='Your church']").innerText().catch(() => "");
     record("sanity", "prayer", "…Remove goes back to Porchbook's built-in music, and Play there plays it in the same player", /Porchbook's quiet prayer music/.test(builtInText) && builtIn.playing && /prayer-quiet\.mp3/.test(builtIn.src) && /Praying/.test(builtIn.mini), JSON.stringify(builtIn));
     await pr.locator(".mini-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
     await pr.close().catch(() => {});
@@ -2300,7 +2300,7 @@ try {
     await mg.waitForSelector(".mg-doors", { timeout: 60000 }).catch(() => {});
     await wait(1000);
     const editHref = await mg.locator(".mg-door-edit", { hasText: "Prayer music" }).first().getAttribute("href").catch(() => "");
-    const booksHref = await mg.locator(".mg-door-edit", { hasText: "Manage books" }).first().getAttribute("href").catch(() => "");
+    const booksHref = await mg.locator(".pp-menu-row", { hasText: "Manage books" }).first().getAttribute("href").catch(() => "");
     await mg.close().catch(() => {});
     record("sanity", "prayer", "Members don't see \"Change prayer music\"; Manage → Tour → Pray → Edit opens the Prayer music page", abeKey === 0 && editHref === "/prayer-music", JSON.stringify({ abeKey, editHref }));
     record("sanity", "read", "Manage → Tour also has Manage books", booksHref === "/read-books", booksHref);
@@ -2321,13 +2321,13 @@ try {
     await ann.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE }).catch(() => {});
     const iv = await ann.context.newPage();
     await iv.goto(`${BASE}/invite`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await iv.waitForSelector(".invite-copy", { timeout: 60000 }).catch(() => {});
-    await iv.locator(".invite-copy").click({ timeout: 5000 }).catch(() => {});
+    await iv.waitForSelector(".mg-invite button[aria-live=polite]:not([disabled])", { timeout: 60000 }).catch(() => {});
+    await iv.locator(".mg-invite button[aria-live=polite]").click({ timeout: 5000 }).catch(() => {});
     await wait(300);
-    const said = await iv.locator(".invite-copy").innerText().catch(() => "");
+    const said = await iv.locator(".mg-invite button[aria-live=polite]").innerText().catch(() => "");
     const copied = await iv.evaluate(() => navigator.clipboard.readText().catch(() => "")).catch(() => "");
     await wait(2300);
-    const after = await iv.locator(".invite-copy").innerText().catch(() => "");
+    const after = await iv.locator(".mg-invite button[aria-live=polite]").innerText().catch(() => "");
     await iv.close().catch(() => {});
     record("sanity", "invite", "\"Copy invite link\" copies the join link and shows \"Copied\" briefly", said === "Copied" && /\/join\/[A-Z0-9-]+$/i.test(copied) && after === "Copy invite link", JSON.stringify({ said, copied, after }));
   }
@@ -2349,8 +2349,8 @@ try {
     void small;
     const st = await ann.context.newPage();
     await st.goto(`${BASE}/manage?s=settings&f=storage`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await st.waitForSelector(".st-file", { timeout: 60000 }).catch(() => {});
-    const stText = await st.locator(".mg-card").first().innerText().catch(() => "");
+    await st.waitForSelector(".mg-file", { timeout: 60000 }).catch(() => {});
+    const stText = await st.locator(".pp-card", { hasText: "Storage used" }).first().innerText().catch(() => "");
     const stDeletes = await st.getByRole("button", { name: /^Delete / }).count().catch(() => 0);
     record("sanity", "storage", "Manage → Settings → Storage shows \"Storage used: X MB of 150 MB\" and the biggest files, each with a Delete button", /Storage used: [0-9.]+ MB of 150 MB/.test(stText) && /Book file: Compress Test Book/.test(stText) && stDeletes >= 1, stText.slice(0, 300) || `${st.url()} :: ${(await st.locator("body").innerText().catch(() => "")).slice(0, 300)}`);
     const label = small?.ok ? "Book file: Compress Test Book" : "";
@@ -2610,6 +2610,21 @@ try {
     // A member (not a founder) has no Add, Edit or Remove.
     const tools = await pg.locator("button:has-text('Add an event')").count();
     record("sanity", "events", "A member who isn't an admin sees no Add an event", tools === 0);
+    // Big-event extras (18 Dec): a normal event shows no travel, hotels or guest board, and travel is
+    // refused; once Ann turns the extras on, Abe sees "Plan travel & stay".
+    if (mine) {
+      await pg.goto(`${BASE}/next/events/${mine.id}`, { waitUntil: "domcontentloaded" }).catch(() => {});
+      await pg.waitForSelector(".tr-event-card", { timeout: 30000 }).catch(() => {});
+      await wait(800);
+      const plainText = await pg.evaluate(() => document.body.innerText).catch(() => "");
+      const plainTravel = await abe.call("lib/porch/events.ts", "saveTravel", { eventId: mine.id, fromPlace: "Gulu", arriveAt: `${day}T10:00` });
+      record("sanity", "events", "A normal event shows just the details, Maps, I'm going, calendar and Share (no travel, hotels or guest board), and travel is refused", /Add to calendar/.test(plainText) && /Share/.test(plainText) && !/Plan travel|Hotels & rooms|Guest board/.test(plainText) && plainTravel?.ok === false && mine.extras === false, JSON.stringify({ extras: mine.extras, travel: plainTravel }));
+      await ann.call("lib/porch/events.ts", "saveEvent", { id: mine.id, title: "R5 picnic", startsOn: day, venue: "Church garden", gates: "10:00", about: "Bring a friend.", keepFlyer: true, extras: true });
+      await pg.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
+      const bigShown = await pg.waitForSelector("button:has-text('Plan travel')", { timeout: 30000 }).then(() => true).catch(() => false);
+      const bigTravel = await abe.call("lib/porch/events.ts", "saveTravel", { eventId: mine.id, fromPlace: "Gulu", arriveAt: `${day}T10:00` });
+      record("sanity", "events", "With Big event extras turned on, the same event offers Plan travel & stay, and travel saves", bigShown && bigTravel?.ok === true, JSON.stringify(bigTravel));
+    }
     if (mine) await ann.call("lib/porch/events.ts", "dropEvent", { id: mine.id }).catch(() => null);
 
     // Groups and Serve open as pages; Feedback opens its panel.
@@ -2623,6 +2638,101 @@ try {
     await pg.keyboard.press("Escape").catch(() => {});
     record("sanity", "feedback", "The Feedback door opens its panel (Report a problem, or what you enjoy most)", feedback);
     await pg.close();
+  }
+
+  // ---------------- R6 (18 Dec 2026): Offices, Manage and Platform, rebuilt ----------------
+  console.log("\nOffices, Manage and Platform, rebuilt (R6, 18 Dec)");
+  {
+    const open = async (who, path, selector) => {
+      const pg = await who.context.newPage();
+      pg.setDefaultTimeout(30000);
+      await pg.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      // Someone whose church still needs their details is asked first ("A few details…"): Not now.
+      const first = await pg.waitForSelector(`${selector}, button:has-text('Not now')`, { timeout: 60000 }).catch(() => null);
+      if (first && (await pg.locator("button:has-text('Not now')").count())) {
+        await pg.locator("button:has-text('Not now')").first().click().catch(() => {});
+        await wait(800);
+      }
+      const shown = await pg.waitForSelector(selector, { timeout: 60000 }).then(() => true).catch(() => false);
+      await wait(800);
+      const text = await pg.locator("main, body").first().innerText().catch(() => "");
+      return { pg, shown, text };
+    };
+    // Offices: Abe sees his church's offices as cards; Ben's Offices shows none of Porch A's.
+    const abeOffices = await open(abe, "/offices", ".of-card");
+    record("sanity", "offices", "R6 Offices: the Offices tab shows the church's offices as cards", abeOffices.shown && /Office of the Pastor/i.test(abeOffices.text), abeOffices.text.slice(0, 160));
+    const clicked = await abeOffices.pg.locator(".of-card", { hasText: /Pastor/ }).first().click({ timeout: 15000 }).then(() => "").catch((e) => String(e).slice(0, 200));
+    const abeOffice = await abeOffices.pg.waitForSelector(".of-page .of-head", { timeout: 30000 }).then(() => true).catch(() => false);
+    if (!abeOffice) await abeOffices.pg.screenshot({ path: "C:/Users/LEN/Desktop/Porchbook/porchbook-code/r6-office-fail.png" }).catch(() => {});
+    const openedAt = abeOffices.pg.url();
+    const abeOfficeText = await abeOffices.pg.locator(".of-page").innerText().catch(() => "");
+    await abeOffices.pg.goBack().catch(() => {});
+    await wait(1200);
+    record("sanity", "offices", "…a card opens the office (its team and \"How can we help?\"), and Back comes back to Offices", abeOffice && /How can we help\?/.test(abeOfficeText) && new URL(abeOffices.pg.url()).pathname === "/offices", JSON.stringify({ clicked, openedAt, back: abeOffices.pg.url(), text: abeOfficeText.slice(0, 160) }));
+    await abeOffices.pg.close().catch(() => {});
+    const annDesk = await open(ann, "/offices/pastor?member=&room=", ".of-page");
+    const benDesk = await open(ben, "/offices/pastor?member=&room=", ".of-page");
+    let annInbox = annDesk.text;
+    for (const chip of ["All open", "Done"]) {
+      await annDesk.pg.locator(".ui-chip", { hasText: chip }).first().click().catch(() => {});
+      await wait(1500);
+      annInbox += await annDesk.pg.locator(".of-page").innerText().catch(() => "");
+    }
+    record("sanity", "offices", "R6 Offices: the head sees the member's request in the office's inbox", annDesk.shown && /Abe\b[^\n]*Member/.test(annInbox), annInbox.slice(annInbox.indexOf("Requests"), annInbox.indexOf("Requests") + 400));
+    record("isolation", "offices", "R6 Offices: Ben's office of the same name (Porch B) shows none of Porch A's requests", benDesk.shown && !/Abe\b[^\n]*Member/.test(benDesk.text) && !benDesk.text.includes("Office note in Porch A"));
+    await annDesk.pg.close().catch(() => {});
+    await benDesk.pg.close().catch(() => {});
+    const annChat = await open(ann, "/offices/pastor?member=&room=&team=1", ".of-write");
+    const benChat = await open(ben, "/offices/pastor?member=&room=&team=1", ".of-write");
+    record("sanity", "offices", "R6 Offices: the team chat shows the team's own messages", annChat.text.includes("A secret office team message"));
+    record("isolation", "offices", "R6 Offices: Porch B's team chat never shows Porch A's", benChat.shown && !benChat.text.includes("A secret office team message"));
+    await annChat.pg.close().catch(() => {});
+    await benChat.pg.close().catch(() => {});
+    // Manage: the tabs are exactly the sections the server gives each person.
+    for (const [who, name] of [[ann, "Ann"], [abe, "Abe"], [ben, "Ben"]]) {
+      const access = await who.call("lib/porch/manage.ts", "manageAccess");
+      const m = await open(who, "/manage", ".mg-tabs, .ui-empty-card, .pp-h1");
+      const tabs = await m.pg.locator(".mg-tab").allInnerTexts().catch(() => []);
+      const want = access?.ok ? (access.sections ?? []).length : 0;
+      const fine = access?.ok ? tabs.length === want : tabs.length === 0 && /Manage is for your church's admins/.test(m.text);
+      record("isolation", "admins", `R6 Manage: ${name} sees exactly the sections the server allows (${want})`, m.shown && fine, JSON.stringify({ tabs, sections: access?.sections ?? null }));
+      await m.pg.close().catch(() => {});
+    }
+    const benMembers = await open(ben, "/manage?s=members", ".mg-people, .ui-empty-card");
+    record("isolation", "details", "R6 Manage: Ben's member list shows nobody from Porch A", benMembers.shown && !benMembers.text.includes("Abe Member") && !benMembers.text.includes("Ann Admin"));
+    await benMembers.pg.close().catch(() => {});
+    // Settings: a list; each opens on its own address with Back to the list.
+    const st = await open(ann, "/manage?s=settings", ".mg-body .pp-menu-row");
+    const rows = await st.pg.locator(".mg-body .pp-menu-row").count();
+    await st.pg.locator(".mg-body .pp-menu-row", { hasText: "Country" }).first().click().catch(() => {});
+    const country = await st.pg.waitForSelector(".ui-country-chosen, .ui-country-list, .of-head", { timeout: 30000 }).then(() => true).catch(() => false);
+    const countryUrl = st.pg.url();
+    await st.pg.locator(".fr-back").first().click().catch(() => {});
+    await wait(1200);
+    const backUrl = new URL(st.pg.url());
+    record("sanity", "settings", "R6 Manage → Settings: 9 settings; Country opens on its own address, and Back returns to the list", rows === 9 && country && /f=country/.test(countryUrl) && backUrl.searchParams.get("s") === "settings" && !backUrl.searchParams.get("f"), JSON.stringify({ rows, countryUrl, back: st.pg.url() }));
+    await st.pg.close().catch(() => {});
+    const rep = await open(ann, "/manage?s=reports", ".tr-chips");
+    record("sanity", "feedback", "R6 Manage → Reports: New / Handled / All, with counts", ["New", "Handled", "All"].every((w) => rep.text.includes(w)), rep.text.slice(0, 160));
+    await rep.pg.close().catch(() => {});
+    // Platform: the owner's page; anyone else is refused (by the server, and the page says so).
+    const oliveP = await open(olive, "/platform", ".pf-page .pp-h2");
+    record("sanity", "approval", "R6 Platform: the owner sees Waiting for approval, All porches, Assign a Lead admin, Blocked attempts and Storage", ["Waiting for approval", "All porches", "Assign a Lead admin", "Blocked attempts", "Storage"].every((w) => oliveP.text.includes(w)), oliveP.text.slice(0, 200));
+    await oliveP.pg.close().catch(() => {});
+    const annP = await open(ann, "/platform", ".ui-empty-card, .pf-page .pp-h2");
+    record("isolation", "approval", "R6 Platform: a church's Lead admin is refused (no porches, no blocked attempts)", annP.text.includes("for Porchbook's owners") && !annP.text.includes("All porches") && !annP.text.includes("Blocked attempts"), annP.text.slice(0, 200));
+    await annP.pg.close().catch(() => {});
+    // Start a porch: step 1 for someone signed in; the Welcome page for someone signed out.
+    const start = await open(abe, "/start", ".pf-start");
+    record("sanity", "starting", "R6 Start a porch: step 1 asks the kind, name and country", start.shown && /Step 1 of 2/.test(start.text) && /What kind of porch\?/.test(start.text) && start.text.includes("Country"), start.text.slice(0, 200));
+    await start.pg.close().catch(() => {});
+    const outCtx = await browser.newContext();
+    const out = await outCtx.newPage();
+    await out.goto(`${BASE}/start`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    const welcome = await out.waitForSelector("text=Create account", { timeout: 60000 }).then(() => true).catch(() => false);
+    const outText = await out.locator("body").innerText().catch(() => "");
+    record("sanity", "starting", "R6 Start a porch: signed out, it shows Log in / Create account", welcome && !/Step 1 of/.test(outText));
+    await outCtx.close().catch(() => {});
   }
 
   // ---------------- 13 Dec 2026: the bottom menu while typing, the way a real Android phone behaves ----------------
@@ -2731,9 +2841,9 @@ try {
     await run("My notebook", abe, "/read/notebook/new", ".rd-note-body");
     await run("Writing a devotional", ann, "/read/devotional?write=1", "textarea");
     await run("An office message", abe, "/offices", "textarea", async (pg) => {
-      await pg.locator(".dsk-tile, .ofc-row").first().click();
+      await pg.locator(".of-card").first().click();
       await wait(2000);
-      await pg.locator(".dsk-action").first().click();
+      await pg.locator(".of-page .pp-menu-row").first().click();
       await wait(1500);
     });
     await run("A new post", abe, "/", "textarea", async (pg) => {
@@ -3083,19 +3193,54 @@ try {
     record("sanity", "notebook", "…and it's in the list, and the other notes still open, all with no data", offlineList.includes("Written with no data") && offlineList.includes("Sunday sermon"));
     await abe.context.setOffline(false);
     await nbPage.evaluate(() => window.dispatchEvent(new Event("online")));
-    // It syncs at once when the connection returns, and again every 30 s if that first try is unlucky.
-    await wait(2000);
-    await nbPage.waitForSelector(".rd-sync.is-synced", { timeout: 40000 }).catch(() => {});
+    // It syncs at once when the connection returns. "Synced" means the account has answered for every
+    // change, so the account is asked ONCE, straight away (no waiting and asking again).
+    await nbPage.waitForSelector(".rd-sync.is-synced", { timeout: 15000 }).catch(() => {});
     const syncedText = await nbPage.evaluate(() => document.body.innerText);
-    // The account is asked a few times: the phone can say "Synced" a moment before the account is read back.
-    const arrived = (list) => (list?.notes ?? []).some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first"));
-    let server = await abe.call(NB, "notebookAll");
-    for (let i = 0; i < 10 && !arrived(server); i += 1) {
-      await wait(2000);
-      server = await abe.call(NB, "notebookAll");
+    const server = await abe.call(NB, "notebookAll");
+    const kept = (server?.notes ?? []).filter((n) => /Written with no data|Saved on this phone/.test(`${n.title} ${n.body}`)).map((n) => ({ title: n.title, body: String(n.body ?? "").slice(0, 60) }));
+    record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\" (the account has it at that moment, title and words each in their place)", /Synced/.test(syncedText) && kept.some((n) => n.title === "Written with no data" && n.body.includes("Saved on this phone first")), `${JSON.stringify(kept)} ${syncedText.slice(0, 120)}`);
+
+    // "Synced" never shows before the account has answered: the answer to the save is held back 5 s.
+    {
+      const signedIn = { ...(await abe.context.storageState()), origins: [] };
+      // The offline helper is kept out, so the test can see (and hold) the save.
+      const ctx = await browser.newContext({ storageState: signedIn, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+      const pg = await ctx.newPage();
+      const seen = [];
+      let sentAt = 0;
+      let releasedAt = 0;
+      await pg.route("**/_serverFn/**", async (route) => {
+        if (!(route.request().postData() ?? "").includes("Held answer")) return route.continue();
+        sentAt = sentAt || Date.now();
+        const response = await route.fetch();
+        await wait(5000);
+        releasedAt = Date.now();
+        return route.fulfill({ response });
+      });
+      await pg.goto(`${BASE}/read/notebook`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+      await pg.waitForSelector(".rd-sync.is-synced", { timeout: 60000 }).catch(() => {});
+      await pg.getByRole("link", { name: "New note" }).click().catch(() => {});
+      await pg.fill(".rd-note-title", "Held answer").catch(() => {});
+      await pg.click(".rd-note-body").catch(() => {});
+      await pg.keyboard.type("Typed while the save was on its way").catch(() => {});
+      await wait(1500); // the cursor stays in the words (it once jumped back to the title)
+      const typedIn = await pg.evaluate(() => document.activeElement?.className ?? "").catch(() => "");
+      await pg.keyboard.type(" and more").catch(() => {});
+      const end = Date.now() + 25000;
+      while (Date.now() < end) {
+        const synced = await pg.evaluate(() => Boolean(document.querySelector(".rd-sync.is-synced"))).catch(() => false);
+        seen.push([Date.now(), synced]);
+        if (synced && releasedAt && Date.now() - releasedAt > 500) break;
+        await wait(100);
+      }
+      const early = seen.filter(([t, synced]) => synced && sentAt && t >= sentAt && (!releasedAt || t < releasedAt)).length;
+      const later = seen.some(([t, synced]) => synced && releasedAt && t >= releasedAt);
+      const there = ((await abe.call(NB, "notebookAll"))?.notes ?? []).find((n) => n.title === "Held answer");
+      record("sanity", "notebook", "\"Synced\" never shows while the account's answer is still on its way, and shows once it has answered", Boolean(sentAt) && early === 0 && later, JSON.stringify({ held: Boolean(sentAt), early, later }));
+      record("sanity", "notebook", "Typing in a new note stays in its words, and words typed during a save follow by themselves", /rd-note-body/.test(typedIn) && there?.body === "Typed while the save was on its way and more", JSON.stringify({ typedIn, body: there?.body ?? null }));
+      await ctx.close().catch(() => {});
     }
-    const kept = (server?.notes ?? []).filter((n) => /Written with no data/.test(n.title ?? "")).map((n) => ({ title: n.title, body: String(n.body ?? "").slice(0, 60) }));
-    record("sanity", "notebook", "Back online, it syncs to the account by itself and shows \"Synced\"", /Synced/.test(syncedText) && arrived(server), `${JSON.stringify(kept)} ${syncedText.slice(0, 120)}`);
   }
 
   console.log("\nDevotionals: written ahead, shown on their day, Previous days");

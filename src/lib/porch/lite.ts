@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Porchbook Lite: the same app, using much less data. Photos wait for a tap,
- * nothing big downloads in the background, and heavy places ask first.
+ * Porchbook Lite (kept on this phone): the same app, using less data. Exactly three things change:
+ * photos in posts wait for a tap (PostPhoto), the devotional shows without its picture, and a closed
+ * Rhemaclip video is let go at once instead of after a minute.
  */
 
 const KEY = "porch-lite";

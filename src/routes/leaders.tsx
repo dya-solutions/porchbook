@@ -1,16 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { LeadersChat } from "@/components/porch/office-desk-view";
+import { LeadersChat } from "@/screens/offices/leaders";
 
-// 13 Dec 2026: the Church leaders chat (every office Head and the Lead admins). Opened from Chat → Groups.
+// The Church leaders chat (every office Head and the Lead admins). Opened from Chat → Groups.
 export const Route = createFileRoute("/leaders")({
-  component: LeadersPage,
-});
-
-function LeadersPage() {
-  return (
+  component: () => (
     <AppFrame>
       <LeadersChat />
     </AppFrame>
-  );
-}
+  ),
+});

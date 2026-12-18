@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { PbIcon } from "@/components/porch/pb-shell";
 // Still used by Sign-in (R8): the country list.
-import { CountryPicker } from "@/components/porch/country-picker";
+import { CountryPicker } from "@/ui/country-picker";
 import { accentOf } from "@/lib/porch/brand";
 import { MINISTRY_TYPES } from "@/lib/porch/porch-kinds";
 import { after } from "@/lib/data/live";

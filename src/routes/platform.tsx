@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { PorchApprovals } from "@/components/porch/porch-approvals";
+import { PlatformScreen } from "@/screens/platform/platform";
 
-/** 10 Dec 2026: the platform owner's Platform section (waiting porches, all porches, owner tools). */
+/** R6 (18 Dec 2026): the platform owner's Platform page. */
 export const Route = createFileRoute("/platform")({
   component: () => (
     <AppFrame>
-      <PorchApprovals />
+      <PlatformScreen />
     </AppFrame>
   ),
 });

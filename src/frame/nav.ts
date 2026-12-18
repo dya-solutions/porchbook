@@ -31,7 +31,15 @@ export function isRebuilt(pathname: string) {
     pathname === "/presence" ||
     pathname === "/next" ||
     pathname.startsWith("/next/") ||
-    pathname === "/groups"
+    pathname === "/groups" ||
+    // R6: Offices, Church leaders, Manage, Invite, Platform, Prayer music (Start a porch has no frame).
+    pathname === "/offices" ||
+    pathname.startsWith("/offices/") ||
+    pathname === "/leaders" ||
+    pathname === "/manage" ||
+    pathname === "/invite" ||
+    pathname === "/platform" ||
+    pathname === "/prayer-music"
   );
 }
 

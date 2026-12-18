@@ -158,28 +158,36 @@ function EventPage({ event, page, me }: { event: PorchEvent; page: Page; me: str
             ))}
           </div>
           <p className="pp-quiet">{`${event.yes.toLocaleString()} going · ${event.maybe.toLocaleString()} maybe`}</p>
-          <button type="button" className="ui-btn is-quiet pp-wide" onClick={() => setPanel("travel")}>
-            {event.travel ? <W k="events.your-travel">Your travel & stay</W> : <W k="events.plan-travel">Travelling to it? Plan travel & stay</W>}
-          </button>
-          {event.travel ? <StayLine travel={event.travel} /> : null}
+          {event.extras ? (
+            <>
+              <button type="button" className="ui-btn is-quiet pp-wide" onClick={() => setPanel("travel")}>
+                {event.travel ? <W k="events.your-travel">Your travel & stay</W> : <W k="events.plan-travel">Travelling to it? Plan travel & stay</W>}
+              </button>
+              {event.travel ? <StayLine travel={event.travel} /> : null}
+            </>
+          ) : null}
         </section>
       )}
       <Said text={said} bad={!said.startsWith("Copied")} />
-      {page.founder || page.board ? (
+      {page.founder || (page.board && event.extras) ? (
         <div className="tr-tools">
           {page.founder ? (
             <>
               <button type="button" className="ui-btn is-quiet" onClick={() => setPanel("edit")}>
                 Edit
               </button>
-              <button type="button" className="ui-btn is-quiet" onClick={() => setPanel("hotels")}>
-                Hotels & rooms
-              </button>
+              {event.extras ? (
+                <button type="button" className="ui-btn is-quiet" onClick={() => setPanel("hotels")}>
+                  Hotels & rooms
+                </button>
+              ) : null}
             </>
           ) : null}
-          <button type="button" className="ui-btn is-quiet" onClick={() => setPanel("board")}>
-            Guest board
-          </button>
+          {event.extras ? (
+            <button type="button" className="ui-btn is-quiet" onClick={() => setPanel("board")}>
+              Guest board
+            </button>
+          ) : null}
           {page.founder ? (
             <button type="button" className="ui-btn is-danger" onClick={() => setPanel("remove")}>
               Remove

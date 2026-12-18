@@ -146,6 +146,8 @@ export function EventForm({ event, onDone }: { event: PorchEvent | null; onDone:
   const [about, setAbout] = useState(event?.about ?? "");
   const [flyer, setFlyer] = useState(event?.flyer ?? "");
   const [flyerChanged, setFlyerChanged] = useState(false);
+  // Big-event extras: off for a new event.
+  const [extras, setExtras] = useState(event?.extras ?? false);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -161,7 +163,7 @@ export function EventForm({ event, onDone }: { event: PorchEvent | null; onDone:
     setSaid("");
     const result = await act(
       "events:save",
-      () => saveEvent({ data: { id: event?.id ?? 0, title, startsOn, endsOn, venue, gates, about, flyer: flyerChanged ? flyer : "", keepFlyer: Boolean(event) && !flyerChanged } }),
+      () => saveEvent({ data: { id: event?.id ?? 0, title, startsOn, endsOn, venue, gates, about, flyer: flyerChanged ? flyer : "", keepFlyer: Boolean(event) && !flyerChanged, extras } }),
       "The event didn't save. Try again.",
     );
     setBusy(false);
@@ -210,6 +212,15 @@ export function EventForm({ event, onDone }: { event: PorchEvent | null; onDone:
         <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
       </label>
       {flyer ? <img src={flyer} alt="The flyer" className="tr-flyer" /> : null}
+      <div className="pp-switch-row tr-extras">
+        <span className="pp-menu-words">
+          <span className="pp-setting-name">Big event extras</span>
+          <span className="pp-menu-hint">
+            Travel & stay, Hotels & rooms and the Guest board. Turn on only for a big event people travel to, like a conference or a crusade.
+          </span>
+        </span>
+        <button type="button" role="switch" aria-checked={extras} aria-label="Big event extras" className="pp-switch" onClick={() => setExtras(!extras)} />
+      </div>
       <Said text={said} bad />
       <div className="tr-actions">
         <button type="submit" className="ui-btn" disabled={busy || !title.trim() || !startsOn}>

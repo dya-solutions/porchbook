@@ -1,4 +1,6 @@
-// The searchable country list (decision 45): type a few letters, tap the country.
+// R6 (18 Dec 2026): the searchable country list, written fresh (Start a porch, Manage → Country, the
+// public page). Type a few letters, tap the country; Enter takes the first match.
+
 import { useId, useState } from "react";
 import { findCountries } from "@/lib/porch/countries";
 
@@ -10,13 +12,13 @@ export function CountryPicker({ value, onChange, label = "Country" }: { value: s
 
   if (value && !open) {
     return (
-      <div className="ofc-lbl">
-        {label}
-        <div className="ofc-input country-chosen" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ flex: 1, fontWeight: 600 }}>{value}</span>
+      <div className="pp-field">
+        <span className="ui-label">{label}</span>
+        <span className="ui-field ui-country-chosen">
+          <span className="ui-country-name">{value}</span>
           <button
             type="button"
-            className="welcome-link"
+            className="pp-link"
             onClick={() => {
               setTyped("");
               setOpen(true);
@@ -24,17 +26,19 @@ export function CountryPicker({ value, onChange, label = "Country" }: { value: s
           >
             Change
           </button>
-        </div>
+        </span>
       </div>
     );
   }
 
   return (
-    <div className="ofc-lbl" style={{ position: "relative" }}>
-      <label htmlFor={id}>{label}</label>
+    <div className="pp-field">
+      <label className="ui-label" htmlFor={id}>
+        {label}
+      </label>
       <input
         id={id}
-        className="ofc-input"
+        className="ui-field"
         value={typed}
         placeholder="Type a few letters, e.g. Ugan"
         autoComplete="off"
@@ -51,7 +55,7 @@ export function CountryPicker({ value, onChange, label = "Country" }: { value: s
         }}
       />
       {typed.trim() ? (
-        <div id={`${id}-list`} role="listbox" className="pb-card" style={{ marginTop: 6, padding: 4, display: "flex", flexDirection: "column" }}>
+        <div id={`${id}-list`} role="listbox" className="ui-card ui-country-list">
           {matches.length ? (
             matches.map((country) => (
               <button
@@ -59,8 +63,7 @@ export function CountryPicker({ value, onChange, label = "Country" }: { value: s
                 type="button"
                 role="option"
                 aria-selected={country === value}
-                className="ofc-row"
-                style={{ textAlign: "left", font: "inherit", fontWeight: 500, padding: "10px 12px", background: "none", border: 0, borderRadius: 10 }}
+                className="ui-country-option"
                 onClick={() => {
                   onChange(country);
                   setOpen(false);
@@ -70,7 +73,7 @@ export function CountryPicker({ value, onChange, label = "Country" }: { value: s
               </button>
             ))
           ) : (
-            <p className="pb-quiet" style={{ margin: 0, padding: "10px 12px", fontSize: 14, fontWeight: 400 }}>No country by that name.</p>
+            <p className="pp-quiet ui-country-none">No country by that name.</p>
           )}
         </div>
       ) : null}

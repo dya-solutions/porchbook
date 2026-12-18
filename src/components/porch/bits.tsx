@@ -2,8 +2,6 @@ import { askLine } from "@/lib/porch/line-call";
 import { crackOverlay, creak, shatterCard, smash } from "@/components/porch/shatter";
 import { PresenceDot } from "@/components/porch/porch-online";
 import { isDoNotDisturb } from "@/lib/porch/presence-store";
-import { LitePhoto } from "@/components/porch/lite-bits";
-import { PhotoViewer } from "@/components/porch/photo-viewer";
 import { playBendSound, playButtonSound, stopBendSound } from "@/lib/porch/button-sound-play";
 import { CallIcon } from "@/components/porch/call-icons";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
@@ -186,30 +184,6 @@ export function PostWindow({
       {children}
       {/* The butterfly on post cards was the old logo: off with the old looks (brand sweep, 8 Dec 2026). */}
     </article>
-  );
-}
-
-export function KeptPhoto({ src, compact = false, title = "" }: { src: string; compact?: boolean; title?: string }) {
-  // Tap to see it full-screen (pinch or double-tap to zoom).
-  const [open, setOpen] = useState(false);
-  return (
-    <LitePhoto>
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      className={`kept-photo mt-3 max-w-full cursor-zoom-in rounded-2xl object-contain ${compact ? "max-h-28" : "max-h-[42vh]"}`}
-      onClick={(event) => {
-        event.stopPropagation();
-        setOpen(true);
-      }}
-      onContextMenu={(event) => event.preventDefault()}
-      onDragStart={(event) => event.preventDefault()}
-    />
-    {open ? <PhotoViewer src={src} title={title} onClose={() => setOpen(false)} /> : null}
-    </LitePhoto>
   );
 }
 

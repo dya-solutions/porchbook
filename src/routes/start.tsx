@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { StartPorch } from "@/components/porch/start-porch";
+import { StartPorch } from "@/screens/platform/start-porch";
 
-/** Start a porch (decision 44): inside the app. Signed out, it shows Log in / Create account. */
+/** R6 (18 Dec 2026): Start a porch (decision 44). Signed out, it shows Log in / Create account. */
 export const Route = createFileRoute("/start")({
   component: StartPorch,
 });

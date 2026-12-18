@@ -1,28 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppFrame } from "@/frame/app-frame";
-import { DeskOffice } from "@/components/porch/office-desk-view";
+import { OfficePage, type OfficeSearch } from "@/screens/offices/offices";
 
-type Search = { member: string; room: string; request?: number; mine?: number; team?: boolean };
-
+// R6 (18 Dec 2026): each view of an office has its own address, so the phone's Back goes back one step:
+// ?room= (a member's form), ?mine= (my request), ?request= (the team's view), ?team=1 (team chat),
+// ?v=docs|people|settings and ?doc= (a document's comments).
 export const Route = createFileRoute("/offices/$officeKey")({
-  validateSearch: (search: Record<string, unknown>): Search => ({
+  validateSearch: (search: Record<string, unknown>): OfficeSearch => ({
     member: typeof search.member === "string" ? search.member : "",
     room: typeof search.room === "string" ? search.room : "",
-    // 12 Dec 2026 (Part B): open a request (team), my own request, or the team chat straight away.
     request: Number(search.request) > 0 ? Number(search.request) : undefined,
     mine: Number(search.mine) > 0 ? Number(search.mine) : undefined,
     team: search.team === 1 || search.team === "1" || search.team === true ? true : undefined,
+    v: search.v === "docs" || search.v === "people" || search.v === "settings" ? search.v : undefined,
+    doc: typeof search.doc === "string" && search.doc ? search.doc.slice(0, 120) : undefined,
   }),
-  component: OfficePage,
+  component: OfficeRoute,
 });
 
-function OfficePage() {
+function OfficeRoute() {
   const { officeKey } = Route.useParams();
-  const { request, mine, team } = Route.useSearch();
-  const key = officeKey === "prayer" ? "pastor" : officeKey;
+  const search = Route.useSearch();
   return (
     <AppFrame>
-      <DeskOffice key={`${key}:${request ?? ""}:${mine ?? ""}:${team ?? ""}`} officeKey={key} start={{ request, mine, team }} />
+      <OfficePage officeKey={officeKey} search={search} />
     </AppFrame>
   );
 }

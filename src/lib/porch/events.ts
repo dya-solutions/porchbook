@@ -67,6 +67,9 @@ export type PorchEvent = {
   mine: Rsvp;
   travel: Travel | null;
   past: boolean;
+  /** Travel & stay, hotels and the guest board: extras an admin turns on for a big event (conference,
+   *  crusade). Off for a new event. An older event that already has hotels or travel plans keeps them. */
+  extras: boolean;
 };
 
 let ready = false;
@@ -77,6 +80,7 @@ async function ensure(sql: Sql) {
     const done = await sql.query<{ key: string }>("select key from porch_flags where key = 'events-v1'");
     if (done.length) {
       await tagEvents(sql);
+      await extrasColumn(sql);
       ready = true;
       return;
     }
@@ -141,8 +145,21 @@ async function ensure(sql: Sql) {
   await sql.query("create table if not exists porch_flags (key text primary key)");
   await sql.query("insert into porch_flags (key) values ('events-v1') on conflict (key) do nothing");
   await tagEvents(sql);
+  await extrasColumn(sql);
   ready = true;
 }
+
+/** 18 Dec 2026: each event's extras switch. Empty for events made before it (see extrasOn). */
+async function extrasColumn(sql: Sql) {
+  const done = await sql.query<{ key: string }>("select key from porch_flags where key = 'events-extras-v1'");
+  if (done.length) return;
+  await sql.query("alter table pb_events add column if not exists extras boolean");
+  await sql.query("insert into porch_flags (key) values ('events-extras-v1') on conflict (key) do nothing");
+}
+/** On when the admin turned them on; for an event from before the switch, on only if it already has
+ *  hotels or travel plans (nothing anyone entered is hidden). Nothing saved is changed. */
+const extrasOn = (e: string) =>
+  `coalesce(${e}.extras, exists (select 1 from pb_hotels h where h.event_id = ${e}.id and not h.dropped) or exists (select 1 from pb_event_travel t where t.event_id = ${e}.id))`;
 
 /** Events belong to a church porch; hotels, rooms, answers and travel follow their event (Stage 3b). */
 async function tagEvents(sql: Sql) {
@@ -234,8 +251,8 @@ export const listEvents = createServerFn({ method: "POST" })
     const sql = await getSql();
     const me = await who(sql, context.userId);
     const today = kampalaToday();
-    const rows = await sql.query<{ id: number; title: string; starts_on: string; ends_on: string; venue: string; gates: string; about: string; flyer: string; yes: string | number; maybe: string | number; mine: string | null }>(
-      `select e.id, e.title, e.starts_on, e.ends_on, e.venue, e.gates, e.about,
+    const rows = await sql.query<{ id: number; title: string; starts_on: string; ends_on: string; venue: string; gates: string; about: string; flyer: string; yes: string | number; maybe: string | number; mine: string | null; extras: unknown }>(
+      `select e.id, e.title, e.starts_on, e.ends_on, e.venue, e.gates, e.about, ${extrasOn("e")} as extras,
               case when e.flyer <> '' then left(md5(e.flyer), 16) else '' end as flyer,
               (select count(*) from pb_event_rsvp r where r.event_id = e.id and r.answer = 'yes') as yes,
               (select count(*) from pb_event_rsvp r where r.event_id = e.id and r.answer = 'maybe') as maybe,
@@ -264,6 +281,7 @@ export const listEvents = createServerFn({ method: "POST" })
         mine,
         travel: travel ? toTravel(travel) : null,
         past: (r.ends_on || r.starts_on) < today,
+        extras: boolish(r.extras),
       };
     });
     return { events, founder: me.founder, board: me.board };
@@ -323,8 +341,9 @@ export const saveTravel = createServerFn({ method: "POST" })
     if (data.leaveAt && data.leaveAt <= data.arriveAt) return { ok: false as const, error: "There's an error in your dates entry. Please check it." };
     const sql = await getSql();
     await ensure(sql);
-    const event = await sql.query<{ id: number }>("select id from pb_events where id = $1 and not dropped and porch_id = my_porch($2)", [data.eventId, context.userId]);
+    const event = await sql.query<{ id: number; extras: unknown }>(`select e.id, ${extrasOn("e")} as extras from pb_events e where e.id = $1 and not e.dropped and e.porch_id = my_porch($2)`, [data.eventId, context.userId]);
     if (!event.length) return { ok: false as const, error: "That event is gone." };
+    if (!boolish(event[0].extras)) return { ok: false as const, error: "Travel and stay aren't open for this event." };
     const before = await sql.query<TravelRow>("select * from pb_event_travel where event_id = $1 and user_id = $2", [data.eventId, context.userId]);
     const was = before[0] ? toTravel(before[0]) : null;
     let stay: Travel["stay"] = "none";
@@ -381,6 +400,7 @@ export const saveEvent = createServerFn({ method: "POST" })
       about: text(raw.about, 1500),
       flyer,
       keepFlyer: raw.keepFlyer === true,
+      extras: raw.extras === true,
     };
   })
   .handler(async ({ context, data }) => {
@@ -402,11 +422,11 @@ export const saveEvent = createServerFn({ method: "POST" })
     if (data.id) {
       await sql.query(
         `update pb_events set title = $2, starts_on = $3, ends_on = $4, venue = $5, gates = $6, about = $7,
-           flyer = case when $9 then flyer else $8 end where id = $1 and porch_id = my_porch($10)`,
-        [data.id, data.title, data.startsOn, endsOn, data.venue, data.gates, data.about, data.flyer, data.keepFlyer, context.userId],
+           flyer = case when $9 then flyer else $8 end, extras = $11 where id = $1 and porch_id = my_porch($10)`,
+        [data.id, data.title, data.startsOn, endsOn, data.venue, data.gates, data.about, data.flyer, data.keepFlyer, context.userId, data.extras],
       );
     } else {
-      await sql.query("insert into pb_events (porch_id, title, starts_on, ends_on, venue, gates, about, flyer) values (my_porch($8), $1, $2, $3, $4, $5, $6, $7)", [
+      await sql.query("insert into pb_events (porch_id, title, starts_on, ends_on, venue, gates, about, flyer, extras) values (my_porch($8), $1, $2, $3, $4, $5, $6, $7, $9)", [
         data.title,
         data.startsOn,
         endsOn,
@@ -415,6 +435,7 @@ export const saveEvent = createServerFn({ method: "POST" })
         data.about,
         data.flyer,
         context.userId,
+        data.extras,
       ]);
     }
     return { ok: true as const };

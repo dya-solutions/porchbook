@@ -8,7 +8,7 @@ import { actAs, ministryHome, ministryTeamMessages, sendMinistryTeamMessage } fr
 import { formatWhen } from "@/lib/porch/model";
 import { initialsOf } from "@/components/porch/pb-shell";
 import type { Account } from "@/components/porch/account-screens";
-import { ManageDashboard } from "@/components/porch/manage";
+import { ManageScreen } from "@/screens/manage/manage";
 import { PorchPage } from "@/screens/porch/public";
 
 async function switchTo(porchId: number) {
@@ -95,6 +95,7 @@ export function MinistryShell({ account, me }: { account: Account; me: { id: str
   const ministry = account.acting;
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const viewing = pathname.startsWith("/porch/") ? Number(pathname.split("/")[2]) || 0 : 0;
+  const manageAt = useRouterState({ select: (state) => state.location.search as { s?: string; f?: string } });
   useEffect(() => {
     ministryHome()
       .then((result) => {
@@ -137,7 +138,7 @@ export function MinistryShell({ account, me }: { account: Account; me: { id: str
         </div>
       ) : (
         <div className="ministry-manage">
-          <ManageDashboard />
+          <ManageScreen section={manageAt.s} filter={manageAt.f} />
           <button type="button" className="pb-btn2" style={{ margin: "0 16px 24px", width: "calc(100% - 32px)" }} onClick={() => void switchTo(0)}>
             Continue as me
           </button>

@@ -42,6 +42,7 @@ import { latestBuild, seedOf, useManage, useNewVersion, usePlatform, useRemoved,
 import { useAppStart, useWarmForPerson } from "./app-start";
 import { usePorchLook, usePorchLookKnown } from "./look";
 import { isRebuilt, onMainTab, parentOf, REFRESH_EVENT, screenName } from "./nav";
+import { parentPage, type ParentPage } from "./parent-page";
 import { Bell } from "@/screens/porch/bell";
 import { ScreenGuard } from "./problem";
 
@@ -282,7 +283,10 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   const showBack = !onMainTab(pathname) || openLayers > 0;
   const goBack = () => {
     if (openLayers > 0 || canGoBack()) window.history.back();
-    else {
+    else if (parentPage()) {
+      const page = parentPage() as ParentPage;
+      void navigate({ to: page.to as never, params: page.params as never, search: page.search as never });
+    } else {
       const to = parentOf(pathname);
       const where = pathname.startsWith("/public/") ? { room: "all", view: "public" } : to === "/" ? { room: "all" } : undefined;
       void navigate({ to: to as never, search: where as never });

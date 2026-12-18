@@ -188,14 +188,15 @@ function BrightnessChoice() {
   );
 }
 
-/** Porchbook Lite: smaller pictures, fewer extras, less data. */
+/** Porchbook Lite (this phone only): photos in posts wait for a tap, the devotional shows without its
+ *  picture, and a closed Rhemaclip video is let go at once. Nothing else changes. */
 function LiteChoice() {
   const lite = useLite();
   return (
     <div className="pp-setting pp-switch-row">
       <span className="pp-menu-words">
         <span className="pp-setting-name">Porchbook Lite</span>
-        <span className="pp-menu-hint">Uses less data: smaller pictures, fewer extras</span>
+        <span className="pp-menu-hint">Uses less data: photos in posts wait for a tap, and the devotional shows without its picture.</span>
       </span>
       <button type="button" role="switch" aria-checked={lite} aria-label="Porchbook Lite" className="pp-switch" onClick={() => setLite(!lite)} />
     </div>

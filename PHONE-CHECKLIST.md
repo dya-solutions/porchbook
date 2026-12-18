@@ -157,3 +157,29 @@ The automatic tests can't feel these things. Write down the number of anything t
     "Tell us what you enjoy most" sends too.
 67. **Tablet or computer:** People, a profile, Tour, Events, an event and My details sit in one centred
     column, in Light and in Dark.
+
+## Notebook, events, Lite, Offices, Manage and Platform (R6, 18 Dec 2026)
+68. **Notebook typing:** Read → My notebook → New note. The cursor starts in the title; type a title, tap the
+    words and type: nothing jumps back into the title. Wait: it says "Synced". Turn data off, write more, Back:
+    "Offline · saved on this phone"; data on: "Synced" by itself.
+69. **A normal event:** Tour → Events → open an ordinary event. Only the flyer, details, Open in Maps, I'm going,
+    Add to calendar and Share: no travel & stay, no hotels, no guest board.
+70. **A big event (admin):** Edit an event, switch on "Big event extras", Save. Now Plan travel & stay, Hotels
+    & rooms and the Guest board are there. Switch it off again: they go.
+71. **Porchbook Lite:** Your account → Porchbook Lite: the line under it says in plain words what it does.
+72. **Offices:** the Offices tab shows each office as a card. Open one: its team and "How can we help?". Send
+    a message; it shows under your requests as Sent. Back goes to Offices. Only one Back arrow on every page.
+73. **An office's team (a head or team member):** on the office page, Requests (New / Assigned to me / All
+    open / Done), open a request, reply; Team chat; Documents (upload a PDF, open it); The team; Settings.
+74. **Manage:** each tab opens (Overview, Members, Tour, Offices, Public page, Invite, Settings, Reports). The
+    church name and your level sit side by side at the top without touching.
+75. **Manage → Settings:** a list of 9. Open Country, Accent colour (pick one: the badge changes at once),
+    Devotional, Admins, Branches, Sounds, Rhemaclip, Edit words, Storage. Back always returns to the list.
+76. **Invite:** Copy invite link says Copied; Show it big: the QR fills the screen with the code under it in
+    white; Close (or the phone's Back) closes it.
+77. **Platform (owner):** Waiting for approval, All porches, Assign a Lead admin, Blocked attempts, Photos and
+    uploads, Storage. Someone else opening /platform sees only "The Platform is for Porchbook's owners".
+78. **Start a porch:** Your account → Start a porch. Church / Ministry, name, country, "This is a branch". Don't
+    finish it (Back). Signed out, the same address shows Log in / Create account.
+79. **Prayer music (admin):** Tour → "Change prayer music": Play, Upload, Paste a link with Preview, Remove.
+80. **Tablet or computer:** Offices, an office, Manage, Settings and Platform in Light and in Dark.

@@ -36,7 +36,13 @@ async function syncNow(me: string) {
   const loaded = true;
   if (result.offline) setSync({ status: "offline", loaded: state.loaded || everSynced(me) });
   else if (!result.ok) setSync({ status: "problem", problem: result.error, loaded, both: state.both + result.both });
-  else setSync({ status: waitingToSync(me) ? "saving" : "synced", problem: "", loaded, both: state.both + result.both });
+  else {
+    // "Synced" only when the account has answered for every change on this phone. Words typed while
+    // a save was on its way are sent straight after (not left for the 30-second retry).
+    const waiting = waitingToSync(me);
+    setSync({ status: waiting ? "saving" : "synced", problem: "", loaded, both: state.both + result.both });
+    if (waiting) syncSoon(me);
+  }
 }
 /** After a change: saved on the phone at once, sent a moment later. */
 function syncSoon(me: string) {
@@ -297,9 +303,14 @@ export function NoteEditor({ noteId }: { noteId: string }) {
     setPinned(note?.pinned ?? false);
     const body = note?.body ?? "";
     if (editor.current) editor.current.innerHTML = marksToHtml(body, () => "");
-    if (!note?.title && !note?.body) after("notebook:focus", 60, () => titleBox.current?.focus());
+    // A new, empty note starts in the title, unless the person has already tapped somewhere else.
+    // (A plain timer: the shared clock ticks once a second, and a late jump moved the cursor mid-word.)
+    const toTitle = !note?.title && !note?.body ? window.setTimeout(() => {
+      const now = document.activeElement;
+      if (!now || now === document.body) titleBox.current?.focus();
+    }, 60) : 0;
     const ids = pictureIds(body);
-    if (!ids.length) return;
+    if (!ids.length) return () => window.clearTimeout(toTitle);
     let live = true;
     const made: string[] = [];
     void pictureSources(me.id, ids).then((shown) => {
@@ -317,6 +328,7 @@ export function NoteEditor({ noteId }: { noteId: string }) {
       });
     });
     return () => {
+      window.clearTimeout(toTitle);
       live = false;
       made.forEach((url) => URL.revokeObjectURL(url));
     };
@@ -347,9 +359,14 @@ export function NoteEditor({ noteId }: { noteId: string }) {
     setFull(!ok);
     syncSoon(me.id);
   }, [me.id]);
+  // Kept on the phone a moment after the last key (a plain timer: the shared clock ticks once a second,
+  // which left up to ~1.4 s of words only on the screen; closing the app then lost them).
+  const keepTimer = useRef(0);
   const keep = useCallback(() => {
-    after("notebook:keep", 350, keepNow);
+    window.clearTimeout(keepTimer.current);
+    keepTimer.current = window.setTimeout(keepNow, 300);
   }, [keepNow]);
+  useEffect(() => () => window.clearTimeout(keepTimer.current), []);
 
   const back = () => {
     keepNow();
