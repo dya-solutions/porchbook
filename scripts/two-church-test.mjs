@@ -2315,7 +2315,7 @@ try {
       pr.evaluate(() => {
         const a = document.getElementById("pb-bg-player");
         const md = navigator.mediaSession?.metadata;
-        const mini = document.querySelector(".mini-player");
+        const mini = document.querySelector(".fr-player");
         const nav = document.querySelector(".fr-menu");
         const m = mini?.getBoundingClientRect();
         const n = nav?.getBoundingClientRect();
@@ -2336,11 +2336,11 @@ try {
     const started = await state();
     record("sanity", "prayer", "Pray plays the church's own uploaded music through the ONE real <audio> player, looping (no YouTube player anywhere)", started.playing && started.tag === "AUDIO" && started.loop && /^\/api\/prayer-music\?v=/.test(started.src) && (await pr.locator("iframe[src*='youtube']").count()) === 0, JSON.stringify(started));
     // The bar and the Pray door show the same truth, and the bar's buttons control the same sound.
-    await pr.locator(".mini-player [aria-label='Pause']").click({ timeout: 5000 }).catch(() => {});
+    await pr.locator(".fr-player [aria-label='Pause']").click({ timeout: 5000 }).catch(() => {});
     await wait(700);
     const barPaused = await state();
     const doorSays = await pr.locator(".pray-cell").first().innerText().catch(() => "");
-    await pr.locator(".mini-player [aria-label='Play']").click({ timeout: 5000 }).catch(() => {});
+    await pr.locator(".fr-player [aria-label='Play']").click({ timeout: 5000 }).catch(() => {});
     await wait(1200);
     const barPlays = await state();
     record("sanity", "prayer", "…the mini-player bar's Pause and Play control that same sound, and the bar and the Pray door always say the true state", !barPaused.playing && /Paused/.test(barPaused.mini) && /^Pray\b/.test(doorSays) && barPlays.playing && /Playing/.test(barPlays.mini), `${JSON.stringify(barPaused)} door=${JSON.stringify(doorSays)} ${JSON.stringify(barPlays)}`);
@@ -2390,7 +2390,7 @@ try {
     await pr.getByText(/^Pray\b/).first().click({ timeout: 8000 }).catch(() => {});
     await wait(2000);
     const second = await state();
-    await pr.locator(".mini-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
+    await pr.locator(".fr-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
     await wait(900);
     const stoppedInApp = await state();
     record("sanity", "prayer", "…and the mini-player's Stop in the app stops it cleanly too", second.playing && !stoppedInApp.playing && !stoppedInApp.mini && !stoppedInApp.title, `${JSON.stringify(second)} ${JSON.stringify(stoppedInApp)}`);
@@ -2422,7 +2422,7 @@ try {
     const builtIn = await state();
     const builtInText = await pr.locator(".pf-page section[aria-label^='Your church']").innerText().catch(() => "");
     record("sanity", "prayer", "…Remove goes back to Porchbook's built-in music, and Play there plays it in the same player", /Porchbook's quiet prayer music/.test(builtInText) && builtIn.playing && /prayer-quiet\.mp3/.test(builtIn.src) && /Praying/.test(builtIn.mini), JSON.stringify(builtIn));
-    await pr.locator(".mini-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
+    await pr.locator(".fr-player [aria-label='Stop']").click({ timeout: 5000 }).catch(() => {});
     await pr.close().catch(() => {});
     // A member who isn't an admin has no such button; Manage → Tour → Pray → Edit opens the same page.
     const memberDoor = await abe.page.evaluate(async () => {
@@ -3764,7 +3764,7 @@ try {
       return pg;
     };
     const ap = await open(abe, "/?room=all");
-    const shell = await ap.evaluate(() => ({ rebuilt: Boolean(document.querySelector(".fr-scroll.is-rebuilt .po-screen")), legacy: Boolean(document.querySelector(".pb-legacy .po-screen")), sees: document.body.innerText.includes("A private post in Porch A") }));
+    const shell = await ap.evaluate(() => ({ rebuilt: Boolean(document.querySelector(".fr-scroll .po-screen")), legacy: Boolean(document.querySelector(".pb-legacy, .is-rebuilt, link[href*='styles'], link[href*='pb-']")), sees: document.body.innerText.includes("A private post in Porch A") }));
     record("sanity", "feed", "R2: My porch is the rebuilt screen (no old-screen adapter) and Abe sees Ann's post", shell.rebuilt && !shell.legacy && shell.sees, JSON.stringify(shell));
     const chips = await ap.evaluate(() => {
       const row = document.querySelector(".po-feed .ui-chips");

@@ -2013,6 +2013,30 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **MOVE-TO-RAILWAY.md, section 5a:** our Blob store, connected with BLOB_STORE_ID and Vercel's own sign-in (no key), **can't be reached from Railway**. Options: a read-write key if Vercel offers one for the existing connection (a stopgap, with the free plan's 10 GB a month), or **move the files to Cloudflare R2** (recommended: free up to 10 GB stored, downloads free). Plan: R2 as its own small stage right after R9, while still on Vercel, then Railway.
 - **Undo point:** tag `undo-22dec-r8`.
 
+### 63. R9: Final sweep, the rebuild is finished (22–23 Dec 2026)
+- **Checked first:** the R8 phone check results (95–105) weren't in JT's message; JT to send them. The old calls code stays: it's before 26 Dec, so it's removed after that once JT confirms New calls had no problems.
+- **No original code left in the screens, the frame, the shared parts or the styles:**
+  - Deleted: `styles.css`, `pb.css` and the Tailwind file (and the Tailwind packages), the old-screen adapter in the frame, `components/porch/` (bits, brand-logo, button-sound, faq-view, keep-running, lite-bits, mini-player, not-found, pb-shell, photo-viewer, porch-online, rhema, sheet, words, shatter) and `lib/error-component.tsx`.
+  - Written fresh: Edit words (`ui/words.tsx`), icons, brand logo, photo viewer (now with Escape and a Close button), brightness, button sound, the Lite offer, the mini-player, the Rhemaclip (`frame/`), Keep Porchbook running, and the help pages: FAQ, Privacy (same words), the invite link, Not found and the problem screen (`screens/help/`).
+  - The few old style rules still in use moved into `porch.css` (sections 0 and 12). The phone now downloads 132 KB of styles in two files instead of about 200 KB in four.
+  - **Fixed on the way:** "Keep Porchbook running" in Your account had done nothing since 13 Dec; it opens its guide again.
+- **Still original, and why** (HEALTH.md section 2): the server code (kept by plan), the old calls (until JT confirms), the "engines" that only work things out (Bible search, Strong's, the PDF reader, note formatting, sounds), and the sign-in plumbing. In R9 the small shared helpers (back steps, refresh-in-place, "on the porch now", Lite, message sound, the saved invite) report their failures and keep settings through the one phone-settings helper; unused helpers were removed.
+- **No more hidden failures on the phone side:** the R8 sign-in screens, book covers, "on the porch now", saving your place before a refresh and closing a panel now report problems to the problem log instead of ignoring them. The ones left quiet are explained in the code (an unreadable saved setting, a phone that lacks a feature, autoplay refused).
+- **Consistency pass** (pictures of every screen on phone, tablet and desktop in Light and Dark: `../before-r9/`, `../after-r9/`, 618 each):
+  - Links, switches and an event's description are now finger-sized (44 px); the audit's "too small" list for these is down to zero.
+  - The invite-link page no longer draws differently on the server and the phone (6 warnings → 0).
+  - On a tablet or computer an open chat sits beside the list again (R9's frame change had stacked them; the two-church test caught it).
+  - "Only your church's founder…" notes now say "admins", like everywhere else. Admin wording appears only on admin screens or in "only admins can…" notes.
+  - Nothing covers the menu bar except the full-screen call, by design.
+- **Security recap:**
+  - *Who you are:* re-checked every server action. One gap closed: a phone could still set its own profile name and picture (for example a picture from an outside address). Now the name and picture come from the sign-in, like the email. New test: "a phone can't set its own picture to an outside address".
+  - *Church separation and private files:* the two-church test's isolation and private-file checks all pass.
+  - *Sign-out wiping the phone:* passes (sign-out, switching people, offline notes).
+  - *Live database:* every script that can reach it goes through `live-guard.mjs` (read-only without `--yes`); only Vercel's own build writes set-up automatically.
+- **HEALTH.md rewritten** for the finished app; **PHONE-CHECKLIST.md** cut from 105 checks to 25 (about 15 minutes).
+- **Tests:** two-church test **677 passed, 0 failed** (one run before had 4 timing failures with the computer at 91% load; the same steps pass on their own). npm test 43 pass. The picture script now retries a first call that fails while the test copy is still starting, names any too-small buttons, and takes a list of screens.
+- **Undo point:** tag `undo-23dec-r9`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

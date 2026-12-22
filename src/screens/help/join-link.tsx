@@ -2,6 +2,7 @@
 // phone, then opens the app: someone new sees "You're invited", makes an account, confirms the email and
 // lands on the join form; someone signed in with no church goes straight to the join form. Someone
 // already in a church is told so (one church each), and the code isn't kept.
+import { useSyncExternalStore } from "react";
 import { Link, Navigate } from "@tanstack/react-router";
 import { accountState } from "@/lib/porch/membership";
 import { cleanCode } from "@/lib/porch/porch-join";
@@ -11,14 +12,25 @@ import { keepJoinCode } from "@/screens/sign-in/join-code";
 import { BrandLoading } from "@/ui/brand-logo";
 import { HelpPage } from "./help-page";
 
+/** False while the server draws the page and during the phone's first drawing, so both match. */
+function useOnPhone() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
+}
+
 export function JoinLink({ code }: { code: string }) {
+  const onPhone = useOnPhone();
   const { user, isPending } = useCurrentUserState();
   const me = useData(
     user ? `account:${user.id}` : null,
     () => accountState({ data: { displayName: user?.displayName ?? "", email: user?.primaryEmail ?? null } }),
     { fresh: 60_000, what: "your account" },
   );
-  if (isPending || (user && !me.data && !me.problem)) return <BrandLoading />;
+  // The server can't know who is signed in on this phone: it (and the first drawing) shows the loading logo.
+  if (!onPhone || isPending || (user && !me.data && !me.problem)) return <BrandLoading />;
   // Signed out, not in a church yet, or the check couldn't be made: keep the code and go on. The join
   // form checks membership again on the server, so nothing is decided on the phone alone.
   if (!user || !me.data?.member) {

@@ -1887,7 +1887,8 @@ html.pb-dark .po-quiet a {
     display: flex;
     flex-direction: column;
   }
-  .fr-scroll:has(.ch-panels) > div {
+  /* R9: a screen wrapper between the frame and the panels (if any) stretches; the panels keep their grid */
+  .fr-scroll:has(.ch-panels) > div:not(.ch-panels):has(.ch-panels) {
     flex: 1;
     min-height: 0;
     display: flex;
@@ -4400,6 +4401,10 @@ html.pb-dark .nb-sheet div:has(> .nb-box.is-done) {
   font-size: 13px;
 }
 .pp-link {
+  /* R9: a full finger-sized tap area around the words */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -4815,13 +4820,15 @@ html.pb-dark .nb-sheet div:has(> .nb-box.is-done) {
   gap: var(--gap-3);
 }
 .pp-switch {
+  /* R9: the tap area is 64 × 44; the see-through edge keeps the switch itself 52 × 32 */
   position: relative;
   flex: none;
-  width: 52px;
-  height: 32px;
-  border: 0;
-  border-radius: 16px;
+  width: 64px;
+  height: 44px;
+  border: 6px solid transparent;
+  border-radius: 22px;
   background: var(--pb-border);
+  background-clip: padding-box;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -5087,6 +5094,7 @@ html.pb-dark .nb-sheet div:has(> .nb-box.is-done) {
   text-align: left;
   white-space: pre-line;
   cursor: pointer;
+  min-height: 44px; /* R9: finger-sized even when it is one line */
 }
 .tr-about.is-open {
   display: block;

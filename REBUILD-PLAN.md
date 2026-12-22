@@ -129,4 +129,4 @@ sign-in and owner check in R3; **their links become signed and short-lived in R4
 | R6 Offices, Manage, Platform | Done 18 Dec 2026 (see CHANGES.md #59) | `undo-18dec-r6` |
 | R7 Calls | Done (beside the usual calls until proven) | `undo-18dec-r7` |
 | R8 Sign-in | Done (22 Dec 2026) | `undo-22dec-r8` |
-| R9 Final sweep | Not started | |
+| R9 Final sweep | Done (23 Dec 2026) | CHANGES.md #63: no original screen, frame or style code; HEALTH.md rewritten; checklist cut to 25 |
