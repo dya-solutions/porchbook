@@ -5,6 +5,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 function clip(value: string, max: number): string {
   return value.trim().slice(0, max);
@@ -149,7 +150,8 @@ async function readClip(value: string): Promise<SavedClip | { error: string }> {
   return { error: "Paste a YouTube, TikTok, or Instagram link." };
 }
 
-async function ensureRhema(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ensureRhema(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists rhema_clip (
       id integer primary key,
@@ -233,6 +235,7 @@ export const setRhema = createServerFn({ method: "POST" })
   });
 
 export async function ensurePrayer(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists prayer_track (
       id integer primary key,

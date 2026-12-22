@@ -6,6 +6,7 @@ import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
 import { readLibrary, type LibraryPages } from "@/lib/porch/pdf-book";
+import { setupDone } from "@/lib/setup-state";
 
 function clip(value: string, max: number): string {
   return value.replace(/[\u0000-\u0008\u000b\u000e-\u001f]/g, "").trim().slice(0, max);
@@ -202,7 +203,8 @@ async function shelfPorch(sql: Awaited<ReturnType<typeof getSql>>, userId: strin
   return porch;
 }
 
-async function ready(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ready(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (!preparing) {
     preparing = prepare(sql).catch((error) => {
       preparing = null;

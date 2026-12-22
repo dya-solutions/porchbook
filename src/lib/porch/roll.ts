@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 function clip(value: string, max: number): string {
   return value.trim().slice(0, max);
@@ -27,7 +28,8 @@ function parseSeed(input: unknown): Seed {
   };
 }
 
-async function ensureRoll(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ensureRoll(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists removed_members (
       user_id text primary key,

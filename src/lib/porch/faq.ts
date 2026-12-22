@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
+import { setupDone } from "@/lib/setup-state";
 
 export type FaqItem = { id: number; section: string; question: string; answer: string; sort: number; check: boolean };
 
@@ -121,7 +122,8 @@ const NOW_TRUE_N2N3: [question: string, oldAnswers: string[], newQuestion: strin
 const ACT_AS_QUESTION: [question: string, answer: string] = ["How do I act as my ministry?","If you run a ministry, tap your picture or the porch badge at the top and choose Continue as [your ministry]. A dark bar at the top shows that you're acting as the ministry. Tap Continue as me to come back. While you act as a ministry, your church's private porch is closed, so the two never mix."];
 
 let ready: Promise<void> | null = null;
-function ensure(sql: Sql) {
+export function ensure(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
     await sql.query(`create table if not exists faq_items (
       id serial primary key,

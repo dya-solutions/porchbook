@@ -14,6 +14,7 @@ import { touchProfile } from "@/lib/porch/api";
 import { ministryTypeName } from "@/lib/porch/porch-kinds";
 import { capitalWords } from "@/lib/porch/capitals";
 import { dialFor, fullPhone } from "@/lib/porch/phone";
+import { setupDone } from "@/lib/setup-state";
 
 /** What the church asks for, and the one line that says why (decision 17). */
 export const DETAIL_FIELDS = [
@@ -56,7 +57,8 @@ function checkDetails(details: MemberDetails): string {
 }
 
 let ready: Promise<void> | null = null;
-function ensure(sql: Sql) {
+export function ensure(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   // Set-up runs as the database owner (it tidies across churches); the lock applies to the rest.
   ready ??= (async () => {
     const { asOwner } = await import("@/lib/db");

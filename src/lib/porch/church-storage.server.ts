@@ -10,6 +10,7 @@
 // 12 Dec 2026): an office book page's PDF, and its saved head-of-office copy when that is a different file.
 import type { Sql } from "@/lib/db";
 import { isStoredInBlob, storedSize } from "@/lib/porch/stored-file.server";
+import { setupDone } from "@/lib/setup-state";
 
 export const MB = 1024 * 1024;
 export const DEFAULT_ALLOWANCE_MB = 150;
@@ -60,7 +61,8 @@ async function placeReady(sql: Sql, place: Place): Promise<boolean> {
   return true;
 }
 
-async function ensureAllowance(sql: Sql) {
+export async function ensureAllowance(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready.has("porches.storage_mb")) return;
   await sql.query("alter table porches add column if not exists storage_mb integer");
   ready.add("porches.storage_mb");

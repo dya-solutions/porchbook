@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import { CHAT_REACTS, type Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 const EDIT_MS = 15 * 60 * 1000;
 const DELETE_MS = 48 * 60 * 60 * 1000;
@@ -12,6 +13,7 @@ let ready = false;
 let opening: Promise<void> | null = null;
 
 export function ensureChat(sql: Sql): Promise<void> {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready) return Promise.resolve();
   opening ??= (async () => {
     await sql`alter table messages add column if not exists reply_to integer`;

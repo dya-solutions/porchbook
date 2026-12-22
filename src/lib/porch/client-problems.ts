@@ -6,11 +6,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { setupDone } from "@/lib/setup-state";
 
 type Sql = Awaited<ReturnType<typeof getSql>>;
 
 let ready: Promise<void> | null = null;
-function ensure(sql: Sql) {
+export function ensure(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
     await sql.query(`create table if not exists client_problems (
       id bigserial primary key,

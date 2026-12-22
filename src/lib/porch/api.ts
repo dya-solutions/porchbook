@@ -24,6 +24,7 @@ import {
   type ThreadPage,
   type ThreadSummary,
 } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 const PAGE = 20;
 
@@ -438,7 +439,8 @@ const POST_SELECT = `
 `;
 
 let askReady = false;
-async function ensurePostPhoto(sql: Sql) {
+export async function ensurePostPhoto(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (!askReady) {
     await sql`alter table posts add column if not exists asked_to text not null default ''`;
     await sql`alter table posts add column if not exists asked_seen boolean not null default false`;

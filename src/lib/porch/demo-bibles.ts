@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { shown } from "@/lib/porch/on-hold";
+import { setupDone } from "@/lib/setup-state";
 
 /**
  * Founder-only demo Bibles (proof of concept). Copyrighted translations are kept here, compressed,
@@ -13,7 +14,8 @@ const MAX = 3_000_000; // compressed, as base64
 
 const truthy = (value: unknown) => value === true || value === "t" || value === "true" || value === 1;
 
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists demo_bibles (
       id text primary key,

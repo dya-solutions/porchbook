@@ -3,6 +3,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { tablePdf, type PdfBlock } from "@/lib/porch/pdf-lite";
 import { porchTables } from "@/lib/porch/porch-foundation";
+import { setupDone } from "@/lib/setup-state";
 
 /**
  * Events: the founder (Media and Hospitality for now) adds events and hotels. Members say whether
@@ -73,7 +74,8 @@ export type PorchEvent = {
 };
 
 let ready = false;
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready) return;
   // Checked once ever: a flag says the tables are in place, so a cold start costs one quick read.
   try {

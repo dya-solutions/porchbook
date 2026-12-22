@@ -3,6 +3,8 @@
 // Each request is noted against the email address and against the device (its internet address,
 // which Vercel always passes on). On this computer, with no internet address, only the email counts.
 import { asOwner, getSql } from "@/lib/db";
+import { setupDone } from "@/lib/setup-state";
+import type { Sql } from "@/lib/db";
 
 /** How many in one hour. */
 export const LIMITS = {
@@ -17,9 +19,11 @@ export const LIMITS = {
 } as const;
 
 let ready: Promise<void> | null = null;
-async function ensure() {
+// 22 Dec 2026: the update set-up passes its own connection (asking getSql() there would wait on itself).
+export async function ensure(given?: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
-    const sql = await getSql();
+    const sql = given ?? (await getSql());
     await asOwner(async () => {
       await sql.query(`create table if not exists abuse_limits (
         id bigserial primary key,

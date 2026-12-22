@@ -11,6 +11,7 @@
  * - phones stay off the line until they make or answer a call, so the free limits are kept.
  */
 import { getSql, type Sql } from "@/lib/db";
+import { setupDone } from "@/lib/setup-state";
 
 /** A ring keeps waiting for the person to open Porchbook this long. */
 export const RING_SECONDS = 60;
@@ -21,6 +22,7 @@ type Message = Record<string, unknown>;
 
 let ready: Promise<void> | null = null;
 export function ensureLine(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
     await sql.query(
       `create table if not exists line_seats (

@@ -7,6 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
+import { setupDone } from "@/lib/setup-state";
 
 export type Devotional = { id: number; day: string; title: string; verse: string; reference: string; message: string; prayer: string };
 export type DevotionalCard = { id: number; day: string; title: string };
@@ -27,7 +28,8 @@ function todayOf(value: unknown): string {
 const dayOf = (value: unknown) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : "");
 
 let ready = false;
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready) return;
   // Read's own set-up adds porch_settings.devotion_source (and the rest of Read's tables). Without it,
   // a brand-new church's first devotional failed when nobody had opened Read yet.

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { myPorchId, porchTables } from "@/lib/porch/porch-foundation";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { setupDone } from "@/lib/setup-state";
 
 /**
  * Words the founder has reworded: headings, button labels and help lines, by key.
@@ -11,7 +12,8 @@ import { authMiddleware } from "@/lib/auth/middleware";
 const KEY = /^[a-z0-9][a-z0-9._-]{1,79}$/;
 
 let ready = false;
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready) return;
   await sql.query(`create table if not exists porch_words (
     key text primary key,

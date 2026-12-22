@@ -18,6 +18,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
+import { setupDone } from "@/lib/setup-state";
 
 export type Position = "head" | "deputy" | "secretary" | "member";
 export const POSITIONS: Position[] = ["head", "deputy", "secretary", "member"];
@@ -103,7 +104,8 @@ const words = (value: string) => value.replace(/\s+/g, " ").trim();
 
 // ---- set-up -----------------------------------------------------------------------------------
 let ready = false;
-async function ensure(sql: Sql, userId: string) {
+export async function ensure(sql: Sql, userId: string) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready) return;
   const { officesReady } = await import("@/lib/porch/offices");
   await officesReady(sql, userId);

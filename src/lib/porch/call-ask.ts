@@ -2,8 +2,10 @@
 // tables are kept, and /api/ring still tidies them when a call alert is dismissed. R7 removed the
 // on-screen check that asked about them every 2.5 seconds (it kept the database awake).
 import type { Sql } from "@/lib/db";
+import { setupDone } from "@/lib/setup-state";
 
 export async function ensureCallRing(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists call_rings (
       callee_id text primary key,

@@ -23,18 +23,37 @@ const box = new Map<string, string>();
 const { load, peek, subscribe, refreshData, resetData, retry, setData, setRetryDelaysForTests } = await import("./store.ts");
 const { setPhonePerson, phoneGet, phoneSet, forgetOldVersion } = await import("./phone.ts");
 const { every, after, stopAll, scheduled } = await import("./live.ts");
+const { serverAnswered, resetWaking } = await import("./waking.ts");
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 console.warn = () => undefined; // the reports are expected here
 
 afterEach(() => {
+  // The server counts as awake in these tests (the waking-up test below sets this itself).
+  serverAnswered();
   resetData();
   stopAll();
   box.clear();
   setPhonePerson("");
 });
 
+serverAnswered();
 describe("shared data layer", () => {
+  it("is patient while the server wakes up: no problem words for a slow first start", async () => {
+    resetWaking(); // nothing has answered yet this visit
+    setRetryDelaysForTests([60_000]);
+    const stop = subscribe("wake1", () => undefined);
+    let asked = 0;
+    await load("wake1", async () => {
+      asked += 1;
+      throw new Error("Server is waking");
+    }, { what: "the porch" });
+    assert.equal(peek("wake1").status, "loading", "still loading, not a problem");
+    assert.equal(peek("wake1").problem, null);
+    assert.ok(scheduled().includes("retry:wake1"), "it tries again by itself");
+    stop();
+  });
+
   it("asks once when two screens ask the same question at the same time", async () => {
     let asked = 0;
     const loader = async () => {

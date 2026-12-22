@@ -145,7 +145,9 @@ function authPopupPlugin(): Plugin {
 // `0.0.0.0:8080` is the live-preview contract — don't change host/port.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
-const PORCH_BUILD = Date.now().toString(36);
+// 22 Dec 2026: the update number. scripts/build.mjs passes the same one to the set-up step, so the
+// database stamp written during the build matches the number inside the new version.
+const PORCH_BUILD = process.env.PORCH_BUILD_ID || Date.now().toString(36);
 
 export default defineConfig(({ command, isPreview }) => ({
   // The two-church test runs its own copy of the app beside the normal one: give it its own cache.

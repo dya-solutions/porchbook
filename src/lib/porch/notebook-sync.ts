@@ -7,6 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { setupDone } from "@/lib/setup-state";
 
 export type SyncedNote = {
   id: string;
@@ -25,7 +26,8 @@ const yes = (value: unknown) => value === true || value === "t" || value === "tr
 const LIMIT = 100;
 
 let ready = false;
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   if (ready) return;
   // read.ts makes the table (as it always has); this only adds the pin.
   const { readTablesReady } = await import("@/lib/porch/read");

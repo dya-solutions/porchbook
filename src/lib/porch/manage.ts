@@ -16,6 +16,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { PHANEROO_PORCH_ID } from "@/lib/porch/phaneroo-only";
+import { setupDone } from "@/lib/setup-state";
 
 export type ManageSection = "overview" | "members" | "tour" | "offices" | "public" | "invite" | "settings" | "reports" | "team";
 export type ManageLevel = "lead" | "membership" | "moderator" | "public_editor" | null;
@@ -92,7 +93,8 @@ async function accessOf(sql: Sql, userId: string): Promise<ManageAccess> {
 }
 
 let ready: Promise<void> | null = null;
-function ensure(sql: Sql) {
+export function ensure(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
     // The order of the Tour doors (Manage → Tour). Empty means the usual order.
     await sql.query("alter table porch_settings add column if not exists tour_order text[]");

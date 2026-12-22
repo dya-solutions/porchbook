@@ -14,6 +14,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { REACTIONS, type ReactionKind } from "@/lib/porch/model";
 import { MINISTRY_TYPES, ministryTypeName } from "@/lib/porch/porch-kinds";
+import { setupDone } from "@/lib/setup-state";
 
 function asRecord(input: unknown): Record<string, unknown> {
   return input && typeof input === "object" ? (input as Record<string, unknown>) : {};
@@ -37,6 +38,7 @@ const porchIdOf = (input: unknown) => {
 
 let ready: Promise<void> | null = null;
 export function ensurePublic(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
     // 9 Dec 2026: a porch's own photo, shown on its public page (Manage → Public page).
     await sql.query(`create table if not exists porch_photos (

@@ -4,6 +4,7 @@ import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 function asRecord(input: unknown): Record<string, unknown> {
   if (!input || typeof input !== "object") return {};
@@ -28,7 +29,8 @@ function parseSeed(input: unknown): Seed {
   };
 }
 
-async function ready(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ready(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists trouble_reports (
       id serial primary key,

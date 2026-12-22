@@ -10,6 +10,7 @@
 import { after } from "./live.ts";
 import { phoneGet, phoneSet } from "./phone.ts";
 import { reportProblem, kindWords } from "./problems.ts";
+import { askingServer, PATIENCE, serverAnswered, stillPatient, stopWaiting, wakingSlowly } from "./waking.ts";
 
 export type Status = "loading" | "ready" | "problem";
 
@@ -128,12 +129,16 @@ function start(key: string, entry: Entry): Promise<unknown> {
   const startedIn = entry.era;
   const hasData = entry.snap.data !== undefined;
   put(key, entry, hasData ? { refreshing: true } : { status: entry.snap.status === "problem" ? "problem" : "loading", refreshing: true });
-  const flight = inTime(Promise.resolve().then(loader), entry.options.limit ?? LIMIT)
+  // 22 Dec 2026: after a quiet spell the server may be waking up; the first answer gets up to 25 s.
+  askingServer();
+  const limit = entry.options.limit ?? LIMIT;
+  const flight = inTime(Promise.resolve().then(loader), stillPatient() ? Math.max(limit, PATIENCE) : limit)
     .then(
       (data) => {
         if (entry.era !== startedIn) return undefined;
         entry.flight = undefined;
         entry.tries = 0;
+        serverAnswered();
         put(key, entry, { data, status: "ready", problem: null, refreshing: false, at: Date.now() });
         if (entry.options.phone) phoneSet(`data/${key}`, { at: Date.now(), data });
         return data;
@@ -141,6 +146,18 @@ function start(key: string, entry: Entry): Promise<unknown> {
       (error: unknown) => {
         if (entry.era !== startedIn) return undefined;
         entry.flight = undefined;
+        const signedOut = /Unauthorized/i.test(String((error as Error)?.message ?? error));
+        // 22 Dec 2026: the server is still waking up. Not a problem yet: say "Waking up…" and try again
+        // quietly in 2 s. If it still fails once the 25 s are up, it is reported and shown as usual.
+        if (!signedOut && stillPatient()) {
+          wakingSlowly();
+          put(key, entry, { refreshing: false });
+          after(`retry:${key}`, 2_000, () => {
+            if (entry.listeners.size > 0 && !entry.flight) void start(key, entry);
+          });
+          return entry.snap.data;
+        }
+        stopWaiting();
         entry.tries += 1;
         reportProblem(`data:${key}`, error);
         const words = kindWords(error, entry.options.what ?? "this");

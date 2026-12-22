@@ -5,6 +5,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 /** The founder's message sound: one gentle sound everyone hears when a private message arrives. */
 
@@ -28,7 +29,8 @@ function parseSeed(input: unknown): Seed {
 function boolish(value: unknown): boolean {
   return value === true || value === 1 || value === "1" || value === "t" || value === "true";
 }
-async function ensure(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ensure(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists message_sound (
       id integer primary key,

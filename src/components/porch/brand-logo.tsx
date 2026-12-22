@@ -1,6 +1,7 @@
 // Stage 4e: the Porchbook logos from brand/, used exactly as they are (never recoloured, stretched
 // or redrawn). They are drawn in "currentColor", so they take the colour of the text around them:
 // white on olive, olive on cream or white, night olive on dark (brand/BRAND.md).
+import { WakingNote } from "@/ui/waking-note";
 import tileSvg from "../../../brand/porchbook-logo-tile.svg?raw";
 import markSvg from "../../../brand/porchbook-mark.svg?raw";
 
@@ -29,6 +30,7 @@ export function BrandLoading() {
   return (
     <div className="brand-loading" aria-label="Opening Porchbook" role="status">
       <BrandLogo kind="mark" height={72} />
+      <WakingNote />
     </div>
   );
 }

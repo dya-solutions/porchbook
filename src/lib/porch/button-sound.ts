@@ -5,6 +5,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 const MAX_BYTES = 400_000;
 const TYPES = new Set(["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/webm", "audio/mp4", "audio/aac", "audio/x-m4a"]);
@@ -37,7 +38,8 @@ function boolish(value: unknown): boolean {
   return value === true || value === 1 || value === "1" || value === "t" || value === "true";
 }
 
-async function ensure(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ensure(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists button_sound (
       id integer primary key,

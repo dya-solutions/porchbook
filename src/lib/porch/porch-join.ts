@@ -15,6 +15,7 @@ import { touchProfile } from "@/lib/porch/api";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, MINISTRY_TYPES, PORCH_KINDS, ministryTypeName, type MinistryType, type PorchKind } from "@/lib/porch/porch-kinds";
 import { knownCountry } from "@/lib/porch/countries";
 import { capitalWords } from "@/lib/porch/capitals";
+import { setupDone } from "@/lib/setup-state";
 
 export { PORCH_KINDS, type PorchKind };
 const KINDS = new Set<string>(PORCH_KINDS.map((kind) => kind.key));
@@ -50,7 +51,8 @@ export function newCode(_name = "") {
 
 
 let ready: Promise<void> | null = null;
-function ensure(sql: Sql) {
+export function ensure(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= (async () => {
     await sql.query("alter table porches add column if not exists main_porch_id integer references porches (id)");
     // Stage 7: a branch link is "asked" until the main church's Lead admin approves it ("linked").

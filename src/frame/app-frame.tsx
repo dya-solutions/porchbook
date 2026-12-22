@@ -29,6 +29,7 @@ import { LiteOffer } from "@/components/porch/lite-bits";
 import { JoinChurch, MissingDetails, VerifyEmail, WaitingToJoin, detailsSkipped, useAccount } from "@/components/porch/account-screens";
 import { ActAsSheet, MinistryShell } from "@/components/porch/act-as";
 import { BrandLoading } from "@/components/porch/brand-logo";
+import { WakingNote } from "@/ui/waking-note";
 import { useButtonSound } from "@/components/porch/button-sound";
 import { MiniPlayer } from "@/components/porch/mini-player";
 import { useMyFace } from "@/screens/people/people-data";
@@ -321,6 +322,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
           <CallLayer />
         </>
       ) : null}
+      <WakingNote />
       <HeadMeasure>
         {showBars ? (
           <TopBar

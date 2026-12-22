@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 export const SERVE_DEPARTMENTS = [
   "Administration",
@@ -80,7 +81,8 @@ function parseForm(input: unknown): ServeForm {
 
 // Set-up (tables, seeds, one-off tidying) runs as the database owner: it works across churches
 // on purpose and never answers a person. The database lock applies to everything else.
-async function ensureServe(sql: Awaited<ReturnType<typeof getSql>>) {
+export async function ensureServe(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   const { asOwner } = await import("@/lib/db");
   return asOwner(() => setUpServe(sql));
 }

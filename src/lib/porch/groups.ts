@@ -4,6 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 
 export type GroupMember = {
@@ -71,7 +72,8 @@ function parseSeed(input: unknown): Seed {
   };
 }
 
-async function ensureGroups(sql: Sql) {
+export async function ensureGroups(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`alter table groups add column if not exists purpose text not null default ''`;
   await sql`alter table groups add column if not exists category text not null default 'Bible Study'`;
   await sql`alter table groups add column if not exists privacy text not null default 'public'`;
@@ -332,7 +334,8 @@ export const groupsOnPassage = createServerFn({ method: "POST" })
 // under him; a member can leave or be removed. Nothing else happens inside a group for now; older notes and
 // studies stay stored but are no longer shown.
 
-async function ensureLeaders(sql: Sql) {
+export async function ensureLeaders(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await ensureGroups(sql);
   await sql`alter table profiles add column if not exists is_leader boolean not null default false`;
   await sql`create table if not exists porch_once (key text primary key, done_at timestamptz not null default now())`;
@@ -551,7 +554,8 @@ export const setLeader = createServerFn({ method: "POST" })
 
 export type GroupAccount = { id: number; happenedOn: string; attended: number | null; body: string; needs: string; authorId: string; authorName: string; createdAt: string };
 
-async function ensureAccounts(sql: Sql) {
+export async function ensureAccounts(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`create table if not exists group_accounts (
     id bigserial primary key, group_id bigint not null, author_id text not null, happened_on date not null,
     attended integer, body text not null, needs text not null default '', created_at timestamptz not null default now()

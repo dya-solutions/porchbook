@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { setupDone } from "@/lib/setup-state";
 
 /** Profile photos: small square JPEGs kept in the database and served at /api/face/<userId>. */
 
@@ -12,6 +13,7 @@ function asRecord(input: unknown): Record<string, unknown> {
 const truthy = (value: unknown) => value === true || value === "t" || value === "true" || value === 1;
 
 export async function ensureFaces(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists profile_faces (
       user_id text primary key,

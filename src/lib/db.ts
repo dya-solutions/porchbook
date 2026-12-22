@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { markSetupDone } from "@/lib/setup-state";
 
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
@@ -85,7 +86,11 @@ const identity = (v: string) => v;
 type Run = <T>(text: string, params: unknown[]) => Promise<T[]>;
 
 /** Wrap a query runner in the tagged-template + `.query()` `Sql` surface. */
-function toSql(run: Run): Sql {
+function toSql(run0: Run): Sql {
+  const run: Run = (text, params) => {
+    if (!databaseLockReady) setupStatements += 1;
+    return run0(text, params);
+  };
   const sql = (async <T = Record<string, unknown>>(
     strings: TemplateStringsArray,
     ...values: unknown[]
@@ -350,7 +355,21 @@ async function createPgliteSql(): Promise<Sql> {
 /** The lock switches on once start-up has made the limited role and the policies. */
 let databaseLockReady = false;
 
+/**
+ * 22 Dec 2026 (JT: "pages take about 10 seconds after a quiet spell"): the database set-up (tables,
+ * church tagging and locks, the owner list, every screen's own set-up) runs ONCE PER UPDATE: during
+ * Vercel's build (scripts/setup-on-update.mjs), or else on the first wake after an update. It then
+ * leaves a stamp with the update's number, and every later wake only reads that stamp (one quick
+ * question) instead of sending hundreds of set-up statements to the database.
+ */
+export { setupDone } from "@/lib/setup-state";
+const SETUP_STAMP = "setup-build";
+const thisBuild = (): string => (typeof __PORCH_BUILD__ === "string" ? __PORCH_BUILD__ : "dev");
+let setupStatements = 0;
+
 let sqlPromise: Promise<Sql> | null = null;
+
+const upFor = () => (typeof process !== "undefined" && process.uptime ? `${Math.round(process.uptime() * 1000)} ms` : "?");
 
 async function createSql(): Promise<Sql> {
   if (typeof window !== "undefined") {
@@ -359,12 +378,40 @@ async function createSql(): Promise<Sql> {
         "or a server route loader, never from client code.",
     );
   }
+  const woke = Date.now();
   const sql = await (dbSource === "neon" ? createNeonSql() : createPgliteSql());
-  // Porchbook: porches, porch admins and platform owners, before anything else runs. Start-up
-  // runs as the owner (it sets up tables, the limited role and the policies).
-  const { setupPorches } = await import("@/lib/porch/porch-foundation");
-  await asOwner(() => setupPorches(sql));
+  const connected = Date.now();
+  // Already set up at this update? (One quick question; the table is missing on a brand-new database.)
+  const stamp = await sql
+    .query<{ value: string }>("select value from platform_flags where name = $1", [SETUP_STAMP])
+    .then((rows) => rows[0]?.value ?? "")
+    .catch(() => "");
+  const checked = Date.now();
+  if (stamp === thisBuild()) {
+    markSetupDone();
+    databaseLockReady = true;
+    console.log(`[wake] database ready in ${checked - woke} ms (connect ${connected - woke} ms, stamp check ${checked - connected} ms); set-up already done at this update. Server up ${upFor()}.`);
+    return sql;
+  }
+  // Porchbook: porches, porch admins and platform owners first, then every screen's own set-up.
+  // Start-up runs as the owner (it sets up tables, the limited role and the policies).
+  setupStatements = 0;
+  await asOwner(async () => {
+    const { setupPorches } = await import("@/lib/porch/porch-foundation");
+    await setupPorches(sql);
+    // Server only (the phone's copy of this file never includes the set-up list).
+    if (import.meta.env.SSR) {
+      const { setupEverything } = await import("@/lib/porch/setup-all.server");
+      await setupEverything(sql);
+    }
+    await sql.query(
+      "insert into platform_flags (name, value, set_by, set_at) values ($1, $2, 'update', now()) on conflict (name) do update set value = excluded.value, set_by = excluded.set_by, set_at = now()",
+      [SETUP_STAMP, thisBuild()],
+    );
+  });
+  markSetupDone();
   databaseLockReady = true;
+  console.log(`[wake] database set up for this update in ${Date.now() - checked} ms (${setupStatements} statements; connect ${connected - woke} ms). Server up ${upFor()}.`);
   return sql;
 }
 

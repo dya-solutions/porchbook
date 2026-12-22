@@ -4,6 +4,7 @@
 // the answer is the same either way.
 import { createServerFn } from "@tanstack/react-start";
 import { asOwner, getSql, type Sql } from "@/lib/db";
+import { setupDone } from "@/lib/setup-state";
 
 const MIN = 8;
 const MAX = 128;
@@ -20,7 +21,8 @@ async function hashCode(userId: string, code: string) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql.query(`create table if not exists password_codes (
     user_id text primary key,
     code_hash text not null,

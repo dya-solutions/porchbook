@@ -3,6 +3,7 @@ import { getSql, type Sql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { touchProfile } from "@/lib/porch/api";
 import type { Seed } from "@/lib/porch/model";
+import { setupDone } from "@/lib/setup-state";
 
 /**
  * Who's on the porch. Each open Porchbook sends a light "I'm here" every 30 s.
@@ -28,7 +29,8 @@ function parseStatus(value: unknown): PresenceStatus | null {
 }
 const truthy = (value: unknown) => value === true || value === "t" || value === "true" || value === 1;
 
-async function ensure(sql: Sql) {
+export async function ensure(sql: Sql) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   await sql`
     create table if not exists presence (
       user_id text primary key,

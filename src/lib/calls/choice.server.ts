@@ -3,11 +3,13 @@
 // Phones learn it with their message check (no extra requests), so switching back reaches every
 // open Porchbook within about a minute. Kept in a small table made at runtime.
 import type { Sql } from "@/lib/db";
+import { setupDone } from "@/lib/setup-state";
 
 export type CallsEngine = "current" | "new";
 
 let ready: Promise<void> | null = null;
-function ensure(sql: Sql) {
+export function ensure(sql: Sql) {
+  if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
   ready ??= sql
     .query(
       `create table if not exists platform_flags (

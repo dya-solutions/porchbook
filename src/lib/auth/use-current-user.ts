@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { authClient, authEnabled } from "./client";
 import { claimPhone, phoneOwner } from "@/lib/porch/account-guard";
+import { after } from "@/lib/data/live";
+import { askingServer, serverAnswered, stillPatient, wakingSlowly } from "@/lib/data/waking";
 
 /** Normalized user shape used across the app, auth on or off. */
 export type AppUser = {
@@ -96,6 +98,17 @@ function offlineUser(): AppUser | null {
   }
 }
 
+/** 22 Dec 2026: who was signed in on this phone last time, shown while the server wakes up. */
+function lastUser(): AppUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const row = JSON.parse(localStorage.getItem(LAST) ?? "null") as Partial<AppUser> | null;
+    return row?.id ? { id: row.id, displayName: row.displayName ?? null, primaryEmail: row.primaryEmail ?? null, profileImageUrl: row.profileImageUrl ?? null, isDevFallback: false } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Who this phone last showed (from before the phone-owner guard). */
 function lastShown(): string {
   try {
@@ -138,9 +151,14 @@ function remember(user: AppUser | null) {
 export function useCurrentUserState(): CurrentUserState {
   if (!authEnabled) return { user: DEV_USER, isPending: false };
   // eslint-disable-next-line react-hooks/rules-of-hooks -- authEnabled is constant for the app's lifetime
-  const { data, isPending } = authClient.useSession();
+  const { data, isPending, error: failed, refetch } = authClient.useSession();
+  // Only "no answer" or a server fault counts as waiting. "Not signed in" (401/403) is a real answer.
+  const status = (failed as { status?: number } | null)?.status ?? 0;
+  const error = failed && (status === 0 || status >= 500) ? failed : null;
   const live = data?.user;
-  const [held, setHeld] = useState<AppUser | null>(rememberedUser);
+  // 22 Dec 2026: while the sign-in check is slow (the server waking up after a quiet spell), the person
+  // who was signed in on this phone stays signed in on screen, instead of seeing the Welcome page.
+  const [held, setHeld] = useState<AppUser | null>(() => rememberedUser() ?? lastUser());
   const [, setTick] = useState(0);
   const user = live
     ? {
@@ -152,10 +170,20 @@ export function useCurrentUserState(): CurrentUserState {
       }
     : null;
   useEffect(() => {
+    askingServer();
     const timer = window.setTimeout(() => setTick(1), 1200);
     return () => window.clearTimeout(timer);
   }, []);
+  // The sign-in check failed (not "signed out": no answer). Ask again by itself: every 2.5 s while the
+  // server may still be waking, then every 15 s. Nobody is signed out because a request was slow.
   useEffect(() => {
+    if (!error || live || navigator.onLine === false) return;
+    const patient = stillPatient();
+    if (patient) wakingSlowly();
+    return after("auth:session-again", patient ? 2_500 : 15_000, () => void refetch());
+  }, [error, live, refetch]);
+  useEffect(() => {
+    if (user || (!isPending && !error)) serverAnswered();
     if (user) {
       // 13 Dec 2026: a phone that held someone else's things wipes them and starts afresh first, so
       // nothing of the previous person can show (account-guard.ts).
@@ -168,12 +196,14 @@ export function useCurrentUserState(): CurrentUserState {
     }
     if (!isPending) {
       // No data: that isn't signing out.
-      if (navigator.onLine === false) return;
+      if (navigator.onLine === false || error) return;
       remember(null);
       setHeld(null);
       return;
     }
     setHeld(rememberedUser());
+    // (Not re-run when a check fails: a sign-in check cancelled by signing out must not claim the phone again.)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.displayName, user?.primaryEmail, user?.profileImageUrl, isPending]);
   if (user) {
     firstPending = 0;
@@ -181,8 +211,9 @@ export function useCurrentUserState(): CurrentUserState {
     if (heldBySomeoneElse(user.id)) return { user: null, isPending: true };
     return { user, isPending: false };
   }
-  if (isPending && held) return { user: held, isPending: false };
-  if (isPending && !pendingTooLong()) return { user: null, isPending: true };
+  const noAnswerYet = isPending || Boolean(error);
+  if (noAnswerYet && held) return { user: held, isPending: false };
+  if (noAnswerYet && (!pendingTooLong() || (error && stillPatient()))) return { user: null, isPending: true };
   const away = offlineUser();
   if (away) return { user: away, isPending: false };
   return { user: null, isPending: false };

@@ -5,6 +5,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { noteAttempt } from "@/lib/porch/guard.server";
 import { porchTables } from "@/lib/porch/porch-foundation";
 import { capitalWords } from "@/lib/porch/capitals";
+import { setupDone } from "@/lib/setup-state";
 
 export const OFFICES = [
   { key: "pastor", name: "Office of the Pastor" },
@@ -96,7 +97,8 @@ export async function officesReady(sql: Sql, userId: string) {
   await ensureOffices(sql, userId);
 }
 
-async function ensureOffices(sql: Sql, userId: string) {
+export async function ensureOffices(sql: Sql, userId: string) {
+  if (setupDone()) return; // 22 Dec 2026: already done at this update (setup-all.server.ts)
   const { asOwner } = await import("@/lib/db");
   return asOwner(() => setUpOffices(sql, userId));
 }
