@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, HandHeart, HandHelping, MessageSquareText, Music, UsersRound } from "lucide-react";
-import { W } from "@/components/porch/words";
+import { W } from "@/ui/words";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { usePorchLook } from "@/frame/look";
 import { openFeedback } from "./feedback";

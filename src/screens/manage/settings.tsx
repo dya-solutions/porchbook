@@ -13,7 +13,7 @@ import { setPorchAccent } from "@/lib/porch/porch-look";
 import { ACCENTS, type AccentId } from "@/lib/porch/brand";
 import { loadDevotionSetting, saveDevotionSetting, type DevotionSource } from "@/lib/porch/read";
 import { applyLook, reloadPorchLook, usePorchLook } from "@/frame/look";
-import { setEditingWords, useWordsState } from "@/components/porch/words";
+import { setEditingWords, useWordsState } from "@/ui/words";
 import { act } from "@/ui/act";
 import { CardShapes, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { CountryPicker } from "@/ui/country-picker";

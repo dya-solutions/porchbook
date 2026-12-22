@@ -23,9 +23,9 @@ import {
   useLine,
   type LineView,
 } from "@/lib/porch/line-call";
-import { startTone, stopTone } from "@/components/porch/bits";
+import { startTone, stopTone } from "./call-tones";
 import { CallIcon } from "@/components/porch/call-icons";
-import { PbAvatar } from "@/components/porch/pb-shell";
+import { Face as UiFace } from "@/ui/parts";
 import "./call-screen.css";
 
 /* ---------------- Small shared state: shrunk call, banner or full screen ---------------- */
@@ -178,7 +178,7 @@ function Key({ icon, label, onClick, tone = "", pressed }: { icon: string; label
 function Face({ id, name, image, size, rings }: { id: string; name: string; image: string | null; size: number; rings?: boolean }) {
   return (
     <span className={`cs-face${rings ? " is-ringing" : ""}`}>
-      <PbAvatar id={id} name={name} imageUrl={image} size={size} />
+      <UiFace id={id} name={name} imageUrl={image} size={size} />
     </span>
   );
 }
@@ -630,7 +630,7 @@ function TopBanner({ call, who }: { call: Call; who: { name: string; image: stri
     return (
       <div className="cs-banner pb" role="alertdialog" aria-label={`${who.name} is calling`} data-call-state="incoming-banner">
         <button type="button" className="cs-banner-open" onClick={openCallCard} aria-label="Open the call">
-          <PbAvatar id={call.peerId} name={who.name} imageUrl={who.image} size={44} />
+          <UiFace id={call.peerId} name={who.name} imageUrl={who.image} size={44} />
           <span className="cs-banner-text">
             <b>{who.name}</b>
             <span>Porchbook {call.video ? "video" : "voice"} call</span>

@@ -234,7 +234,7 @@ export function CallsPage() {
         </section>
       ) : (
         <section aria-label="Recent calls">
-          <h2 className="pp-label">Recent calls</h2>
+          <h2 className="ui-label">Recent calls</h2>
           <Loaded state={history} shapes={<CardShapes count={3} label="Opening your calls" />}>
             {(data) =>
               !data.ok || data.calls.length === 0 ? (

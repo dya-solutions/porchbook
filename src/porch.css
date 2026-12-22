@@ -1,15 +1,220 @@
 /*
  * Porchbook's clean styles (R1, 16 December 2026, REBUILD-PLAN.md rule 9).
  *
- * The one stylesheet for everything rebuilt. It replaces the old styles.css and pb.css area by area:
- * each stage adds its own section here and deletes its old rules there; R9 deletes the old files.
+ * The one stylesheet for the whole app. Each rebuild stage added its own section; R9 (22 Dec 2026)
+ * deleted the old styles.css (with its Tailwind reset) and pb.css, adding section 0 (the base every
+ * page starts from) and section 12 (the last shared pieces).
  *
  * Colours: always the --pb-* variables, which brand.ts puts on the page from brand/BRAND.md (Light or
  * Dark, chosen by each member; the church's accent for its own touches only). Fonts: Fredoka for titles,
  * Source Sans 3 for text. Every tap target is at least 44 px (UX-RULES.md rule 5).
  *
- * Class names: fr-… the frame around every screen; ui-… shared pieces (buttons, cards, notes).
+ * Class names: fr-… the frame around every screen; ui-… shared pieces (buttons, cards, notes); each
+ * area has its own short prefix (po- Porch, ch- Chat, rd- Read, pp- People and Tour, si- Sign-in, hp- Help).
  */
+
+/* ===================== 0. Base (R9, 22 Dec 2026) ===================== */
+/* What every page starts from, written fresh when the old styles.css (with its Tailwind reset) and
+   pb.css were deleted: the same start as before, so nothing moves. */
+*,
+::before,
+::after,
+::backdrop {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+  line-height: 1.5;
+  min-height: 100%;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  color-scheme: var(--pb-scheme, light);
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  min-height: 100%;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+  line-height: 1.5;
+  transition: opacity 0.2s ease-out;
+}
+/* The page sits above the dimmer's layer; pop-ups opened onto the body stack above the page. */
+body > * {
+  position: relative;
+  z-index: 1;
+}
+/* Brightness (Your account: Full, Softer, Dimmest): a gentle dimmer over everything, never nearly
+   black, that never catches a tap (frame/brightness.ts). */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: rgba(0, 0, 0, var(--porch-dim, 0));
+  pointer-events: none;
+}
+/* While a page opens: the brand background, and the page fades in once the newest look is on it
+   (never longer than 4 s). */
+html.porch-booting {
+  background: #f7f5ee;
+}
+html.pb-dark.porch-booting {
+  background: #121510;
+}
+html.porch-booting body {
+  opacity: 0;
+  animation: porch-unveil 0s 4s forwards;
+}
+@keyframes porch-unveil {
+  to {
+    opacity: 1;
+  }
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+b,
+strong {
+  font-weight: bolder;
+}
+small {
+  font-size: 80%;
+}
+ol,
+ul,
+menu {
+  list-style: none;
+}
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+  display: block;
+  vertical-align: middle;
+}
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+button,
+input,
+select,
+optgroup,
+textarea,
+::file-selector-button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  opacity: 1;
+  background-color: transparent;
+  border-radius: 0;
+}
+button,
+input:where([type="button"], [type="reset"], [type="submit"]),
+::file-selector-button {
+  appearance: button;
+}
+button:not(:disabled),
+[role="button"]:not(:disabled) {
+  cursor: pointer;
+}
+textarea {
+  resize: vertical;
+}
+::placeholder {
+  opacity: 1;
+  color: color-mix(in oklab, currentColor 50%, transparent);
+}
+summary {
+  display: list-item;
+}
+table {
+  border-collapse: collapse;
+  border-color: inherit;
+}
+hr {
+  height: 0;
+  color: inherit;
+  border-top-width: 1px;
+}
+::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+[hidden]:where(:not([hidden="until-found"])) {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 2px;
+}
+/* No accidental text selection: touching or holding a post never highlights words. Typing places
+   (boxes, the notebook) still select. */
+html,
+body,
+body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable]:not([contenteditable="false"]),
+[contenteditable]:not([contenteditable="false"]) *:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+/* The notebook's writing styles (My notebook → Aa): each file loads only when someone picks it. */
+@font-face {
+  font-family: "PB Garamond";
+  src: url(/fonts/eb-garamond-latin-400-normal.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "PB Lora";
+  src: url(/fonts/lora-latin-400-normal.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "PB Hand";
+  src: url(/fonts/patrick-hand-latin-400-normal.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "PB Script";
+  src: url(/fonts/caveat-latin-500-normal.woff2) format("woff2");
+  font-display: swap;
+}
 
 /* ===================== 1. Tokens ===================== */
 :root {
@@ -289,10 +494,10 @@ button.fr-logo {
   stroke: var(--pb-main);
 }
 /* Little details inside a filled icon (a door knob, windows) are cut out in the pill's colour. */
-.fr-menu a svg .pb-ico-cut {
+.fr-menu a svg .ui-ico-cut {
   fill: none;
 }
-.fr-menu a.is-on svg .pb-ico-cut {
+.fr-menu a.is-on svg .ui-ico-cut {
   stroke: color-mix(in srgb, var(--pb-main) 17%, var(--pb-card));
 }
 html.pb-dark .fr-menu a {
@@ -302,7 +507,7 @@ html.pb-dark .fr-menu a.is-on {
   background: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
   color: var(--pb-text);
 }
-html.pb-dark .fr-menu a.is-on svg .pb-ico-cut {
+html.pb-dark .fr-menu a.is-on svg .ui-ico-cut {
   stroke: color-mix(in srgb, var(--pb-main) 26%, var(--pb-card));
 }
 .fr-menu a:focus-visible {
@@ -767,12 +972,12 @@ html.pb-dark .ui-text a {
 }
 
 /* ===================== 4. The Porch (R2: screens/porch/) ===================== */
-.fr-scroll.is-rebuilt {
+.fr-scroll {
   font-family: var(--font-text);
   color: var(--pb-text);
 }
 /* Hidden labels (.sr-only) scroll with what they label. */
-.fr-scroll.is-rebuilt,
+.fr-scroll,
 .po-screen,
 .po-desk,
 .po-box,
@@ -5184,26 +5389,6 @@ html.pb-dark .nb-sheet div:has(> .nb-box.is-done) {
   flex-direction: column;
   gap: 4px;
 }
-.tr-fault {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap-2);
-}
-.tr-fault .ui-said {
-  margin: 0;
-}
-.tr-fault-key {
-  min-height: var(--tap);
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--pb-main);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
 
 /* ===================== 8. Offices, Manage and Platform (R6: screens/offices/, screens/manage/, screens/platform/) ===================== */
 /* --- Shared office pieces (office-parts.tsx) --- */
@@ -6834,4 +7019,718 @@ html.pb-dark .si-team-msg.is-mine {
   display: inline;
   min-height: 0;
   font-size: inherit;
+}
+
+/* ===================== 12. The last shared pieces (R9, 22 Dec 2026) ===================== */
+/* The logo, the opening screen, Edit words, the photo viewer, the toast, the Lite card, the
+   mini-player, the Rhemaclip, Keep Porchbook running, the notebook's own marks, and the pages
+   outside the frame (screens/help/). */
+
+/* ---- The logo (drawn in the colour of the words around it) and the opening screen ---- */
+.brand-logo {
+  display: block;
+  line-height: 0;
+}
+.brand-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.brand-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: var(--pb-bg);
+  color: var(--pb-main);
+}
+.brand-loading .brand-logo {
+  animation: brand-breathe 1.6s ease-in-out infinite;
+}
+@keyframes brand-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---- Edit words (ui/words.tsx) ---- */
+.ui-w {
+  outline: 1.5px dashed var(--pb-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--pb-accent) 10%, transparent);
+  cursor: text;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ui-w.is-changed {
+  outline-color: var(--pb-main);
+  background: color-mix(in srgb, var(--pb-main) 12%, transparent);
+}
+.ui-w-hint {
+  display: inline-block;
+  margin: 4px 0;
+  padding: 2px 8px;
+  border: 1.5px dashed var(--pb-accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pb-accent) 10%, transparent);
+  color: var(--pb-text);
+  font-size: 13px;
+}
+.ui-w-strip {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--pb-bottom-bars, var(--menu-h)) + 12px);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  max-width: calc(100vw - 24px);
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--pb-border);
+  border-radius: 28px;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+}
+.ui-shade.is-middle {
+  inset: 0;
+  z-index: 95;
+  align-items: center;
+  padding: var(--gap-4);
+}
+.ui-w-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  width: 100%;
+  max-width: 28rem;
+  padding: var(--gap-4);
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+}
+.ui-w-title {
+  font: 500 22px var(--font-title);
+}
+.ui-w-quiet {
+  color: var(--pb-quiet);
+  font-size: 14px;
+}
+
+/* ---- A photo, big (ui/photo-viewer.tsx): always dark around the photo, in Light and Dark ---- */
+.ui-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.ui-photo-frame {
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 640px);
+  height: min(88dvh, 860px);
+  overflow: hidden;
+  border-radius: var(--round-l);
+  background: #121510;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+.ui-photo-head {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 6px 6px 6px 16px;
+  color: #f2f0e8;
+}
+.ui-photo-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-photo-head .ui-btn.is-quiet {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #f2f0e8;
+}
+.ui-photo-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #050505;
+  touch-action: none;
+}
+.ui-photo-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  will-change: transform;
+  -webkit-touch-callout: none;
+}
+.ui-photo-hint {
+  padding: 8px;
+  color: #a7ab9c;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---- A short note at the bottom ("Copied", "Saved"): lib/porch/back-stack.ts `toast` ---- */
+.porch-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--pb-bottom-bars, var(--menu-h)) + 16px);
+  z-index: 200;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--pb-text);
+  color: var(--pb-bg);
+  font: 700 14px var(--font-text);
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  transform: translateX(-50%);
+  animation: porch-toast-in 0.18s ease-out;
+}
+@keyframes porch-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* ---- Porchbook Lite offer (frame/lite-offer.tsx): above the menu bar, never over it ---- */
+.fr-lite {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--pb-bottom-bars, var(--menu-h)) + 12px);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--gap-4);
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+.fr-lite-title {
+  font: 500 20px var(--font-title);
+}
+.fr-lite-words {
+  color: var(--pb-quiet);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* ---- The mini-player (frame/mini-player.tsx), in the column just above the menu bar ---- */
+.fr-player {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-top: 1px solid var(--pb-border);
+  background: color-mix(in srgb, var(--pb-main) 12%, var(--pb-card));
+  color: var(--pb-text);
+}
+.fr-player-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pb-quiet);
+}
+.fr-player-dot.is-on {
+  background: var(--pb-main);
+  animation: fr-player-breathe 2.4s ease-in-out infinite;
+}
+@keyframes fr-player-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+.fr-player-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.fr-player-words b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fr-player-words span {
+  color: var(--pb-quiet);
+  font-size: 12px;
+}
+.fr-player .ui-iconbtn {
+  border-color: transparent;
+  color: var(--pb-main);
+}
+@media (max-width: 767px) {
+  body.pb-in-convo .fr-player {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body.pb-in-convo:not(:has(.ch-panels)) .fr-player {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .fr-player {
+    padding-left: max(14px, calc((100% - var(--column)) / 2));
+    padding-right: max(8px, calc((100% - var(--column)) / 2));
+  }
+}
+
+/* ---- The Rhemaclip (frame/rhema.tsx): a small round window above the menu bar ---- */
+.rh-stage {
+  position: fixed;
+  z-index: 30;
+  width: 144px;
+}
+.rh-stage.is-open {
+  right: 12px;
+  bottom: calc(var(--pb-bottom-bars, var(--menu-h)) + 12px);
+}
+.rh-stage.is-open.is-wide {
+  top: 20rem;
+  right: 24px;
+  bottom: auto;
+}
+/* Closed: kept a minute out of sight (so reopening is instant), then let go. */
+.rh-stage.is-parked {
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.rh-round {
+  position: relative;
+  width: 144px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid var(--pb-main);
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.rh-video {
+  position: absolute;
+  left: 50%;
+  border: 0;
+}
+.rh-video.is-youtube {
+  top: 42%;
+  width: 220%;
+  height: 124%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.rh-video.is-short,
+.rh-video.is-tiktok {
+  top: 0;
+  width: 124%;
+  height: 220%;
+  transform: translate(-50%, -6%);
+}
+.rh-video.is-instagram {
+  top: 0;
+  width: 230%;
+  height: 430%;
+  transform: translate(-50%, -16%);
+}
+.rh-clock {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+/* The power button: a full finger-sized target around the small round mark. */
+.rh-off {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  background: none;
+}
+.rh-off svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 8px #39ff14;
+}
+
+/* ---- Keep Porchbook running (screens/people/keep-running.tsx) ---- */
+.pp-keep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.pp-keep-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.pp-keep-step {
+  display: flex;
+  gap: var(--gap-3);
+  padding: var(--gap-3);
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-s);
+}
+.pp-keep-step.is-done {
+  background: color-mix(in srgb, var(--pb-main) 8%, transparent);
+}
+.pp-keep-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pb-main);
+  color: var(--pb-on-main);
+  font-weight: 700;
+}
+.pp-keep-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  min-width: 0;
+}
+.pp-keep-words p {
+  color: var(--pb-quiet);
+  font-size: 15px;
+}
+.pp-keep-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.pp-keep-tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--pb-main);
+}
+
+/* ---- My notebook: what the writing bar writes (lib/porch/note-markup.ts) ---- */
+.nb-sheet * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: inherit !important;
+}
+.nb-b {
+  font-weight: 700;
+}
+.nb-i {
+  font-style: italic;
+}
+.nb-u {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.nb-s {
+  text-decoration: line-through;
+}
+.nb-line.is-head {
+  color: #5a3a0c;
+  font-size: 1.2em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.nb-line.is-centre {
+  text-align: center;
+}
+.nb-line.is-right {
+  text-align: right;
+}
+.nb-box {
+  padding-right: 0.05em;
+  color: #8a5a12;
+  font-family: system-ui, sans-serif;
+  font-size: 1.05em;
+  cursor: pointer;
+  user-select: none;
+}
+.nb-sheet div:has(> .nb-box.is-done) {
+  color: #8b8270;
+  text-decoration: line-through;
+  text-decoration-color: rgba(139, 130, 112, 0.6);
+}
+.nb-pic {
+  display: block;
+  padding: 6px 0 !important;
+  user-select: none;
+}
+.nb-pic img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+/* Jumping to a verse lands it just below the Bible's pinned keys. */
+li[id^="verse-"] {
+  scroll-margin-top: 7.5rem;
+}
+
+/* ---- The pages outside the frame (screens/help/): Questions, Privacy, invite link, not found ---- */
+.hp-page {
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 48px);
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+}
+.hp-in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+}
+.hp-page.is-middle .hp-in {
+  min-height: calc(100dvh - 64px);
+  align-items: center;
+  justify-content: center;
+  max-width: 26rem;
+  text-align: center;
+}
+.hp-top {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+.hp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 0 8px 0 0;
+  color: var(--pb-main);
+  font: 700 15px var(--font-text);
+}
+.hp-logo {
+  display: flex;
+  color: var(--pb-main);
+}
+.hp-title {
+  margin-top: var(--gap-2);
+  font: 500 30px/1.2 var(--font-title);
+}
+.hp-lead {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.hp-quiet {
+  color: var(--pb-quiet);
+  font-size: 15px;
+}
+.hp-wide {
+  width: 100%;
+  max-width: 20rem;
+}
+.hp-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-5);
+  margin-top: var(--gap-2);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.hp-words a {
+  color: var(--pb-main);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.hp-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.hp-section h2 {
+  font: 500 22px/1.25 var(--font-title);
+}
+.hp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding-left: 20px;
+  list-style: disc;
+}
+.hp-search {
+  margin-top: var(--gap-1);
+}
+.hp-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  outline: none;
+  color: var(--pb-text);
+}
+.hp-faq-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin-top: var(--gap-3);
+}
+.hp-faq-head {
+  margin: 0 4px;
+  color: var(--pb-quiet);
+  font: 700 13px var(--font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hp-faq-list {
+  padding: 0;
+  overflow: hidden;
+}
+.hp-faq-list > * + * {
+  border-top: 1px solid var(--pb-border);
+}
+.hp-q summary {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  min-height: 52px;
+  padding: 10px 16px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.hp-q summary::-webkit-details-marker {
+  display: none;
+}
+.hp-q summary span {
+  flex: 1;
+}
+.hp-q-chev {
+  flex: none;
+  color: var(--pb-quiet);
+  transition: transform 0.15s;
+}
+.hp-q[open] .hp-q-chev {
+  transform: rotate(180deg);
+}
+.hp-a {
+  padding: 0 16px 14px;
+  color: var(--pb-text);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.hp-check {
+  display: block;
+  padding: 0 16px 12px;
+  color: var(--pb-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hp-card,
+.hp-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-4);
+}
+.hp-form-title {
+  font: 500 20px var(--font-title);
+}
+.hp-answer-box {
+  min-height: 100px;
+  padding: 12px;
+}
+.hp-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 8px 12px 8px 16px;
+}
+.hp-edit-q {
+  flex: 1;
+  min-width: 10rem;
+  font-weight: 600;
+}
+.hp-edit-q .hp-check {
+  padding: 2px 0 0;
+}
+
+/* ---- The country picker (ui/country-picker.tsx): finger-sized choices ---- */
+.ui-country-chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.ui-country-name {
+  flex: 1;
+  min-width: 0;
+}
+.ui-country-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 16rem;
+  margin-top: var(--gap-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ui-country-option {
+  min-height: var(--tap);
+  padding: 0 16px;
+  color: var(--pb-text);
+  font-size: 16px;
+  text-align: left;
+}
+.ui-country-option + .ui-country-option {
+  border-top: 1px solid var(--pb-border);
+}
+.ui-country-option[aria-selected="true"] {
+  color: var(--pb-main);
+  font-weight: 700;
+}
+.ui-country-none {
+  padding: 12px 16px;
 }

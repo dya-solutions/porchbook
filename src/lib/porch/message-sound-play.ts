@@ -1,4 +1,5 @@
 import { getMessageSound } from "@/lib/porch/message-sound";
+import { setting } from "@/lib/data/phone";
 
 /**
  * The message sound, played gently: never during quiet hours (10 pm–6 am by the phone's own clock), never during
@@ -16,9 +17,9 @@ let lastPlayed = 0;
 
 if (typeof window !== "undefined") {
   try {
-    sound = JSON.parse(localStorage.getItem(STORE) || "null");
+    sound = JSON.parse(setting.get(STORE) || "null");
   } catch {
-    sound = null;
+    sound = null; // unreadable: fetched again
   }
 }
 
@@ -28,20 +29,12 @@ export async function refreshMessageSound(seed: Seed, force = false) {
   const result = await getMessageSound({ data: seed });
   if (!result.audio) {
     sound = null;
-    try {
-      localStorage.removeItem(STORE);
-    } catch {
-      /* fine */
-    }
+    setting.forget(STORE);
     return null;
   }
   if (sound?.updatedAt !== result.updatedAt) {
     sound = { audio: result.audio, mime: result.mime, updatedAt: result.updatedAt };
-    try {
-      localStorage.setItem(STORE, JSON.stringify(sound));
-    } catch {
-      /* it still plays this visit */
-    }
+    setting.set(STORE, JSON.stringify(sound));
   }
   return sound;
 }
@@ -60,11 +53,7 @@ const RINGS = 3;
 const GAP_MS = 10_000;
 let rungFor = (() => {
   if (typeof window === "undefined") return 0;
-  try {
-    return Number(localStorage.getItem(RUNG_KEY)) || 0;
-  } catch {
-    return 0;
-  }
+  return Number(setting.get(RUNG_KEY)) || 0;
 })();
 let ringsLeft = 0;
 let ringTimer = 0;
@@ -73,11 +62,7 @@ let waitingForTap = false;
 
 function remember(count: number) {
   rungFor = count;
-  try {
-    localStorage.setItem(RUNG_KEY, String(count));
-  } catch {
-    /* this visit only */
-  }
+  setting.set(RUNG_KEY, String(count));
 }
 
 function canRing() {

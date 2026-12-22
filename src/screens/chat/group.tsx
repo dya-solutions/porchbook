@@ -9,7 +9,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import { addGroupAccount, addGroupNote, addToGroup, removeFromGroup, removeGroupAccount, type GroupNote, type GroupPage } from "@/lib/porch/groups";
-import { W } from "@/components/porch/words";
+import { W } from "@/ui/words";
 import { act } from "@/ui/act";
 import { CardShapes, Face, LinkedText, Loaded, Said } from "@/ui/parts";
 import { Sheet } from "@/ui/sheet";

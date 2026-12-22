@@ -8,11 +8,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { PbIcon } from "@/components/porch/pb-shell";
-import { W } from "@/components/porch/words";
+import { Icon } from "@/ui/icons";
+import { W } from "@/ui/words";
 // Still used by Calls (R7) and Chat (R3): the call button and the full-screen photo viewer.
 import { CallButton } from "@/screens/calls/call-button";
-import { PhotoViewer } from "@/components/porch/photo-viewer";
+import { PhotoViewer } from "@/ui/photo-viewer";
 import { useLite } from "@/lib/porch/lite";
 import { playDropSound } from "@/lib/porch/button-sound-play";
 import {
@@ -67,7 +67,7 @@ function Reactions({ list, onReact, label }: { list: ReactionSummary[]; onReact:
             className={`po-react${on ? " is-on" : ""}`}
             onClick={() => onReact(kind)}
           >
-            {index === 0 ? <PbIcon name="heart" size={16} /> : null}
+            {index === 0 ? <Icon name="heart" size={16} /> : null}
             {REACTION_META[kind].label}
             {count > 0 ? <span className="po-num">{count}</span> : null}
           </button>
@@ -114,7 +114,7 @@ export function PostPhoto({ src, title }: { src: string; title: string }) {
   if (lite && !loaded) {
     return (
       <button type="button" className="po-photo-wait" onClick={() => setLoaded(true)}>
-        <PbIcon name="photo" size={18} /> Photo · <b>tap to load</b>
+        <Icon name="photo" size={18} /> Photo · <b>tap to load</b>
       </button>
     );
   }
@@ -241,7 +241,7 @@ export function PostCard({ post, me, seed, moderator, onFresh, repliesOpen = fal
           <>
             <CallButton userId={post.authorId} name={post.authorName} />
             <Link to="/messages/$userId" params={{ userId: post.authorId }} className="ui-iconbtn" aria-label={`Message ${post.authorName}`}>
-              <PbIcon name="chat" size={18} />
+              <Icon name="chat" size={18} />
             </Link>
           </>
         ) : !editing ? (
@@ -445,7 +445,7 @@ function EditPost({ post, onCancel, onSave, busy }: { post: Post; onCancel: () =
       <div className="ui-chips" role="group" aria-label="Room">
         {ROOMS.map((item) => (
           <Chip key={item} on={room === item} onClick={() => setRoom(item)}>
-            <PbIcon name={ROOM_ICON[item]} size={15} />
+            <Icon name={ROOM_ICON[item]} size={15} />
             {ROOM_META[item].label}
           </Chip>
         ))}

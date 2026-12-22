@@ -167,7 +167,6 @@ export function ensureButtonSound(seed: SoundSeed) {
 let bendCtx: AudioContext | null = null;
 let bendGain: GainNode | null = null;
 let bendWired: HTMLAudioElement | null = null;
-let bendHold = 0;
 
 function bendNode() {
   return own("bend") ?? bendClip;
@@ -186,43 +185,6 @@ function bendAudio() {
     bendWired = node;
   }
   return bendCtx;
-}
-
-export function playBendSound() {
-  const node = bendNode();
-  if (!node) return;
-  quiet(node);
-  const ctx = bendAudio();
-  if (!ctx || !bendGain) return;
-  bendHold += 1;
-  void ctx.resume();
-  const now = ctx.currentTime;
-  bendGain.gain.cancelScheduledValues(now);
-  bendGain.gain.setValueAtTime(0, now);
-  bendGain.gain.linearRampToValueAtTime(BUTTON_LOUD, now + 0.01);
-  try {
-    node.currentTime = 0;
-  } catch {
-    return;
-  }
-  void node.play().catch(() => undefined);
-}
-
-export function stopBendSound() {
-  const node = bendNode();
-  if (!node || !bendCtx || !bendGain) {
-    node?.pause();
-    return;
-  }
-  const mine = bendHold;
-  const now = bendCtx.currentTime;
-  bendGain.gain.cancelScheduledValues(now);
-  bendGain.gain.setValueAtTime(bendGain.gain.value, now);
-  bendGain.gain.linearRampToValueAtTime(0, now + 0.016);
-  window.setTimeout(() => {
-    if (mine !== bendHold || !node) return;
-    node.pause();
-  }, 20);
 }
 
 export function playDropSound() {

@@ -4,7 +4,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus, UsersRound } from "lucide-react";
-import { W } from "@/components/porch/words";
+import { W } from "@/ui/words";
 import { setData } from "@/lib/data/store";
 import { setLeader, startGroup } from "@/lib/porch/groups";
 import { act } from "@/ui/act";

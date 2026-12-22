@@ -5,29 +5,28 @@
 // One saved the old way (just the code, with no time) is forgotten straight away: that's how invites
 // got stuck, for example after scanning a church's QR code while already a member.
 
+import { setting } from "@/lib/data/phone";
+
 export const JOIN_CODE_KEY = "porch-join-code";
 const KEEP_DAYS = 7;
 
 export function keptJoinCode() {
+  const raw = setting.get(JOIN_CODE_KEY) ?? "";
+  if (!raw) return "";
+  let saved: { code?: string; at?: number } | null = null;
   try {
-    const raw = localStorage.getItem(JOIN_CODE_KEY) ?? "";
-    if (!raw) return "";
-    const saved = raw.startsWith("{") ? (JSON.parse(raw) as { code?: string; at?: number }) : null;
-    if (!saved?.code || !saved.at || Date.now() - saved.at > KEEP_DAYS * 86400000) {
-      localStorage.removeItem(JOIN_CODE_KEY);
-      return "";
-    }
-    return saved.code;
+    saved = raw.startsWith("{") ? (JSON.parse(raw) as { code?: string; at?: number }) : null;
   } catch {
+    saved = null; // unreadable: forgotten below
+  }
+  if (!saved?.code || !saved.at || Date.now() - saved.at > KEEP_DAYS * 86400000) {
+    setting.forget(JOIN_CODE_KEY);
     return "";
   }
+  return saved.code;
 }
 
 export function keepJoinCode(code: string) {
-  try {
-    if (code) localStorage.setItem(JOIN_CODE_KEY, JSON.stringify({ code, at: Date.now() }));
-    else localStorage.removeItem(JOIN_CODE_KEY);
-  } catch {
-    /* fine */
-  }
+  if (code) setting.set(JOIN_CODE_KEY, JSON.stringify({ code, at: Date.now() }));
+  else setting.forget(JOIN_CODE_KEY);
 }

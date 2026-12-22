@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Heart, Wrench } from "lucide-react";
-import { W, useWord } from "@/components/porch/words";
+import { W, useWord } from "@/ui/words";
 import { useData } from "@/lib/data/use-data";
 import { setData } from "@/lib/data/store";
 import { myThanks, seenThanks, sendTrouble } from "@/lib/porch/trouble";
@@ -27,25 +27,6 @@ type Kind = "choose" | "praise" | "problem";
 /** Open Feedback: "choose", "praise", "problem", or the words of a problem shown on the page. */
 export function openFeedback(detail: Kind | string = "choose") {
   window.dispatchEvent(new CustomEvent(OPEN, { detail: detail === "problem" ? "__problem" : detail === "praise" ? "__praise" : detail === "choose" ? "__choose" : detail }));
-}
-
-export function closeFeedback() {
-  window.dispatchEvent(new Event(CLOSE));
-}
-
-/** Under a problem an action shows: the words, and "This didn't work" (opens Feedback with them). */
-export function Fault({ text }: { text: string }) {
-  if (!text) return null;
-  return (
-    <div className="tr-fault">
-      <p data-fault="" className="ui-said is-bad" role="alert">
-        {text}
-      </p>
-      <button type="button" className="tr-fault-key" onClick={() => openFeedback(text)}>
-        This didn&apos;t work
-      </button>
-    </div>
-  );
 }
 
 type Step = "choose" | "praise" | "praised" | "write" | "tip" | "check" | "answer" | "passed" | "helped";

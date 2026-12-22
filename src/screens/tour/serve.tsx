@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Download } from "lucide-react";
-import { W } from "@/components/porch/words";
+import { W } from "@/ui/words";
 import { setData } from "@/lib/data/store";
 import { downloadServe, saveServe, SERVE_DEPARTMENTS, SERVE_SPAN, type ServeForm } from "@/lib/porch/serve";
 import { act } from "@/ui/act";

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Link } from "@tanstack/react-router";
 import { Camera, Check, CheckCheck, Clock, Copy, MoreVertical, Pencil, Pin, Reply, Search, Star, Trash2, User, X } from "lucide-react";
 import { CallButton } from "@/screens/calls/call-button";
-import { PhotoViewer } from "@/components/porch/photo-viewer";
+import { PhotoViewer } from "@/ui/photo-viewer";
 import { after } from "@/lib/data/live";
 import { reportProblem } from "@/lib/data/problems";
 import { sendMessage, setResponding } from "@/lib/porch/api";

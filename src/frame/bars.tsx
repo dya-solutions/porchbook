@@ -4,7 +4,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { PorchLook } from "@/lib/porch/porch-look";
-import { PbIcon, initialsOf } from "@/components/porch/pb-shell";
+import { Icon } from "@/ui/icons";
+import { initials } from "@/ui/parts";
 import { MAIN_TABS } from "./nav";
 
 type Me = { id: string; name: string; imageUrl: string | null };
@@ -37,7 +38,7 @@ export function TopBar({
   /** Every screen that isn't a main tab, and while a panel is open on a tab. */
   onBack?: () => void;
 }) {
-  const face = me.imageUrl ? <img src={me.imageUrl} alt="" draggable={false} /> : initialsOf(me.name);
+  const face = me.imageUrl ? <img src={me.imageUrl} alt="" draggable={false} /> : initials(me.name);
   return (
     <header className="fr-top">
       {onBack ? (
@@ -94,7 +95,7 @@ export function MenuBar({
   const tab = (to: string, label: string, icon: string, on: boolean, count: number, search?: object) => (
     <Link key={to} to={to as never} search={search as never} aria-current={on ? "page" : undefined} className={on ? "is-on" : undefined}>
       <span className="fr-tab-icon">
-        <PbIcon name={icon} />
+        <Icon name={icon} />
         <Count n={count} />
       </span>
       <span>{label}</span>

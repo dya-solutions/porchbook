@@ -1,140 +1,113 @@
-# Porchbook foundations health check (13 Dec 2026)
+# Porchbook health (22 Dec 2026, after the rebuild)
 
-> **16 Dec 2026:** JT chose option B. The rebuild is under way, area by area: see **REBUILD-PLAN.md**. R1 (the foundation: one shared data layer, one shared clock, the new frame, kind error handling with a problem log, new clean styles) is done. This file is rewritten at the end (R9).
+Written for JT in plain words. This replaces the 13 Dec health check, which led to the rebuild (option B,
+REBUILD-PLAN.md). All nine stages, R1 to R9, are now done. This page says what the finished app stands
+on, what is solid, what is still a risk, what depends on free plans, and how fast it is.
 
-Written for JT in plain words. It covers what the app is built on underneath: how it loads data and keeps it
-fresh, what it keeps on the phone, the offline helper, loading and error messages, weak connections and
-sign-ins that run out.
+## 1. What the app is built on now
 
-## 1. What was wrong, and what was fixed
+* **One way to load data.** Every screen asks for its data the same way (`useData`). The shared layer
+  remembers each answer under the person signed in, shows what's already on the phone straight away,
+  keeps it fresh, tries again when the signal drops, and waits patiently while the server wakes up.
+  No screen fetches on its own or keeps its own copy.
+* **One clock.** Everything that repeats (unread counts, "who's on the porch", the Rhemaclip timer) runs
+  on one shared clock that slows down when the app is in the background. There are no loose timers.
+* **One way to keep things on the phone.** Personal things are filed under the person signed in. Phone
+  settings (light/dark, brightness, text size, Lite) go through one small helper.
+* **One way to handle problems.** A button that fails says so in plain words, with Try again. A screen
+  that crashes shows the kind problem screen. Every problem goes into the problem log, so nothing
+  fails silently.
+* **One set of styles** (`porch.css`) and one set of shared parts (buttons, cards, sheets, faces). The
+  three old style files (`styles.css`, `pb.css` and the Tailwind file) and the "old-screen adapter" are gone.
+* **The server and the database stayed** as agreed. They were already sound and are checked by the
+  two-church test.
 
-### Account switching on one phone (the urgent one)
+## 2. How much original code is left
 
-**What carried over from one person to the next on the same phone:**
+Of the app's **56,300 lines** of code today:
 
-| Kept on the phone | Personal? | Before | Now |
+* **About 13,700 lines (24%) are unchanged from the original app**, down from 31,000 lines (56%) on 13 Dec.
+* **None of the screens, the frame, the shared parts or the styles are original.**
+
+What is still original, and why it stays:
+
+| What | Lines | Why it stays |
+|---|---|---|
+| Server code: messages, feed, groups, events, Serve, devotion pages, books, sign-in checks, phone alerts | about 7,500 | The plan keeps the server. Each part was checked in the stages (church separation, the identity audit) and is covered by the two-church test |
+| The old calls (`line-call.ts` and three small files) | about 1,300 | Kept until JT confirms New calls have had no problems (from 26 Dec). Then removed in one step |
+| "Engines" with no screen of their own: Bible search, Strong's numbers and the Bible dictionary, the PDF book reader, note formatting, the button and message sounds | about 2,700 | They only work things out (search a text, draw a page, play a sound). They don't load data, keep copies or show anything, so they don't break the rules. They have worked since the start, and rewriting them would only risk Read and notes |
+| Sign-in plumbing (the sign-in library's set-up and the phone-side sign-in helper) | about 1,000 | It handles passwords and sessions and is well tested. Rewriting it gains nothing |
+| Back steps, "refresh without losing your place", "who's on the porch" | about 400 | Small helpers that every rebuilt screen uses. In R9 their quiet failures were made to report, their phone storage moved to the shared helper, and their unused parts were removed |
+
+## 3. What's solid
+
+* **Church separation.** Two churches on one platform can't see or change each other's posts, chats,
+  people, offices, files, Manage or public pages. The two-church test checks about 680 things on every
+  update, including people deliberately sending false values.
+* **Who you are is decided by the server.** Your account, email, name, picture, admin level, office
+  position, church and "acting as" all come from your sign-in on the server, never from what the phone
+  sends. (R9 closed the last gap: the phone could still set its own name and picture.)
+* **Private files.** Chat photos and office documents open only through short-lived signed links,
+  checked against the person signed in. Flyers, public porch pictures and profile faces are public by design.
+* **Two people on one phone.** Signing out, or a different person signing in, wipes everything personal
+  from the phone before any screen is drawn. Only phone settings stay.
+* **The live database is protected.** Scripts on this computer can't change the live database unless JT
+  approves (count first, then `--yes`). The only things that write to it automatically are the database
+  set-up steps inside Vercel's own build.
+* **Weak signal.** Screens show what's already on the phone, wait for the signal, retry by themselves,
+  and say "Waking up…" calmly instead of "couldn't load".
+
+## 4. Remaining risks
+
+1. **Calls depend on real phones and outside services.** The automatic tests can make a call between two
+   test browsers, but only real phones on real networks prove it. The calls relay (Cloudflare) has a
+   monthly limit.
+2. **The first open after a quiet spell is slower** (about 2.5 to 4 s) because the free plans let the
+   server and database sleep. See section 6.
+3. **File storage has a monthly limit** on Vercel's free plan (1 GB stored, 10 GB downloaded a month). If it
+   goes over, Vercel switches file storage off for 30 days. Moving files to Cloudflare R2 (next stage) removes
+   this risk.
+4. **Phones may clear their storage.** Offline books and the offline Bible live in phone storage; a full
+   phone can clear them without warning. They download again when needed.
+5. **One large server file.** `api.ts` (messages, people, profiles, feed: 1,500 lines) still does many
+   jobs. It works and is tested, but changes there need care.
+6. **Big churches haven't been tried yet.** The tests use a few dozen people. A church with thousands of
+   members may show slow spots (long member lists, busy feeds) that only real use will reveal.
+
+## 5. What depends on free plans
+
+| Service | What it does | Free plan limit | What happens at the limit |
 |---|---|---|---|
-| A shared memory inside the app (the "Platform tab" count and a few other small lists) | Yes | Filed without saying whose it was, so after switching, John Travis saw John Traver's Platform tab | Filed under each person; nothing shows unless it's yours |
-| About 60 saved items in the browser's storage (cached feed, events, devotion, join code, unsent notes, last screen, etc.) | Yes | Stayed after sign-out; the next person's screens briefly used them | Wiped on sign-out and on any account switch. Only phone settings stay (light/dark, colours, text size, reading look) |
-| Notes written offline (My notebook) | Yes | Already filed per account | Still filed per account; never shown to anyone else; they stay safely on the phone for their owner |
-| "Unsent notes" waiting for a signal | Yes | Shared box | Wiped on switch (it is sent first when the owner is online) |
-| The offline helper's store (pages, app files, Bible) | Partly | Kept a copy of every page opened | Keeps only app files, the Bible and one blank start page. Anything else is wiped on switch |
-| Offline books (PDFs saved for reading without signal) | Yes (church books) | Stayed | Wiped on switch |
-| Short-term session memory ("who is signed in", alerts flag) | Yes | Stayed in the tab | Cleared |
-| Phone alerts (push) | Yes | Kept going to the phone under the old person | Switched off on sign-out; the new person turns them on for themselves |
-| The call line | Yes | Could stay claimed by the old person | Released on sign-out and claimed fresh by the new person |
+| Vercel (Hobby) | Runs the app | Generous for our size; the server sleeps when quiet | Slower first open after a quiet spell |
+| Neon (free) | The database | Sleeps after 5 quiet minutes; 0.5 GB stored | 1 to 2.5 s to wake; over 0.5 GB, writes stop |
+| Vercel Blob (free) | Photos, PDFs, voice notes | 1 GB stored, 10 GB downloaded a month | File storage switched off for 30 days. **Moving to Cloudflare R2 next** |
+| Cloudflare calls relay | Helps calls through difficult networks | 1,000 GB a month (Porchbook stops at 800 GB) | Calls that need the relay can't connect until the next month |
+| Brevo | Sends emails (codes, password reset) | 300 emails a day | Emails wait until the next day |
 
-**How it works now:** the phone remembers whose it is ("phone owner"). On sign-out, and also whenever a
-*different* person signs in (even without signing out first), everything personal is wiped **before any
-screen is drawn** for the new person, and the app starts again fresh. The new person never sees anything of
-the previous one, not even for a second.
+JT's paid Railway plan is only for the planned move (MOVE-TO-RAILWAY.md).
 
-**The server refuses too:** every Platform action (counts, porches waiting, blocked attempts, approving or
-refusing a church, acting as someone, storage, moving files, setting a church's storage) checks on the server
-that you are a platform owner. The test signs in as a non-owner and tries all 11 of them: every one is
-refused.
+## 6. Speed
 
-### Weak and dropped connections, and "couldn't load"
+Measured on the live site (CHANGES.md #61 and R9):
 
-* **Before:** any request that hit a dropped signal failed at once, and screens said "Couldn't load your
-  messages." with no way out except leaving the screen.
-* **Now:**
-  * With no signal, the app waits for the signal (up to 20 seconds) instead of failing.
-  * If the connection drops in the middle of asking for something, it quietly tries once more when the signal
-    is back. (It only does this when the request clearly never reached the server, so nothing is ever done
-    twice.)
-  * A screen that still can't load says so kindly ("Couldn't load your messages just now. Trying again…")
-    and **tries again by itself** every few seconds, up to 4 times, and again when the signal returns.
-
-### Sign-ins that run out
-
-* **Before:** if your sign-in expired (or you signed out on another tab), screens just said they couldn't
-  load.
-* **Now:** the app notices, checks with the server, and takes you back to the welcome screen to sign in again.
-
-### Speed (from the clean-up)
-
-Several things that ran on every page and did nothing useful any more were removed: a "complaints" check on
-every page, two radio checks on every "who's online" heartbeat, the old admin-tools checks in the account
-menu, the porch-photo and header-photo lookups, the devotional voice warm-up, and the Android "peep hole".
-The styles were also being downloaded **twice** on the first visit (once on their own and once more bundled
-with the scripts); now once.
-
-## 2. How much of the app is still the original code
-
-Counting line by line, of the app's code that is still in use today (about **56,000 lines** after the
-clean-up):
-
-* **About 31,000 lines (56%) are still exactly as the original app had them.**
-* **About 25,000 lines (44%) were written or rewritten in our stages.**
-
-Almost entirely ours (good shape): the Offices, Manage, Platform, calls screens, the account guard, the
-Read shelf, sign-in protection, porch separation (two churches), the new design layer.
-
-Still mostly original, and the shakiest:
-
-| Part | Original | Why it's shaky |
+| | Before | Now |
 |---|---|---|
-| The main data file (`api.ts`, 1,500 lines: messages, people, profiles, feed) | 90% | One huge file doing many jobs; each screen loads its own data its own way; no shared "keep up to date" layer |
-| The Porch feed screen (`feed-view.tsx`, 1,500 lines) | 84% | Very long, many timers and hand-made caches |
-| Calls (`line-call.ts`, 1,300 lines) | 77% | Complex, timing-sensitive, hard to test automatically; the calls server is outside this app |
-| The frame around every screen (`frame.tsx`) | 55% | Everything hangs off it; it was the source of the "shows for a second" problems |
-| Main styles (`styles.css`) | 95% | Old styling still underneath the new design; edits in one place can change another |
-| Groups, Events, Transport, My 20s, Rhema, Bible reader, PDF books | 90–100% | Work today, but written in the original style (each screen fetching on its own, errors swallowed) |
-| Sign-in plumbing (`auth/server.ts`, gate files) | 94–100% | Works and is well tested, but it is old code that handles passwords |
+| Database wake plus start-up set-up after a quiet spell | 3.1 s | 1.1 s |
+| Set-up statements sent at every wake | 515 | 1 (a 5 ms check) |
+| A member's first screen after a quiet spell | about 6 to 10 s | about 2.5 to 4 s, with a calm "Waking up…" note |
+| The same steps when the server is already awake | 0.3 to 0.4 s | 0.3 s |
+| Styles downloaded by the phone | about 200 KB in four files | 132 KB in two files |
+| Screens that showed old data and then changed | many | none: each shows what's on the phone, then updates |
 
-Signs of the original style still around: about **270 places that silently swallow an error** (the app
-carries on as if nothing went wrong), **27 timers** checking things every few seconds, and **45 places that
-save data on the phone**, each in its own way.
+Moving to Railway (after R2 storage) would keep the server and database awake: the first open after a quiet
+spell would then be about as fast as a warm one.
 
-## 3. Top remaining risks
+## 7. How it's checked
 
-1. **No single data layer.** Each screen loads and caches its own data. That is why problems like "old
-   person's data shows for a second" happen, and why fixes have to be made screen by screen.
-2. **Errors that are swallowed.** Many failures are hidden instead of shown or retried. Some "nothing happens
-   when I tap" reports will come from these.
-3. **Calls.** The calls code is big and timing-sensitive, and the calls server is separate. Real-phone
-   checking is the only proper test.
-4. **Old styling underneath the new design.** It's smaller now (the main styles file went from 366 KB to
-   144 KB), but changes still sometimes have side effects.
-5. **The frame.** Every screen depends on it; it's still half original.
-6. **Phone storage limits.** Offline books and the Bible use phone storage; on full phones the browser may
-   clear it without warning.
-
-## 4. My honest opinion: keep repairing, or rebuild?
-
-**Recommendation: rebuild the screens on a clean foundation, one area at a time, keeping the server,
-database and design as they are.** Don't throw everything away at once.
-
-Why:
-
-* The **database, the server-side checks and the two-church separation are solid** and well tested (the
-  two-church test checks over 550 things). They don't need rebuilding.
-* The **problems JT keeps hitting are all on the phone side**: screens loading in their own ways, hand-made
-  caches, swallowed errors, timers. Repairing them one by one works but keeps finding new ones, because the
-  root cause (no shared data layer) stays.
-* **We now know exactly what Porchbook is** (BUILD-BRIEF.md, OFFICES.md, UX-RULES.md), so the design is a
-  finished blueprint. That is the right moment to rebuild.
-
-**Rough sizes:**
-
-| Option | What it means | Rough size |
-|---|---|---|
-| A. Keep repairing | Fix each problem as it is found, screen by screen | Small per fix, but never-ending; about 20–30 more fix rounds like this one to reach "steady" |
-| B. Rebuild the phone side area by area (recommended) | One shared data layer (load, keep fresh, retry, per-person storage), then rebuild each area on it: Porch feed, Messages, Read, Offices, Manage, Calls, People, Events | About 25,000–30,000 lines, 8–12 stages of the size we've been doing. The app keeps working the whole time: each area switches over when its new version passes the tests |
-| C. Rebuild everything from zero | New app, new server code, move the data across | About 45,000–55,000 lines, the longest and riskiest; not needed, because the server side is sound |
-
-## 5. Numbers from this clean-up
-
-| | Before | After |
-|---|---|---|
-| Lines of code | 100,936 | 58,228 (−42%) |
-| Code files | 427 | 274 |
-| The frame around every screen (download) | 555 KB | 309 KB |
-| The start-up download | 390 KB | 296 KB |
-| Main styles | 366 KB | 132 KB (and no longer downloaded twice) |
-| Server bundle | 14.3 MB | 11.7 MB |
-| Files the app serves (pictures, videos, Bible) | 31.2 MB | 16.6 MB |
-| Libraries | 65 + 17 | 24 + 16 |
-
-The full list of what was removed is in CHANGES.md #50; what the on-hold features did is in ON-HOLD.md.
+* **Two-church test** (about 25 minutes, about 680 checks) on every update: separation, forged values,
+  sign-in, sign-out wiping, private files, calls between two test browsers, Back on every screen.
+* **Unit tests** (43) for the data layer, the clock, the sign-in gate and the live-database guard.
+* **Pictures of every screen** on phone, tablet and desktop in Light and Dark, checked for Back, the menu
+  bar, things too small to tap and screens too wide for the phone.
+* **The phone checklist** (PHONE-CHECKLIST.md, about 25 checks, 15 minutes) after every update.
+* **After every push:** a read-only check of the live site and database.

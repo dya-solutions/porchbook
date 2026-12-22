@@ -9,41 +9,6 @@ export const MAIN_TABS = [
   { to: "/messages", label: "Chat", icon: "chat", match: (path: string) => path.startsWith("/messages") },
 ] as const;
 
-/** Screens rebuilt on the new foundation (REBUILD-PLAN.md): no old-screen adapter around them. R2: the Porch. */
-export function isRebuilt(pathname: string) {
-  return (
-    pathname === "/" ||
-    pathname === "/find" ||
-    pathname.startsWith("/porch/") ||
-    pathname.startsWith("/public/") ||
-    // R3: Chat, its conversations and group conversations (the groups list itself is R5).
-    pathname === "/messages" ||
-    pathname.startsWith("/messages/") ||
-    /^\/groups\/[^/]+$/.test(pathname) ||
-    // R4: Read (the Bible, the devotional, church books, My notebook, Manage books).
-    pathname === "/read" ||
-    pathname.startsWith("/read/") ||
-    pathname === "/read-books" ||
-    // R5: People, profiles, My details, who is on the porch, the Tour doors, Events, Serve and Groups.
-    pathname === "/people" ||
-    pathname.startsWith("/people/") ||
-    pathname === "/my-details" ||
-    pathname === "/presence" ||
-    pathname === "/next" ||
-    pathname.startsWith("/next/") ||
-    pathname === "/groups" ||
-    // R6: Offices, Church leaders, Manage, Invite, Platform, Prayer music (Start a porch has no frame).
-    pathname === "/offices" ||
-    pathname.startsWith("/offices/") ||
-    pathname === "/leaders" ||
-    pathname === "/manage" ||
-    pathname === "/invite" ||
-    pathname === "/platform" ||
-    pathname === "/prayer-music" ||
-    pathname === "/calls"
-  );
-}
-
 /** "Refresh Porchbook" on Your account asks the frame to refresh. */
 export const REFRESH_EVENT = "porch-refresh-app";
 

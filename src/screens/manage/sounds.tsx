@@ -72,7 +72,7 @@ export function SoundSetters() {
               <MessageSound />
             </>
           ) : (
-            <EmptyNote title="Only your church's founder sets the sounds">Members hear the sounds your founder chose.</EmptyNote>
+            <EmptyNote title="Only your church's admins set the sounds">Members hear the sounds your admins chose.</EmptyNote>
           )
         }
       </Loaded>
@@ -281,7 +281,6 @@ export function RhemaSetter() {
     setBusy(false);
     if (!result.ok) return setSaid({ text: result.error, bad: true });
     setUrl("");
-    window.dispatchEvent(new Event("porch-rhema"));
     void refreshData("getRhema");
     setSaid({ text: clear ? "Removed. The porch shows no Rhemaclip." : "Saved. Members see it at the top of the porch.", bad: false });
   }
@@ -310,7 +309,7 @@ export function RhemaSetter() {
               </span>
             </form>
           ) : (
-            <EmptyNote title="Only your church's founder sets the Rhemaclip" />
+            <EmptyNote title="Only your church's admins set the Rhemaclip" />
           )
         }
       </Loaded>

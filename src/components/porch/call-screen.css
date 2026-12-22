@@ -184,3 +184,8 @@ html.pb-dark .cs-strip { background: #3f4f22; }
 
 /* In a call, End lines up with Mute and Video (only Calling and Incoming have the bigger round buttons). */
 .cs-keys:not(.is-one):not(.is-two) .cs-key.is-end { width: 64px; height: 64px; border-radius: 32px; }
+
+/* R9 (22 Dec 2026): the two rules this old calls screen still took from the deleted pb.css. They go
+   with this file when the old calls code is removed. */
+.pb { color: var(--pb-text); font-family: var(--font-text); }
+.pb .pb-ttl { font-family: var(--font-title); font-weight: 500; margin: 0; }

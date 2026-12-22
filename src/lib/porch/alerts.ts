@@ -1,4 +1,5 @@
 import { pushPublicKey, savePushSubscription } from "@/lib/porch/api";
+import { reportProblem } from "@/lib/data/problems";
 
 const PUSH_FLAG = "porchbook-push";
 
@@ -8,7 +9,7 @@ export function keepAlertsCurrent(): void {
     void navigator.serviceWorker
       .register("/sw.js", { updateViaCache: "none" })
       .then((registration) => registration.update())
-      .catch(() => undefined);
+      .catch((failure) => reportProblem("alerts:service-worker", failure));
   }, 2500);
 }
 

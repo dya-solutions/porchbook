@@ -115,6 +115,13 @@ export const setting = {
       /* the setting lasts for this visit */
     }
   },
+  forget(name: string) {
+    try {
+      store()?.removeItem(name);
+    } catch {
+      /* nothing kept to forget */
+    }
+  },
 };
 
 // R4 (17 Dec 2026): personal things that must outlive updates (where you stopped in the Bible and in

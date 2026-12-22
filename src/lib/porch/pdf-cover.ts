@@ -2,6 +2,7 @@
 // page as a small JPEG and saves it as the book's cover (setReadCover with auto: true). An admin's
 // own cover is never replaced; they can still change the automatic one in Manage books.
 import { setReadCover } from "@/lib/porch/read";
+import { reportProblem } from "@/lib/data/problems";
 
 /** The first page of a PDF as a JPEG "data:" address, about 480 pixels wide (null if it can't be drawn). */
 export async function coverFromPdf(file: Blob): Promise<string | null> {
@@ -98,9 +99,9 @@ async function coverFromStoredBook(key: string): Promise<string | null> {
 export async function fillMissingCovers(keys: string[]): Promise<number> {
   let made = 0;
   for (const key of keys) {
-    const picture = await coverFromStoredBook(key).catch(() => null);
+    const picture = await coverFromStoredBook(key).catch((failure) => (reportProblem("read:cover", failure), null));
     if (!picture) continue;
-    const result = await setReadCover({ data: { key, picture, auto: true } }).catch(() => null);
+    const result = await setReadCover({ data: { key, picture, auto: true } }).catch((failure) => (reportProblem("read:cover", failure), null));
     if (result?.ok && !("kept" in result && result.kept)) made += 1;
   }
   return made;
@@ -110,6 +111,6 @@ export async function fillMissingCovers(keys: string[]): Promise<number> {
 export async function autoCover(key: string, file: Blob): Promise<boolean> {
   const picture = await coverFromPdf(file);
   if (!picture) return false;
-  const result = await setReadCover({ data: { key, picture, auto: true } }).catch(() => null);
+  const result = await setReadCover({ data: { key, picture, auto: true } }).catch((failure) => (reportProblem("read:cover", failure), null));
   return Boolean(result?.ok && !("kept" in result && result.kept));
 }

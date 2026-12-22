@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 import { CallButton } from "@/screens/calls/call-button";
-import { PhotoViewer } from "@/components/porch/photo-viewer";
+import { PhotoViewer } from "@/ui/photo-viewer";
 import { setData } from "@/lib/data/store";
 import { updateMe } from "@/lib/porch/api";
 import { removeFace } from "@/lib/porch/faces";

@@ -17,9 +17,10 @@ import { setUsername, usernameFree } from "@/lib/porch/membership";
 import { checkInvite } from "@/lib/porch/porch-join";
 import { resetPasswordWithCode, sendPasswordCode } from "@/lib/porch/forgot-password";
 import { useBackLayer } from "@/lib/porch/back-stack";
-import { BrandLogo } from "@/components/porch/brand-logo";
+import { BrandLogo } from "@/ui/brand-logo";
 import { Said } from "@/ui/parts";
 import { act } from "@/ui/act";
+import { reportProblem } from "@/lib/data/problems";
 import { keepJoinCode, keptJoinCode } from "@/screens/sign-in/join-code";
 
 type Mode = "" | "join" | "enter" | "forgot";
@@ -44,7 +45,7 @@ export function Welcome() {
         if (result.ok) setPorch({ name: result.name, place: result.place });
         else keepJoinCode("");
       })
-      .catch(() => undefined);
+      .catch((failure) => reportProblem("sign-in:invite", failure)); // the page works without the church's name
   }, []);
 
   if (!mode) {
@@ -147,9 +148,6 @@ export function Welcome() {
     </main>
   );
 }
-
-/** Kept for the pages that open the Welcome page around other content (Start a porch). */
-export const WelcomeScreen = Welcome;
 
 /** A password box with a Show / Hide eye. */
 export function PasswordField({ id, value, onChange, fresh, label }: { id: string; value: string; onChange: (value: string) => void; fresh: boolean; label: string }) {
@@ -261,7 +259,9 @@ function AccountCard({
         switchTo("enter", "Account created. Log in with that email.");
         return;
       }
-      if (join) await setUsername({ data: { username, displayName: username, email: cleanEmail } }).catch(() => undefined);
+      // The username was checked as free just before; if saving it fails now, it's reported and the
+      // person can set it in My details (the account itself is made).
+      if (join) await setUsername({ data: { username, displayName: username, email: cleanEmail } }).catch((failure) => reportProblem("sign-in:username", failure));
       // Signed in: the app takes over from here (the sign-in check sees the new session).
     } catch (failure) {
       stop(signInWords(failure instanceof Error ? failure.message : String(failure), 0, mode));

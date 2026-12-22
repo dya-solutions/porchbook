@@ -1315,6 +1315,10 @@ try {
   const abeFacts = await helper("ownerFacts", { email: abe.email });
   const annFacts = await helper("ownerFacts", { email: ann.email });
   record("isolation", "accounts", "Forged: a phone sending another person's email doesn't change whose account it is", abeFacts?.email === abe.email && annFacts?.email === ann.email, JSON.stringify({ abe: abeFacts?.email, ann: annFacts?.email }));
+  // 22 Dec 2026 (R9 identity audit): the name and picture come from the sign-in, not the phone.
+  await abe.call("lib/porch/api.ts", "getFeed", { filter: "all", displayName: "Somebody Else", imageUrl: "https://forged.example/face.png" });
+  const abeForgedFace = await helper("ownerFacts", { email: abe.email });
+  record("isolation", "accounts", "Forged: a phone can't set its own picture to an outside address", !String(abeForgedFace?.image ?? "").includes("forged.example"), JSON.stringify({ image: abeForgedFace?.image ?? null }));
   const forgedPublic = await abe.call(PUB, "createPublicPost", { body: "Forged public post", porchId: porchA });
   const forgedDesc = await abe.call(PUB, "saveDescription", { porchId: porchB, description: "Forged description for Porch B, long enough to count." });
   record("isolation", "feed", "Forged: a member can't post publicly for a church, or write another church's description, by sending its number", forgedPublic?.ok === false && forgedDesc?.ok === false);

@@ -6,9 +6,8 @@
 // - catches a crashing screen (ScreenGuard) and shows kind words with Try again, and reports it;
 // - shows the account steps (confirm email, join a church…) before the app, as before.
 //
-// Screens not rebuilt yet are shown through the "old-screen adapter" (the old style classes around them,
-// and the quiet retry for their "Trying again…" notes), so they look and work exactly as before. Each
-// later stage removes the adapter for its own screens; R9 removes it completely.
+// R9 (22 Dec 2026): every screen is rebuilt, so the old-screen adapter (the old style classes around
+// screens not rebuilt yet, and their page-scanning retry) is gone.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -24,26 +23,26 @@ import { shown as featureShown } from "@/lib/porch/on-hold";
 import { capturePlace, finishRestore, keepForReload, keepInMemory, onCall, placeToRestore, restoreDrafts, scroller } from "@/lib/porch/place";
 import { claimForCalls, someoneRinging, useInCall } from "@/lib/calls/choice";
 // Old parts still shown inside the new frame until their own stage (REBUILD-PLAN.md section 2).
-import { W, WordsEditor } from "@/components/porch/words";
-import { LiteOffer } from "@/components/porch/lite-bits";
+import { W, WordsEditor } from "@/ui/words";
 import { JoinChurch, MissingDetails, VerifyEmail, WaitingToJoin, detailsSkipped } from "@/screens/sign-in/steps";
 import { useAccount } from "@/screens/sign-in/account";
 import { ActAsSheet, MinistryShell } from "@/screens/sign-in/acting";
-import { BrandLoading } from "@/components/porch/brand-logo";
+import { BrandLoading } from "@/ui/brand-logo";
 import { WakingNote } from "@/ui/waking-note";
-import { useButtonSound } from "@/components/porch/button-sound";
-import { MiniPlayer } from "@/components/porch/mini-player";
 import { useMyFace } from "@/screens/people/people-data";
 import { CallScreen } from "@/components/porch/call-screen";
 import { CallLayer } from "@/screens/calls/call-layer";
-import { RhemaStage, useRhemaPlay } from "@/components/porch/rhema";
 import { FeedbackSheet } from "@/screens/tour/feedback";
 import { Welcome } from "@/screens/sign-in/welcome";
 import { MenuBar, NewVersionNote, TopBar } from "./bars";
+import { useButtonSound } from "./button-sound";
+import { LiteOffer } from "./lite-offer";
+import { MiniPlayer } from "./mini-player";
+import { RhemaStage } from "./rhema";
 import { latestBuild, seedOf, useManage, useNewVersion, usePlatform, useRemoved, useUnread } from "./frame-data";
 import { useAppStart, useWarmForPerson } from "./app-start";
 import { usePorchLook, usePorchLookKnown } from "./look";
-import { isRebuilt, onMainTab, parentOf, REFRESH_EVENT, screenName } from "./nav";
+import { onMainTab, parentOf, REFRESH_EVENT, screenName } from "./nav";
 import { parentPage, type ParentPage } from "./parent-page";
 import { Bell } from "@/screens/porch/bell";
 import { ScreenGuard } from "./problem";
@@ -116,7 +115,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   const face = useMyFace(me);
   const account = useAccount(user?.id);
   const openLayers = useOpenLayers();
-  const rhema = useRhemaPlay();
   const [actSheet, setActSheet] = useState(false);
   const [detailsDone, setDetailsDone] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -157,27 +155,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
     window.addEventListener(SIGNED_OUT_EVENT, ended);
     return () => window.removeEventListener(SIGNED_OUT_EVENT, ended);
   }, []);
-
-  // ---- Old-screen adapter: a screen not rebuilt yet that says "Trying again…" is drawn afresh ----
-  // (every 8 s, at most 4 times per screen; again when the connection comes back). Rebuilt screens
-  // retry through the data layer instead. Removed in R9.
-  useEffect(() => {
-    let tries = 0;
-    const stop = every("old-screen-retry", 8000, () => {
-      if (tries >= 4) return;
-      if (!document.querySelector(".fr-scroll")?.textContent?.includes("Trying again…")) return;
-      tries += 1;
-      setRefreshKey((key) => key + 1);
-    }, { hidden: 0 });
-    const back = () => {
-      tries = 0;
-    };
-    window.addEventListener("online", back);
-    return () => {
-      stop();
-      window.removeEventListener("online", back);
-    };
-  }, [pathname]);
 
   // ---- Refresh keeps your place ----
   useEffect(() => {
@@ -292,7 +269,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   // My porch has its own full-width layout; the others sit in a column
   // with an optional side panel on wide screens.
   const fullWidth = pathname === "/";
-  const rebuilt = isRebuilt(pathname);
   const showBack = !onMainTab(pathname) || openLayers > 0;
   const goBack = () => {
     if (openLayers > 0 || canGoBack()) window.history.back();
@@ -342,19 +318,15 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
       </HeadMeasure>
       <div className={bodyClass}>
         <main className="fr-main">
-          {/* Old-screen adapter: "pb pb-legacy" gives screens not rebuilt yet their old look. Rebuilt
-              screens (R2 onwards) bring their own clean styles (porch.css) and lay themselves out. */}
-          <div key={`${pathname}#${refreshKey}`} className={rebuilt ? "fr-scroll is-rebuilt" : "fr-scroll pb pb-legacy"}>
-            <div className={fullWidth && !rebuilt ? "pb pb-column" : undefined}>
-              <ScreenGuard place={pathname}>{children}</ScreenGuard>
-              {pathname === "/calls" ? null : <FeedbackSheet />}
-              <WordsEditor />
-            </div>
+          <div key={`${pathname}#${refreshKey}`} className="fr-scroll">
+            <ScreenGuard place={pathname}>{children}</ScreenGuard>
+            {pathname === "/calls" ? null : <FeedbackSheet />}
+            <WordsEditor />
           </div>
         </main>
         {!fullWidth && pathname !== "/next" && rail ? <aside className="fr-rail">{rail}</aside> : null}
       </div>
-      <RhemaStage videoId={rhema.videoId} kind={rhema.kind} start={rhema.start} end={rhema.end} open={rhema.open} run={rhema.run} onClose={rhema.close} onEnded={rhema.markOver} />
+      <RhemaStage />
       {newBuild && newBuild !== hiddenBuild ? (
         <NewVersionNote
           words={<W k="refresh.bubble">Something new on Porchbook · tap Refresh</W>}

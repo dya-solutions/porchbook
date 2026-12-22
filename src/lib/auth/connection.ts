@@ -37,7 +37,8 @@ export function signInEnded(error: unknown): boolean {
         // Only when someone was signed in on this phone (signed-out pages ask the server too, and that's fine).
         if (!result?.data?.user && localStorage.getItem("porch-phone-owner")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
       })
-      .catch(() => undefined)
+      // No answer (offline): nothing to decide yet; the next request that's refused asks again.
+      .catch(() => false)
       .finally(() => {
         checking = false;
       });

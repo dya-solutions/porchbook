@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { W } from "@/components/porch/words";
+import { W } from "@/ui/words";
 import { saveEvent, type PorchEvent } from "@/lib/porch/events";
 import { act } from "@/ui/act";
 import { CardShapes, Chip, EmptyNote, Loaded, Said } from "@/ui/parts";

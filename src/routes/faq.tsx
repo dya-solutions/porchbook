@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FaqView } from "@/components/porch/faq-view";
+import { FaqPage } from "@/screens/help/faq";
 
-/** The Porchbook FAQ (Stage 4f). Works signed in or out. */
 export const Route = createFileRoute("/faq")({
-  component: FaqView,
+  component: FaqPage,
 });

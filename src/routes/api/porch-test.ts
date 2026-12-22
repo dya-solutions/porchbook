@@ -185,8 +185,8 @@ export const Route = createFileRoute("/api/porch-test")({
             case "ownerFacts": {
               // What the database says about one person: their profile email, owner or not, and any owner row.
               const userId = await userIdOf(body.email);
-              const rows = await sql.query<{ email: string | null; owner: boolean; row: boolean }>(
-                `select (select email from profiles where user_id = $1) as email, is_platform_owner($1) as owner,
+              const rows = await sql.query<{ email: string | null; image: string | null; owner: boolean; row: boolean }>(
+                `select (select email from profiles where user_id = $1) as email, (select image_url from profiles where user_id = $1) as image, is_platform_owner($1) as owner,
                         exists (select 1 from platform_owners where user_id = $1) as row`,
                 [userId],
               );

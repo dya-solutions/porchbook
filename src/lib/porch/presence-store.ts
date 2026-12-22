@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { setting } from "@/lib/data/phone";
 import { every } from "@/lib/data/live";
 import { reportProblem } from "@/lib/data/problems";
 import { presenceBeat, setPresence, setQuiet, type OnlinePerson, type PresenceStatus } from "@/lib/porch/presence";
@@ -16,19 +17,11 @@ const tell = () => watchers.forEach((fn) => fn());
 
 function readStatus(): PresenceStatus {
   if (typeof window === "undefined") return "hidden";
-  try {
-    const value = localStorage.getItem(STATUS_KEY);
-    return value === "online" || value === "dnd" ? value : "hidden";
-  } catch {
-    return "hidden";
-  }
+  const value = setting.get(STATUS_KEY);
+  return value === "online" || value === "dnd" ? value : "hidden";
 }
 function keepStatus(status: PresenceStatus) {
-  try {
-    localStorage.setItem(STATUS_KEY, status);
-  } catch {
-    /* fine */
-  }
+  setting.set(STATUS_KEY, status);
 }
 
 function take(result: { status: PresenceStatus; chose: boolean; quiet: boolean; count: number; people: OnlinePerson[] }) {
@@ -108,8 +101,9 @@ export async function choosePresence(status: PresenceStatus) {
   try {
     const result = await setPresence({ data: { ...seed, status } });
     if (result.ok) take(result);
-  } catch {
-    /* kept on this phone; the next beat brings the truth */
+  } catch (failure) {
+    // Kept on this phone; the next beat brings the truth. Reported so a lasting fault shows in the log.
+    reportProblem("presence:save", failure);
   }
 }
 

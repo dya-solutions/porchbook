@@ -3,8 +3,9 @@
 // away; Post says "Posted" and the post appears at the top.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { PbIcon } from "@/components/porch/pb-shell";
-import { W, useWord } from "@/components/porch/words";
+import { Icon } from "@/ui/icons";
+import { playRhema } from "@/frame/rhema";
+import { W, useWord } from "@/ui/words";
 import { createPost } from "@/lib/porch/api";
 import { refreshData } from "@/lib/data/store";
 import { ROOMS, ROOM_META, type FeedFilter, type Room } from "@/lib/porch/model";
@@ -77,7 +78,7 @@ export function PostBox({ me, seed, filter }: { me: string; seed: Seed; filter: 
           <Face id={me} name={seed.displayName || "You"} imageUrl={seed.imageUrl} size={36} />
           <span>Share with your porch…</span>
           <span className="po-share-photo">
-            <PbIcon name="photo" size={20} />
+            <Icon name="photo" size={20} />
           </span>
         </button>
         <Said text={said.text} bad={said.bad} />
@@ -106,7 +107,7 @@ export function PostBox({ me, seed, filter }: { me: string; seed: Seed; filter: 
       <div className="ui-chips" role="group" aria-label="Room">
         {ROOMS.map((item) => (
           <Chip key={item} on={room === item} onClick={() => setRoom(item)}>
-            <PbIcon name={ROOM_ICON[item]} size={15} />
+            <Icon name={ROOM_ICON[item]} size={15} />
             {ROOM_META[item].label}
           </Chip>
         ))}
@@ -122,7 +123,7 @@ export function PostBox({ me, seed, filter }: { me: string; seed: Seed; filter: 
       ) : null}
       <div className="po-box-keys">
         <label className={`ui-chip${photo ? " is-on" : ""}`}>
-          <PbIcon name="photo" size={15} />
+          <Icon name="photo" size={15} />
           Photo
           <input
             type="file"
@@ -229,7 +230,7 @@ function RhemaChip({ me, seed }: { me: string; seed: Seed }) {
           }
           rhemaSeen.set(stamp);
           setSeen(stamp);
-          window.dispatchEvent(new CustomEvent("porch-rhema-play", { detail: clip.videoId }));
+          playRhema();
         }}
       >
         {clip?.videoId ? <span className={`po-lamp${seen === stamp ? " is-seen" : ""}`} aria-hidden="true" /> : null}

@@ -6,8 +6,6 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { AudioLines, Bell, ChevronRight, CircleHelp, Eye, Landmark, MessageCircle, RefreshCw, Share2, UserRound, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
-import { LIGHT_LEVELS, currentBrightness, setBrightness } from "@/components/porch/bits";
-import { OPEN_KEEP, inPorchApp } from "@/components/porch/keep-running";
 import { signOut } from "@/lib/auth/client";
 import { reportProblem } from "@/lib/data/problems";
 import { alertPermission, enableAlerts } from "@/lib/porch/alerts";
@@ -15,12 +13,14 @@ import { playSignOutSound } from "@/lib/porch/button-sound-play";
 import { setLite, useLite } from "@/lib/porch/lite";
 import { setMyLookMode } from "@/lib/porch/porch-look";
 import type { LookMode } from "@/lib/porch/brand";
+import { BRIGHTNESS, setBrightness, useBrightness, type Brightness } from "@/frame/brightness";
 import { REFRESH_EVENT } from "@/frame/nav";
 import { applyLook, reloadPorchLook, usePorchLook } from "@/frame/look";
 import { act } from "@/ui/act";
 import { Chip, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { openFeedback } from "@/screens/tour/feedback";
+import { KeepRunningSheet, inPorchApp } from "./keep-running";
 
 export function AccountCard() {
   const me = useMe();
@@ -28,6 +28,7 @@ export function AccountCard() {
   const [alerts, setAlerts] = useState<NotificationPermission | "unsupported">("unsupported");
   const [alertSaid, setAlertSaid] = useState("");
   const [leaving, setLeaving] = useState(false);
+  const [keepOpen, setKeepOpen] = useState(false);
   const [leaveSaid, setLeaveSaid] = useState("");
 
   useEffect(() => setAlerts(alertPermission()), []);
@@ -78,8 +79,9 @@ export function AccountCard() {
         <Row to="/start" icon={<Landmark size={20} />} name="Start a porch" hint="A church or a ministry porch" />
         {look?.owner ? <Row to="/platform" icon={<Landmark size={20} />} name="Platform" hint="Approve porches, Lead admins, owner tools" /> : null}
         <Row icon={<RefreshCw size={20} />} name="Refresh Porchbook" hint="If something looks out of date" onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} />
-        {inPorchApp() ? <Row icon={<AudioLines size={20} />} name="Keep Porchbook running" hint="For alerts and calls on this phone" onClick={() => window.dispatchEvent(new Event(OPEN_KEEP))} /> : null}
+        {inPorchApp() ? <Row icon={<AudioLines size={20} />} name="Keep Porchbook running" hint="For alerts and calls on this phone" onClick={() => setKeepOpen(true)} /> : null}
       </div>
+      <KeepRunningSheet open={keepOpen} onClose={() => setKeepOpen(false)} />
       <div className="ui-card pp-menu">
         {look?.member ? <Row to="/my-details" hash="leave" icon={<UserRound size={20} />} name="Leave this church" hint="Your posts stay; your details go" danger /> : null}
         <button type="button" className="pp-menu-row pp-signout" disabled={leaving} onClick={() => void leave()}>
@@ -159,28 +161,15 @@ function LookChoice() {
 
 /** The screen's brightness on this phone (Full, Softer, Dimmest). */
 function BrightnessChoice() {
-  const [level, setLevel] = useState(100);
-  useEffect(() => {
-    setLevel(currentBrightness());
-    const follow = () => setLevel(currentBrightness());
-    window.addEventListener("porch-bright", follow);
-    return () => window.removeEventListener("porch-bright", follow);
-  }, []);
-  const nearest = level >= 75 ? "dawn" : level >= 25 ? "dusk" : "night";
+  const level = useBrightness();
+  const names: Record<Brightness, string> = { full: "Full", softer: "Softer", dimmest: "Dimmest" };
   return (
     <div className="pp-setting" role="radiogroup" aria-label="Screen brightness">
       <span className="pp-setting-name">Brightness</span>
       <span className="pp-chips">
-        {(Object.keys(LIGHT_LEVELS) as (keyof typeof LIGHT_LEVELS)[]).map((key) => (
-          <Chip
-            key={key}
-            on={nearest === key}
-            onClick={() => {
-              setBrightness(LIGHT_LEVELS[key]);
-              setLevel(LIGHT_LEVELS[key]);
-            }}
-          >
-            {key === "dawn" ? "Full" : key === "dusk" ? "Softer" : "Dimmest"}
+        {(Object.keys(BRIGHTNESS) as Brightness[]).map((key) => (
+          <Chip key={key} on={level === key} onClick={() => setBrightness(key)}>
+            {names[key]}
           </Chip>
         ))}
       </span>

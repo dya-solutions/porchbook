@@ -117,25 +117,29 @@ async function inMyPorch(sql: Sql, what: "post" | "comment", userId: string, id:
 // the last 5 minutes skips them (nothing would change).
 const touched = new Map<string, { at: number; same: string }>();
 
-const signInEmails = new Map<string, { at: number; email: string | null }>();
+type SignIn = { email: string | null; name: string | null; image: string | null };
+const signIns = new Map<string, { at: number; who: SignIn }>();
 /** The sign-in's own email (kept 5 minutes per server, like the profile step below). */
-async function signInEmail(sql: Sql, userId: string): Promise<string | null> {
-  const kept = signInEmails.get(userId);
-  if (kept && Date.now() - kept.at < 5 * 60_000) return kept.email;
-  const rows = await sql
-    .query<{ email: string | null }>('select email from "user" where id = $1', [userId])
-    .catch(() => [] as { email: string | null }[]);
-  const email = rows[0]?.email ?? null;
-  if (signInEmails.size > 5000) signInEmails.clear();
-  signInEmails.set(userId, { at: Date.now(), email });
-  return email;
+/** The sign-in's own email, name and picture, read on the server (never the phone's copies). */
+async function signInOf(sql: Sql, userId: string): Promise<SignIn> {
+  const kept = signIns.get(userId);
+  if (kept && Date.now() - kept.at < 5 * 60_000) return kept.who;
+  const rows = await sql.query<SignIn>('select email, name, image from "user" where id = $1', [userId]);
+  const who: SignIn = { email: rows[0]?.email ?? null, name: rows[0]?.name ?? null, image: rows[0]?.image ?? null };
+  if (signIns.size > 5000) signIns.clear();
+  signIns.set(userId, { at: Date.now(), who });
+  return who;
 }
 
-export async function touchProfile(sql: Sql, userId: string, phoneSeed: Seed) {
+export async function touchProfile(sql: Sql, userId: string, _phoneSeed: Seed) {
   // 16 Dec 2026 (security): the email is ALWAYS the sign-in's own, read here on the server. The phone's
   // copy is ignored: after switching accounts a phone could send the previous person's email, which
-  // was saved on this profile (and used to match platform owners). Name and picture may come from the phone.
-  const seed: Seed = { ...phoneSeed, email: await signInEmail(sql, userId) };
+  // was saved on this profile (and used to match platform owners).
+  // 22 Dec 2026 (R9 identity audit): the name and picture come from the sign-in too. Before, a phone
+  // could send any picture address for its own profile (an outside address every viewer would load).
+  // The phone still sends its copy (older versions do), but nothing in it is used.
+  const who = await signInOf(sql, userId);
+  const seed: Seed = { displayName: who.name ?? "", email: who.email, imageUrl: who.image };
   const email = seed.email?.trim().toLowerCase() ?? "";
   const same = `${email}|${seed.displayName ?? ""}|${seed.imageUrl ?? ""}`;
   const seen = touched.get(userId);

@@ -6,7 +6,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, Clock, MapPin, Share2 } from "lucide-react";
-import { W, WHint, useWord } from "@/components/porch/words";
+import { W, WHint, useWord } from "@/ui/words";
 import {
   answerEvent,
   decideStay,

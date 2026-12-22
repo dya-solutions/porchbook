@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { PbIcon } from "@/components/porch/pb-shell";
+import { Icon } from "@/ui/icons";
 import { choosePresence, usePorch } from "@/lib/porch/presence-store";
 import { ROOMS, ROOM_META, type FeedFilter, type Post } from "@/lib/porch/model";
 import type { Seed } from "@/frame/frame-data";
@@ -21,11 +21,11 @@ export function PorchScreen({ room, view }: { room: FeedFilter; view: "mine" | "
     <div className="po-screen">
       <nav className="po-switch" aria-label="Which porch">
         <Link to="/" search={{ room: "all" } as never} aria-current={view === "mine" ? "page" : undefined} className={view === "mine" ? "is-on" : undefined}>
-          <PbIcon name="porch" size={18} />
+          <Icon name="porch" size={18} />
           My porch
         </Link>
         <Link to="/" search={{ room: "all", view: "public" } as never} aria-current={view === "public" ? "page" : undefined} className={view === "public" ? "is-on" : undefined}>
-          <PbIcon name="globe" size={18} />
+          <Icon name="globe" size={18} />
           Public porch
         </Link>
       </nav>
@@ -124,12 +124,12 @@ function Rooms({ filter, mine, onMine }: { filter: FeedFilter; mine: boolean; on
     <nav className="ui-chips" aria-label="Rooms">
       {(["all", ...ROOMS] as FeedFilter[]).map((item) => (
         <Link key={item} to="/" search={{ room: item } as never} aria-current={filter === item ? "page" : undefined} className={`ui-chip${filter === item ? " is-on" : ""}`}>
-          {item === "all" ? null : <PbIcon name={ROOM_ICON[item]} size={15} />}
+          {item === "all" ? null : <Icon name={ROOM_ICON[item]} size={15} />}
           {item === "all" ? "All" : ROOM_META[item].label}
         </Link>
       ))}
       <button type="button" aria-pressed={mine} className={`ui-chip${mine ? " is-on" : ""}`} onClick={onMine}>
-        <PbIcon name="person" size={15} />
+        <Icon name="person" size={15} />
         Mine
       </button>
     </nav>

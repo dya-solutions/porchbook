@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { PbIcon } from "@/components/porch/pb-shell";
+import { Icon } from "@/ui/icons";
 // Still used by Sign-in (R8): the country list.
 import { CountryPicker } from "@/ui/country-picker";
 import { accentOf } from "@/lib/porch/brand";
@@ -44,7 +44,7 @@ export function PorchBadge({ name, accent, size = 42 }: { name: string; accent: 
 function Verified() {
   return (
     <span className="po-verified" title="Approved by Porchbook" aria-label="Approved by Porchbook">
-      <PbIcon name="check" size={14} />
+      <Icon name="check" size={14} />
     </span>
   );
 }
@@ -113,7 +113,7 @@ export function PublicPostCard({ post, canShare }: { post: PublicPost; canShare:
               className={`po-react${r.mine ? " is-on" : ""}`}
               onClick={() => void react(kind)}
             >
-              {index === 0 ? <PbIcon name="heart" size={16} /> : null}
+              {index === 0 ? <Icon name="heart" size={16} /> : null}
               {REACTION_META[kind].label}
               {r.count > 0 ? <span className="po-num">{r.count}</span> : null}
             </button>
@@ -161,7 +161,7 @@ export function PublicPorch() {
           From the <strong>{feed.data ? feed.data.following : "…"} {feed.data?.following === 1 ? "porch" : "porches"}</strong> you follow
         </p>
         <Link to="/find" className="ui-chip is-on">
-          <PbIcon name="search" size={16} />
+          <Icon name="search" size={16} />
           Find porches
         </Link>
       </div>
@@ -232,7 +232,7 @@ export function FindPorches() {
       </header>
       <label className="po-search">
         <span className="sr-only">Search by name</span>
-        <PbIcon name="search" size={20} />
+        <Icon name="search" size={20} />
         <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search by name" />
       </label>
       <div className="ui-chips" role="radiogroup" aria-label="Type">

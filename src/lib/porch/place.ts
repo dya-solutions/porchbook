@@ -3,6 +3,7 @@
  * (the page, the open panel or note, how far down, the radio, half-written boxes) and
  * saves any note being written; afterwards each part puts itself back.
  */
+import { reportProblem } from "@/lib/data/problems";
 
 export type Place = {
   path: string;
@@ -19,13 +20,7 @@ const savers = new Set<() => Promise<unknown> | unknown>();
 let pending: Place | null = null;
 let loaded = false;
 
-/** A part of the page that can say where it is (e.g. the open note). */
-export function placePart(name: string, read: () => unknown) {
-  parts.set(name, read);
-  return () => {
-    if (parts.get(name) === read) parts.delete(name);
-  };
-}
+
 
 
 export function scroller(): HTMLElement | null {
@@ -51,7 +46,7 @@ function readDrafts() {
 /** Note down where you are, and save what's being written. */
 export async function capturePlace(radio: boolean): Promise<Place> {
   await Promise.race([
-    Promise.all([...savers].map((save) => Promise.resolve().then(save).catch(() => undefined))),
+    Promise.all([...savers].map((save) => Promise.resolve().then(save).catch((failure) => reportProblem("place:save", failure)))),
     new Promise((resolve) => window.setTimeout(resolve, 2500)),
   ]);
   const read: Record<string, unknown> = {};
@@ -106,15 +101,6 @@ export function placeToRestore(): Place | null {
     return null;
   }
   return pending;
-}
-
-/** One part takes its own piece back. */
-export function takePart<T>(name: string): T | null {
-  const place = placeToRestore();
-  if (!place || !(name in place.parts)) return null;
-  const value = place.parts[name] as T;
-  delete place.parts[name];
-  return value;
 }
 
 export function finishRestore() {

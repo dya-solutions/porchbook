@@ -12,14 +12,17 @@ import { Link } from "@tanstack/react-router";
 import { signOut } from "@/lib/auth/client";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { actAs, checkInvite, cleanCode, myPorches } from "@/lib/porch/porch-join";
-import { cancelJoinRequest, myDetails, requestToJoin, saveMyDetails, sendEmailCode, verifyEmailCode, type MemberDetails } from "@/lib/porch/membership";
+import { cancelJoinRequest, requestToJoin, saveMyDetails, sendEmailCode, verifyEmailCode, type MemberDetails } from "@/lib/porch/membership";
 import { churchToJoin } from "@/lib/porch/public-porch";
 import { every } from "@/lib/data/live";
+import { setting } from "@/lib/data/phone";
 import { useData } from "@/lib/data/use-data";
-import { BrandLogo } from "@/components/porch/brand-logo";
+import { BrandLogo } from "@/ui/brand-logo";
 import { reloadPorchLook, usePorchLook } from "@/frame/look";
 import { keepJoinPorch, keptJoinPorch } from "@/screens/porch/porch-data";
 import { DetailsFields } from "@/screens/people/details";
+import { useMyDetails } from "@/screens/people/people-data";
+import { reportProblem } from "@/lib/data/problems";
 import { reloadAccount, type Account } from "@/screens/sign-in/account";
 import { keepJoinCode, keptJoinCode } from "@/screens/sign-in/join-code";
 import { Said } from "@/ui/parts";
@@ -72,7 +75,7 @@ export function VerifyEmail({ email }: { email: string }) {
     // out in the last 10 minutes; several codes in a row pause sending for an hour.
     const sentKey = `pb-code-sent:${email}`;
     if (auto) {
-      const last = Number(localStorage.getItem(sentKey) || 0);
+      const last = Number(setting.get(sentKey) || 0);
       if (Date.now() - last < 10 * 60 * 1000) return setNote(sentNote);
     }
     setSending(true);
@@ -84,11 +87,7 @@ export function VerifyEmail({ email }: { email: string }) {
       return setError(result.error);
     }
     if (result.already) return reloadAccount();
-    try {
-      localStorage.setItem(sentKey, String(Date.now()));
-    } catch {
-      /* fine */
-    }
+    setting.set(sentKey, String(Date.now()));
     setTestCode(result.testCode);
     setNote(result.testCode ? "" : sentNote);
   }
@@ -177,7 +176,7 @@ export function JoinChurch({ account: me }: { account: Account }) {
           if (result.ok) setChurch({ code: "", porchId: result.id, name: result.name, place: result.place, country: result.country });
           else keepJoinPorch(0);
         })
-        .catch(() => undefined);
+        .catch((failure) => reportProblem("sign-in:ask-to-join", failure)); // the code box still works
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -399,14 +398,14 @@ export function MissingDetails({ account: me, onDone }: { account: Account; onDo
   const [country, setCountry] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const mine = useMyDetails(user?.id ?? "");
+  const [filled, setFilled] = useState(false);
   useEffect(() => {
-    myDetails()
-      .then((result) => {
-        setDetails(result.details);
-        setCountry(result.country);
-      })
-      .catch(() => undefined);
-  }, []);
+    if (filled || !mine.data) return;
+    setFilled(true);
+    setDetails(mine.data.details);
+    setCountry(mine.data.country);
+  }, [mine.data, filled]);
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy) return;

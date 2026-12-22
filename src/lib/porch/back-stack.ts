@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { reportProblem } from "@/lib/data/problems";
 
 /**
  * Back, one layer at a time. Every panel, form or card that opens leaves a step in the
@@ -67,8 +68,8 @@ function listen() {
       const top = (soon(), stack.pop());
       try {
         top?.close();
-      } catch {
-        /* already gone */
+      } catch (failure) {
+        reportProblem("back:close", failure); // the step is gone either way
       }
     }
     // A leftover step whose layer is already closed: step over it.
@@ -109,16 +110,6 @@ export function openLayer(tag: string, close: () => void): number {
   return id;
 }
 
-/** A layer swapped for another in the same place (e.g. Events → Transport): no extra back step. */
-export function retagLayer(id: number, tag: string, close: () => void) {
-  const layer = stack.find((item) => item.id === id);
-  if (!layer) return openLayer(tag, close);
-  layer.tag = tag;
-  layer.close = close;
-  if (layer.index === indexNow()) window.history.replaceState({ ...state(), porchLayer: tag }, "");
-  return id;
-}
-
 /** The layer closed itself (✕, Done, Cancel): take its back step away too, with anything opened on top of it. */
 export function closeLayer(id: number) {
   const at = stack.findIndex((layer) => layer.id === id);
@@ -128,8 +119,8 @@ export function closeLayer(id: number) {
   for (const layer of removed.slice(1).reverse()) {
     try {
       layer.close();
-    } catch {
-      /* already gone */
+    } catch (failure) {
+      reportProblem("back:close", failure); // the step is gone either way
     }
   }
   const base = removed[0];
@@ -147,17 +138,6 @@ export function closeLayer(id: number) {
   }, 0);
 }
 let pendingRewind: { tag: string; index: number } | null = null;
-
-/** The page is going away (the layer stays in history, so Back can reopen it). */
-export function dropLayer(id: number) {
-  const at = stack.findIndex((layer) => layer.id === id);
-  if (at >= 0) (soon(), stack).splice(at, 1);
-}
-
-/** The step we're standing on, if it belongs to a layer (to reopen it on return). */
-export function currentLayerTag() {
-  return typeof state().porchLayer === "string" ? (state().porchLayer as string) : "";
-}
 
 // ---- At the very start: "Press back again to leave Porchbook".
 let guarded = false;
