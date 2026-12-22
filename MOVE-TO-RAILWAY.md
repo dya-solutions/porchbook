@@ -1,0 +1,89 @@
+# Moving Porchbook to Railway: a plan only (22 Dec 2026)
+
+Nothing here has been done. Nothing has been changed on Railway, Vercel or Neon. This plan is for JT to read and decide.
+
+## 1. Where things stand after the wake-up fix (CHANGES.md #61)
+
+These are real measurements of porchbook.app after 13 or more quiet minutes. They were taken from this computer as a signed-out visitor; requests go through Vercel's Mumbai doorway to the server in Frankfurt.
+
+| Step after a quiet spell | Before the fix | After the fix |
+|---|---|---|
+| The server starts (Vercel) | 1.9 s | 1.0 s (the same work; it varies from 1 to 2 s) |
+| The database wakes, plus the start-up set-up | 3.1 s | 1.1 s |
+| ... of which set-up statements sent at wake | 515 (about 1.5 to 2 s) | 1 (5 ms) |
+| ... of which the database waking (Neon free) | about 1.2 s | about 1.2 s (unchanged) |
+| Each screen's own set-up the first time it opens | 2 to 30+ statements per screen; Groups, Offices and "Who's on the porch" sent them on every visit | none |
+| The same steps when warm | 0.3 to 0.4 s | 0.3 s |
+
+Members can't be measured directly. A member's first screen after a quiet spell was roughly: server start (1 to 2 s), database wake (1.2 s), start-up set-up (1.5 to 2 s), then each screen's own set-up, then the screen. That is about 6 to 10 seconds, which matches what JT saw. Now it is roughly server start plus database wake, about **2.5 to 4 s**. During that time a calm "Waking up…" note shows, and nothing says "couldn't load".
+
+## 2. What would still be slow on Vercel + Neon free
+
+- **The server's cold start, about 1 to 2 s.** Vercel stops the server when nobody uses it. The next visitor waits while a new one starts and loads all of Porchbook's server code. This happens after roughly 10 to 15 quiet minutes, and also right after each update.
+- **The database waking, about 1 to 1.5 s.** Neon's free plan always goes to sleep after 5 quiet minutes, and this can't be switched off on the free plan.
+- Together, the first person after a quiet spell (often the first person each morning, or in a quiet church) waits about 2.5 to 4 s. Everyone after them in the next few minutes gets the warm speed.
+
+## 3. What moving to Railway would fix
+
+Railway runs Porchbook as a server that **stays awake**, with its own Postgres database that also **stays awake**, both in the same data centre.
+
+- No server cold start: 1 to 2 s saved.
+- No database wake: about 1.2 s saved.
+- Each database question takes about 1 ms on Railway's private network, against a few ms from Vercel to Neon. This matters little now that set-up no longer runs on every wake.
+- **Result:** the first visitor after a quiet spell gets about the same speed as everyone else, around 0.3 to 0.6 s plus their own connection.
+
+It would not fix:
+- slow mobile data in Uganda;
+- the first download of the app on a new phone;
+- the calls relay, which stays on Cloudflare as today.
+
+## 4. Estimated monthly cost
+
+These are Railway's published rates (December 2026): memory $10 per GB per month, processor $20 per vCPU per month, disk $0.15 per GB per month, and data out $0.05 per GB.
+
+| Part | Likely size | Per month |
+|---|---|---|
+| Porchbook server (always on) | about 0.4 GB memory, small CPU | about $5 to 6 |
+| Postgres (always on) | about 0.3 GB memory, 1 GB disk (the database is 18.5 MB today) | about $4 |
+| Data out to phones | 10 to 30 GB | about $0.50 to $1.50 |
+| **Total use** | | **about $10 to 12** |
+
+- **On the Pro plan ($20 a month, with $20 of use included):** this fits inside the $20, so about $20 a month in total.
+- **On the Hobby plan ($5 a month, with $5 of use included):** about $10 to 12 a month in total.
+- **Growth:** more churches and more users raise the server's memory and the data out. At 10 times today's use, expect about $25 to 40 a month.
+
+The Cloudflare calls relay (with its 800 GB stop), Brevo email and Vercel Blob are separate and stay free as today.
+
+## 5. Where things would live
+
+- **Server:** Railway, region **EU West (Amsterdam)**, the closest Railway region to Uganda and to today's Frankfurt.
+- **Database:** Railway Postgres, same region, on its private network. Railway's own volume backups would be switched on (check which plan includes them when doing it). A weekly copy would also be kept off Railway.
+- **Photos, PDFs and uploads:** these stay in **Vercel Blob** at first. They are reached by an address and a key, so they work from Railway without moving. Railway's storage buckets could replace Blob later, as a separate step.
+- **porchbook.app:** the web address would point to Railway instead of Vercel.
+- **Optional, and free:** Cloudflare in front, to serve the app's files from a doorway near Uganda, as Vercel's network does today.
+
+## 6. What would change in the code (one stage, about a day)
+
+- Build Porchbook as an ordinary Node server instead of for Vercel. This is the "nitro" setting in vite.config.ts.
+- **The LIVE GUARD:** today it allows the live database only when `VERCEL` is set. It would get its own switch (for example `PORCH_HOSTED=1`), set only on Railway, so this computer still can never touch live data.
+- **Build steps:** migrations and `setup-on-update.mjs` would run as Railway's "pre-deploy" step, so each update sets the database up once before it goes live, as Vercel's build does now.
+- **Checks:** the after-push check reads Vercel's logs today and would read Railway's instead.
+- **Settings:** the same names (VAPID keys for alerts, Cloudflare, Brevo, the Blob key, PORCH_NOINDEX=1 and the rest), copied into Railway by JT.
+
+## 7. How to switch safely, and back
+
+1. **Rehearsal, with no live data:** deploy to a Railway address (for example porchbook-production.up.railway.app) with an empty database and the test accounts only. Run the two-church test against it and take the phone checks.
+2. **Copy the data (needs JT's yes):** take a copy of the live Neon database and load it into Railway Postgres. At 18.5 MB this takes seconds. Compare row counts table by table, and run the lock check (every church table locked).
+3. **The switch, at a quiet hour:**
+   - Put up a 5-minute "Porchbook is updating" note.
+   - Take a final copy from Neon to Railway.
+   - Point porchbook.app at Railway.
+   - Run the after-push check. Make a test call and sign in on a real phone.
+4. **Keep Vercel and Neon as they are for 2 weeks.** Nothing is deleted.
+5. **Going back:** point porchbook.app back at Vercel (minutes). Anything members wrote on Railway in the meantime would be copied back to Neon with the same copy step in reverse. This needs JT's yes, because it writes to the live database.
+
+## 8. Honest recommendation
+
+- **First, use the fix for a few days.** The biggest delay, the 515 set-up statements at every wake plus each screen's own set-up, is gone. A quiet spell should now cost about 2.5 to 4 s instead of about 10, with a calm note instead of an error. If members find that acceptable, staying on Vercel + Neon free costs nothing.
+- **If the remaining 2.5 to 4 s still bothers members, move to Railway, app and database together.** This is the only change that removes both sleeps. It costs about $10 to 20 a month on the plan you already pay for. It is a well-understood move, and it can be undone for two weeks.
+- **I don't recommend half-steps.** Moving only the server keeps Neon's sleep. Keeping Neon awake from an always-on server would use up the free plan's monthly hours. Paying Neon to stay awake costs about as much as Railway, but it still leaves Vercel's cold start.

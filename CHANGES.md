@@ -1966,6 +1966,24 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Files:** new `src/lib/calls/*` (choice, choice-api, choice.server, engine, line, protocol, tones), `src/screens/calls/*` (call-layer, call-button, calls-page); changed `routes/calls.tsx`, `frame/app-frame.tsx`, `frame/frame-data.ts`, `frame/nav.ts`, `lib/porch/api.ts`, `lib/porch/line-server.server.ts`, `lib/porch/push.server.ts`, `lib/porch/presence-store.ts`, `lib/porch/call-ask.ts`, `public/sw.js`, `screens/platform/platform.tsx`, call buttons in thread, people, profile, post-card and presence; `porch.css`.
 - **Undo point:** tag `undo-18dec-r7`.
 
+### 61. Faster wake-up after a quiet spell (22 Dec 2026)
+- **R7 two-phone check (81–91):** not reported yet (the message left "all good / issues" blank), so nothing about calls was changed. The usual calls stay in use for everyone until JT switches; the old calls code stays.
+- **Measured on the live site after 13+ quiet minutes** (signed out, from this computer; `scripts/wake-measure.mjs`, read only):
+  - Server start: 1.9 s before, 1.0 s after (unchanged work; it varies from 1 to 2 s).
+  - Database wake + start-up set-up: **3.1 s before, 1.1 s after**. The database waking alone is about 1.2 s (Neon free).
+  - Start-up set-up statements at every wake: **515 before, 1 after** (a 5 ms stamp check). The server's own log now says, for example: "[wake] database ready in 1007 ms (connect 1002 ms, stamp check 5 ms); set-up already done at this update."
+  - Each screen's own set-up: Groups (about 30 statements), Offices (30+), "Who's on the porch", faces, Rhemaclip and others sent set-up statements on every visit; now none.
+  - Rough member estimate after a quiet spell: about 6–10 s before, about 2.5–4 s after.
+- **Set-up once per update:** all database set-up and repair jobs (tables, church tagging and locks, the owner list clean-up, the Phaneroo seed where porch 1 exists, every screen's own set-up) now run during Vercel's build (`scripts/build.mjs` → `scripts/setup-on-update.mjs`, about 1 minute of build time) and leave a stamp with the update's number (`platform_flags` "setup-build"). A waking server only reads the stamp. If the build step ever can't finish, the first wake after the update does the set-up once instead. The list is in `src/lib/porch/setup-all.server.ts`; each set-up function starts with `if (setupDone()) return;` (`src/lib/setup-state.ts`).
+- **A patient first load** (`src/lib/data/waking.ts`):
+  - After 4+ minutes without any answer, the first requests get up to 25 s. After 2.5 s a calm note shows: "Waking up… this takes a few seconds after a quiet spell" (on the opening screen and in the app). A failure in that time is retried quietly every 2 s and never shows "couldn't load". After 25 s the usual kind words and Try again come back.
+  - **Bug found and fixed:** if the sign-in check failed or was slow while waking, the phone could forget who was signed in and show the Welcome page. Now the person stays signed in on screen while the check is retried. Only a real "not signed in" answer signs them out.
+- **Found while testing:** a first version pulled the database code (with its migration scripts) into the phone's copy of the app. The two-church test caught it, and it was fixed with a tiny separate flag file.
+- **MOVE-TO-RAILWAY.md:** a plan only (nothing changed): what is still slow on Vercel + Neon free, what Railway would fix, about $10–20 a month, where things would live, and how to switch and back. Recommendation: use this fix for a few days first, and move app and database together only if the remaining 2.5–4 s still bothers members.
+- **Tests:** unit test "is patient while the server wakes up". The two-church test passes (660 passed, 0 failed), including sign-out wiping the phone and switching people on one phone. The set-up was also run twice on a throw-away database: the first run sent 593 statements, the second was a 7 ms stamp check, and a new update number ran it once again.
+- **Files:** new `scripts/build.mjs`, `scripts/setup-on-update.mjs`, `scripts/wake-measure.mjs`, `src/lib/setup-state.ts`, `src/lib/data/waking.ts`, `src/lib/porch/setup-all.server.ts`, `src/ui/waking-note.tsx`, `MOVE-TO-RAILWAY.md`. Changed: `src/lib/db.ts`, `src/lib/data/store.ts` (+ test), `src/lib/auth/use-current-user.ts`, `vite.config.ts` (update number), `package.json` (build), `frame/app-frame.tsx`, `brand-logo.tsx`, `porch.css` (section 10), and the set-up functions in 32 files under `src/lib`.
+- **Undo point:** tag `undo-22dec-wake`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

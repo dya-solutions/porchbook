@@ -213,3 +213,12 @@ added to the Home Screen and opened from there.
 91. **If anything fails:** open **/calls?try=current** on that phone to use the usual calls at once. When all of
     81–90 are good, a platform owner can choose Platform → Calls → **New calls** for everyone (and **Usual calls**
     to go back).
+
+## Waking up after a quiet spell (22 Dec 2026)
+92. **After a quiet spell:** leave Porchbook unused for 15 minutes or more (nobody in your church on it), then
+    open it. You stay signed in (no Welcome page). If it takes more than a couple of seconds, a calm "Waking up…"
+    note shows, and your porch appears by itself, usually within about 3–4 seconds. Never "couldn't load".
+93. **The same with weak signal:** try 92 again on mobile data with one bar. It may take longer, but it should
+    say "Waking up…" rather than an error, unless there is no signal at all ("No connection just now").
+94. **Every screen still works the first time:** after a quiet spell, open Groups, an office, Events,
+    Read → My notebook, Chat and "Who's on the porch": each opens normally (their set-up now happens at each update).
