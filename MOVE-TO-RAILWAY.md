@@ -11,16 +11,17 @@ These are real measurements of porchbook.app after 13 or more quiet minutes. The
 | The server starts (Vercel) | 1.9 s | 1.0 s (the same work; it varies from 1 to 2 s) |
 | The database wakes, plus the start-up set-up | 3.1 s | 1.1 s |
 | ... of which set-up statements sent at wake | 515 (about 1.5 to 2 s) | 1 (5 ms) |
-| ... of which the database waking (Neon free) | about 1.2 s | about 1.2 s (unchanged) |
+| ... of which the database waking (Neon free) | about 1.2 s | 1 to 2.5 s (unchanged; it varies) |
 | Each screen's own set-up the first time it opens | 2 to 30+ statements per screen; Groups, Offices and "Who's on the porch" sent them on every visit | none |
 | The same steps when warm | 0.3 to 0.4 s | 0.3 s |
+| Signed-out first screen in a real browser (one try each) | 2.3 s | 4.5 s (this time the database took 2.5 s to wake; the stamp check took 28 ms) |
 
 Members can't be measured directly. A member's first screen after a quiet spell was roughly: server start (1 to 2 s), database wake (1.2 s), start-up set-up (1.5 to 2 s), then each screen's own set-up, then the screen. That is about 6 to 10 seconds, which matches what JT saw. Now it is roughly server start plus database wake, about **2.5 to 4 s**. During that time a calm "Waking up…" note shows, and nothing says "couldn't load".
 
 ## 2. What would still be slow on Vercel + Neon free
 
 - **The server's cold start, about 1 to 2 s.** Vercel stops the server when nobody uses it. The next visitor waits while a new one starts and loads all of Porchbook's server code. This happens after roughly 10 to 15 quiet minutes, and also right after each update.
-- **The database waking, about 1 to 1.5 s.** Neon's free plan always goes to sleep after 5 quiet minutes, and this can't be switched off on the free plan.
+- **The database waking, about 1 to 2.5 s.** Neon's free plan always goes to sleep after 5 quiet minutes, and this can't be switched off on the free plan.
 - Together, the first person after a quiet spell (often the first person each morning, or in a quiet church) waits about 2.5 to 4 s. Everyone after them in the next few minutes gets the warm speed.
 
 ## 3. What moving to Railway would fix
@@ -28,7 +29,7 @@ Members can't be measured directly. A member's first screen after a quiet spell 
 Railway runs Porchbook as a server that **stays awake**, with its own Postgres database that also **stays awake**, both in the same data centre.
 
 - No server cold start: 1 to 2 s saved.
-- No database wake: about 1.2 s saved.
+- No database wake: 1 to 2.5 s saved.
 - Each database question takes about 1 ms on Railway's private network, against a few ms from Vercel to Neon. This matters little now that set-up no longer runs on every wake.
 - **Result:** the first visitor after a quiet spell gets about the same speed as everyone else, around 0.3 to 0.6 s plus their own connection.
 

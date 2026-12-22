@@ -1970,7 +1970,7 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **R7 two-phone check (81–91):** not reported yet (the message left "all good / issues" blank), so nothing about calls was changed. The usual calls stay in use for everyone until JT switches; the old calls code stays.
 - **Measured on the live site after 13+ quiet minutes** (signed out, from this computer; `scripts/wake-measure.mjs`, read only):
   - Server start: 1.9 s before, 1.0 s after (unchanged work; it varies from 1 to 2 s).
-  - Database wake + start-up set-up: **3.1 s before, 1.1 s after**. The database waking alone is about 1.2 s (Neon free).
+  - Database wake + start-up set-up: **3.1 s before, 1.1 s after**. The database waking alone takes about 1 to 2.5 s (Neon free; it varies). One browser try after the update: signed-out first screen 4.5 s (2.3 s in the one try before), because the database took 2.5 s to wake that time.
   - Start-up set-up statements at every wake: **515 before, 1 after** (a 5 ms stamp check). The server's own log now says, for example: "[wake] database ready in 1007 ms (connect 1002 ms, stamp check 5 ms); set-up already done at this update."
   - Each screen's own set-up: Groups (about 30 statements), Offices (30+), "Who's on the porch", faces, Rhemaclip and others sent set-up statements on every visit; now none.
   - Rough member estimate after a quiet spell: about 6–10 s before, about 2.5–4 s after.
