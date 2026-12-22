@@ -13,7 +13,7 @@ import { DESCRIPTION_MAX, DESCRIPTION_MIN, MINISTRY_TYPES, PORCH_KINDS, kindName
 import { capitalWords } from "@/lib/porch/capitals";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { reloadPorchLook } from "@/frame/look";
-import { Welcome } from "@/components/porch/auth-card";
+import { Welcome } from "@/screens/sign-in/welcome";
 import { act } from "@/ui/act";
 import { Chip, Said } from "@/ui/parts";
 import { CountryPicker } from "@/ui/country-picker";

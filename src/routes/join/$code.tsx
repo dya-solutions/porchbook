@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { keepJoinCode } from "@/components/porch/welcome-screen";
+import { keepJoinCode } from "@/screens/sign-in/join-code";
 import { cleanCode } from "@/lib/porch/porch-join";
 import { accountState } from "@/lib/porch/membership";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";

@@ -28,7 +28,7 @@ import {
 import { act } from "@/ui/act";
 import { CardShapes, Chip, EmptyNote, Loaded, Said, initials } from "@/ui/parts";
 import { freshenPublic, keepJoinPorch, useDesk, useFind, useMe, usePorchPage, usePublicFeed, usePublicPost } from "./porch-data";
-import { useAccount } from "@/components/porch/account-screens";
+import { useAccount } from "@/screens/sign-in/account";
 
 // ---------------- Pieces ----------------
 

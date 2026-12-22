@@ -324,7 +324,7 @@ li[id^="verse-"]{scroll-margin-top:7.5rem}
 @keyframes pg-live-in{from{opacity:0}}
 
 /* ---- Porchbook Clinic (tour) ---- */
-.pw-field{width:100%;padding-right:3rem!important}.pw-eye{position:absolute;right:.25rem;top:50%;transform:translateY(-50%);width:2.6rem;height:2.6rem;display:grid;place-items:center;border:0;background:none;color:#9a9a9a;border-radius:.6rem}.pw-eye[aria-pressed="true"]{color:#f8a018}
+
 
 /* ---- Radio face: power · fader · remind ---- */
 .pv{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:max(.8rem,env(safe-area-inset-top)) .6rem max(.8rem,env(safe-area-inset-bottom));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-user-select:none;user-select:none}

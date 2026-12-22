@@ -226,6 +226,12 @@ export const Route = createFileRoute("/api/porch-test")({
               const agreed = ["https://api.brevo.com/v3/smtp/email", "https://www.youtube.com/embed/x", "https://fonts.googleapis.com/css2", "https://x.blob.vercel-storage.com/a", "https://phaneroo.org/wp-json", "https://rtc.live.cloudflare.com/v1/turn/keys/x/credentials/generate-ice-servers"];
               return json({ ok: true, tries, refused, hosts: BLOCKED_HOSTS, linkOnly: LINK_ONLY_HOSTS, agreedAllowed: agreed.filter((a) => !blockedHost(a)).length === agreed.length });
             }
+            // R8 (22 Dec 2026): a sign-in that has run out, as it would after its time is up.
+            case "expireSessions": {
+              const userId = await userIdOf(body.email);
+              await sql.query(`update session set "expiresAt" = now() - interval '1 minute' where "userId" = $1`, [userId]);
+              return json({ ok: true });
+            }
             case "seedMySpace": {
               // A11 (7 Dec 2026): a note someone wrote in My Space before it was switched off,
               // then the move into their My notebook (as the app does when the notebook opens).

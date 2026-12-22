@@ -15,7 +15,7 @@ import { LEVELS } from "@/lib/porch/admin-levels";
 import { act } from "@/ui/act";
 import { CardShapes, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
-import { TeamMessages } from "@/components/porch/act-as";
+import { TeamMessages } from "@/screens/sign-in/acting";
 import { ManageOffices } from "@/screens/offices/manage-offices";
 import { InviteCard } from "./invite";
 import { Followers, Members } from "./members";

@@ -53,15 +53,47 @@ These are Railway's published rates (December 2026): memory $10 per GB per month
 - **On the Hobby plan ($5 a month, with $5 of use included):** about $10 to 12 a month in total.
 - **Growth:** more churches and more users raise the server's memory and the data out. At 10 times today's use, expect about $25 to 40 a month.
 
-The Cloudflare calls relay (with its 800 GB stop), Brevo email and Vercel Blob are separate and stay free as today.
+The Cloudflare calls relay (with its 800 GB stop) and Brevo email are separate and stay free as today. Files: see 5a (Cloudflare R2, free up to 10 GB stored, with no charge for downloads).
 
 ## 5. Where things would live
 
 - **Server:** Railway, region **EU West (Amsterdam)**, the closest Railway region to Uganda and to today's Frankfurt.
 - **Database:** Railway Postgres, same region, on its private network. Railway's own volume backups would be switched on (check which plan includes them when doing it). A weekly copy would also be kept off Railway.
-- **Photos, PDFs and uploads:** these stay in **Vercel Blob** at first. They are reached by an address and a key, so they work from Railway without moving. Railway's storage buckets could replace Blob later, as a separate step.
+- **Photos, PDFs and uploads:** see section 5a. As Porchbook is connected today, Railway **cannot** reach the Blob store, so this has to be settled before the switch.
 - **porchbook.app:** the web address would point to Railway instead of Vercel.
 - **Optional, and free:** Cloudflare in front, to serve the app's files from a doorway near Uganda, as Vercel's network does today.
+
+## 5a. Can Railway use our Vercel Blob storage? (checked 22 Dec 2026)
+
+**Not as it is connected today.** Porchbook reaches its private Blob store ("porchbook-files", Frankfurt) with `BLOB_STORE_ID` and **Vercel's own sign-in token (OIDC)**. It has no Blob key.
+
+- Vercel creates that sign-in token only inside its own servers, for each update. Outside Vercel it doesn't exist. (On a developer's computer, `vercel env pull` gives a copy that lasts 12 hours.)
+- Vercel's docs say code that runs "on another host" needs a **read-write token** (`BLOB_READ_WRITE_TOKEN`), a long-lived key for the store. This works for private stores too.
+  - Sources: [vercel.com/docs/vercel-blob](https://vercel.com/docs/vercel-blob) and [private storage](https://vercel.com/docs/vercel-blob/private-storage).
+- A store connected the newer way only gets that key if the box "Add a read-write token env var to this connection" was ticked, and ours wasn't. Vercel shows the box when connecting a store to a project, or under **Update Project Connection**. The docs don't say clearly whether an existing connection can get it.
+- **Cost if we stayed on Blob from Railway:** every photo or PDF Porchbook fetches from Blob counts as Blob data transfer, and we use Vercel's free plan (1 GB stored, 10 GB transfer a month). On the free plan, going over the limit doesn't cost money: Blob is **switched off for 30 days**. That is a real risk for a growing app. Source: [Blob usage and pricing](https://vercel.com/docs/vercel-blob/usage-and-pricing).
+
+So there are two ways:
+
+1. **Quick (a few minutes, JT in the Vercel dashboard):** Storage → porchbook-files → Projects → Update Project Connection, then tick "Add a read-write token env var". If Vercel offers it, copy `BLOB_READ_WRITE_TOKEN` into Railway's settings. Porchbook already uses that key when it's there (`stored-file.server.ts`), so no code changes. It keeps the 10 GB a month limit, and the store stays tied to a Vercel account we'd otherwise stop using. **Fine for the trial week, not long term.**
+2. **Recommended: move the files to Cloudflare R2** (Porchbook already uses a Cloudflare account for the calls relay).
+   - **Free plan:** 10 GB stored, 1 million writes and 10 million reads a month. Downloads (egress) are **free**, so there is no transfer limit to hit. After the free amount it's about $0.015 per GB a month. Source: [developers.cloudflare.com/r2/pricing](https://developers.cloudflare.com/r2/pricing/).
+   - **Private:** the bucket stays private. Porchbook keeps serving every file through its own address, with the same checks (who may see it, signed links that expire). R2 can make the same short-lived signed links.
+   - **Code (one small stage, about half a day):** `stored-file.server.ts` gets an "r2" mode beside "blob". It stores, reads, deletes and signs links with R2's standard (S3-style) interface. The database keeps `blob:<path>` references, and the path stays the same, so no database rows change. The two-church test's pretend storage covers it, as it covers Blob today.
+   - **Moving the files:** a one-off script copies every file from Blob to R2, keeping each path. It counts them on both sides and opens a sample. Today that's a few MB, so it takes seconds; it reads from Blob once, inside Vercel's free transfer.
+   - **Order:**
+     1. Add the R2 mode and test it (two-church test).
+     2. Copy the files while Porchbook still runs on Vercel.
+     3. Switch Vercel itself to R2 for a day or two (a setting), so we know R2 works before Railway is involved.
+     4. Then move to Railway, which uses the same R2 settings.
+     5. Blob stays untouched for the two weeks as the way back.
+   - **New settings:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Like the other keys, they are kept in a file that never goes to GitHub, and never shown on screen.
+
+**Plan with JT's timing (Railway after R9, before the trial week):**
+1. Do the R2 move as its own small stage right after R9, while still on Vercel.
+2. Then do the Railway move.
+
+That way each step can be undone on its own, and the trial week starts on storage that has no monthly transfer limit.
 
 ## 6. What would change in the code (one stage, about a day)
 

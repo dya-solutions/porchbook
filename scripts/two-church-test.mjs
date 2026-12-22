@@ -1522,6 +1522,47 @@ try {
   });
   record("sanity", "accounts", "…while another device can still sign up", otherDevice.status === 200);
 
+  // ---------------- R8 (22 Dec 2026): a pause after too many wrong passwords ----------------
+  console.log("\nR8: a pause after too many wrong passwords");
+  {
+    const SAY = (r) => r.json().catch(() => ({}));
+    const tryIn = (email, password, ip) =>
+      fetch(`${BASE}/api/auth/sign-in/email`, { method: "POST", headers: { "content-type": "application/json", Origin: BASE, "x-forwarded-for": ip }, body: JSON.stringify({ email, password }) });
+    const liz = await person("Liz Pause", "liz.pause@two-church.test");
+    const wrongs = [];
+    for (let i = 0; i < 8; i += 1) wrongs.push((await tryIn(liz.email, `not-it-${i}`, "203.0.113.20")).status);
+    const paused = await tryIn(liz.email, PASSWORD, "203.0.113.20");
+    const pausedWords = (await SAY(paused))?.message ?? "";
+    record("isolation", "sign-in", "8 wrong passwords for one email on one phone: even the right password is refused for 15 minutes, with plain words", wrongs.every((s) => s === 401) && paused.status === 429 && /Too many wrong passwords/.test(pausedWords) && /Forgot password/.test(pausedWords), `${wrongs.join(",")} → ${paused.status} ${pausedWords}`);
+    const ownPhone = await tryIn(liz.email, PASSWORD, "203.0.113.21");
+    record("sanity", "sign-in", "…while the member still logs in on her own phone (someone guessing can't lock her out)", ownPhone.status === 200, String(ownPhone.status));
+    const stillPaused = await tryIn(liz.email, PASSWORD, "203.0.113.20");
+    record("isolation", "sign-in", "…and the guessing phone stays paused", stillPaused.status === 429, String(stillPaused.status));
+    const lizCode = await nell.call(FP, "sendPasswordCode", { email: liz.email });
+    const lizReset = await nell.call(FP, "resetPasswordWithCode", { email: liz.email, code: lizCode?.testCode, password: "Liz-new-password-2" });
+    const afterReset = await tryIn(liz.email, "Liz-new-password-2", "203.0.113.20");
+    record("sanity", "sign-in", "A new password set with an email code ends the pause", lizReset?.ok === true && afterReset.status === 200, `${lizReset?.ok} ${afterReset.status}`);
+    const lou = await person("Lou Retry", "lou.retry@two-church.test");
+    const louTries = [];
+    for (let i = 0; i < 5; i += 1) louTries.push((await tryIn(lou.email, `nope-${i}`, "203.0.113.22")).status);
+    louTries.push((await tryIn(lou.email, PASSWORD, "203.0.113.22")).status);
+    for (let i = 0; i < 5; i += 1) louTries.push((await tryIn(lou.email, `nope-again-${i}`, "203.0.113.22")).status);
+    louTries.push((await tryIn(lou.email, PASSWORD, "203.0.113.22")).status);
+    record("sanity", "sign-in", "A right password clears the count (5 wrong, right, 5 wrong, right: both rights work)", louTries[5] === 200 && louTries[11] === 200, louTries.join(","));
+    for (let i = 0; i < 30; i += 1) await tryIn(`nobody${i}@two-church.test`, "guess-1234", "203.0.113.23");
+    const manyEmails = await tryIn(lou.email, PASSWORD, "203.0.113.23");
+    const otherPhone = await tryIn(lou.email, PASSWORD, "203.0.113.24");
+    record("isolation", "sign-in", "A phone trying 30 different emails is paused too (other phones aren't)", manyEmails.status === 429 && otherPhone.status === 200, `${manyEmails.status} ${otherPhone.status}`);
+    const abeStill = await tryIn(abe.email, PASSWORD, "203.0.113.25");
+    record("sanity", "sign-in", "Existing members still log in with their usual password", abeStill.status === 200, String(abeStill.status));
+    // A sign-in that has run out (its time is up): the server no longer knows the person.
+    const exa = await person("Exa Expired", "exa.expired@two-church.test");
+    const exaBefore = await exa.get("/api/auth/get-session?disableCookieCache=true");
+    await helper("expireSessions", { email: exa.email });
+    const exaAfter = await exa.get("/api/auth/get-session?disableCookieCache=true");
+    record("isolation", "sign-in", "A sign-in whose time is up is refused by the server (it no longer knows the person)", exaBefore.text.includes(exa.userId) && !exaAfter.text.includes(exa.userId), exaAfter.text.slice(0, 80));
+  }
+
   console.log("\nReady for real members: delete my account");
   const DA = "lib/porch/account-delete.ts";
   const deeP = await person("Dee Delete", "dee.delete@two-church.test");
@@ -3131,6 +3172,98 @@ try {
     await wait(4000);
     const abeKept = await abe.page.evaluate((KEY) => localStorage.getItem(KEY), KEY);
     record("sanity", "joining", "Someone already in a church has a saved invite cleared when they open the app", abeKept === null, String(abeKept));
+  }
+
+  // ---------------- R8 (22 Dec 2026): signing up, in and out on the screen ----------------
+  console.log("\nR8: signing up, in and out on the screen");
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const pg = await ctx.newPage();
+    pg.setDefaultTimeout(30000);
+    const una = { email: "una.screen@two-church.test", username: "una.screen" };
+    const body = () => pg.evaluate(() => document.body.innerText).catch(() => "");
+    const seen = (text, timeout = 60000) => pg.getByText(text).first().waitFor({ timeout }).then(() => true).catch(() => false);
+    const passwordBox = () => pg.locator("#si-password");
+    await pg.goto(`${BASE}/login`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    const landing = await seen("Your church,");
+    const legacyGone = (await pg.locator(".pb-legacy").count()) === 0 && (await pg.locator(".si-page").count()) > 0;
+    record("sanity", "sign-in", "R8: the Welcome page is the rebuilt screen (no old-screen adapter)", landing && legacyGone);
+    // Create account on the screen.
+    await pg.getByRole("button", { name: /^Create account/ }).first().click().catch(() => {});
+    await pg.locator("#si-username").fill(una.username).catch(() => {});
+    await pg.locator("#si-email").fill(una.email).catch(() => {});
+    await passwordBox().fill("short").catch(() => {});
+    await pg.getByRole("button", { name: "Create account" }).last().click().catch(() => {});
+    const tooShort = await seen("Use at least 8 characters.", 10000);
+    await passwordBox().fill(PASSWORD).catch(() => {});
+    await pg.getByRole("button", { name: "Create account" }).last().click().catch(() => {});
+    const confirmShown = await seen("Confirm your email", 90000);
+    record("sanity", "sign-in", "R8 Create account on the screen: a short password is refused in plain words, then the account is made and asks for the email code", tooShort && confirmShown);
+    const testCode = (await pg.locator(".si-test b").first().innerText({ timeout: 30000 }).catch(() => "")).trim();
+    await pg.locator("#si-email-code").fill(testCode === "000000" ? "111111" : "000000").catch(() => {});
+    await pg.getByRole("button", { name: "Confirm" }).click().catch(() => {});
+    const wrongCode = await seen(/isn't right|didn't work|wrong/i, 20000);
+    await pg.locator("#si-email-code").fill(testCode).catch(() => {});
+    await pg.getByRole("button", { name: "Confirm" }).click().catch(() => {});
+    const joinShown = await seen("Join your church", 60000);
+    const welcomeName = (await body()).includes(`Welcome, @${una.username}`);
+    record("sanity", "sign-in", "R8 Confirm your email: a wrong code is refused, the right one opens \"Welcome, @username\" (join your church)", /^\d{6}$/.test(testCode) && wrongCode && joinShown && welcomeName, testCode ? "code shown" : "no code");
+    // Sign out from the account steps.
+    await pg.getByRole("button", { name: "Sign out" }).click().catch(() => {});
+    const outAgain = await seen("Your church,", 60000);
+    const ownerLeft = await pg.evaluate(() => localStorage.getItem("porch-phone-owner")).catch(() => "?");
+    record("isolation", "sign-in", "R8 Sign out (from the account steps) goes back to the Welcome page and wipes the phone's owner", outAgain && !ownerLeft, String(ownerLeft));
+    // Log in: a wrong password, then the right one.
+    await pg.getByRole("button", { name: "Log in", exact: true }).first().click().catch(() => {});
+    await pg.locator("#si-email").fill(una.email).catch(() => {});
+    await passwordBox().fill("not-the-password-9").catch(() => {});
+    await pg.getByRole("button", { name: "Log in", exact: true }).last().click().catch(() => {});
+    const wrongPw = await seen(/don't match/, 30000);
+    const stillOut = /Log in/.test(await body()) && !(await body()).includes("Join your church");
+    await passwordBox().fill(PASSWORD).catch(() => {});
+    await pg.getByRole("button", { name: "Log in", exact: true }).last().click().catch(() => {});
+    const inAgain = await seen("Join your church", 60000);
+    record("sanity", "sign-in", "R8 Log in on the screen: a wrong password says so plainly and stays out; the right one logs in", wrongPw && stillOut && inAgain);
+    // Forgot password on the screen.
+    await pg.getByRole("button", { name: "Sign out" }).click().catch(() => {});
+    await seen("Your church,", 60000);
+    await pg.getByRole("button", { name: "Log in", exact: true }).first().click().catch(() => {});
+    await pg.getByRole("button", { name: "Forgot password?" }).click().catch(() => {});
+    await pg.locator("#si-forgot-email").fill(una.email).catch(() => {});
+    await pg.getByRole("button", { name: "Email me a code" }).click().catch(() => {});
+    await seen("The 6-digit code", 30000);
+    const fpCode = ((await body()).match(/the code is (\d{6})/) ?? [])[1] ?? "";
+    await pg.locator("#si-forgot-code").fill(fpCode).catch(() => {});
+    await pg.locator("#si-forgot-password").fill("Una-new-password-3").catch(() => {});
+    await pg.getByRole("button", { name: "Change my password" }).click().catch(() => {});
+    const changed = await seen("Your password is changed", 30000);
+    const emailKept = (await pg.locator("#si-email").inputValue().catch(() => "")) === una.email;
+    await passwordBox().fill("Una-new-password-3").catch(() => {});
+    await pg.getByRole("button", { name: "Log in", exact: true }).last().click().catch(() => {});
+    const inWithNew = await seen("Join your church", 60000);
+    record("sanity", "sign-in", "R8 Forgot password on the screen: code, new password, back on Log in with the email kept, and the new password works", Boolean(fpCode) && changed && emailKept && inWithNew, fpCode ? "" : "no code shown");
+    // The phone's Back: Forgot password → Log in → the Welcome page.
+    await pg.getByRole("button", { name: "Sign out" }).click().catch(() => {});
+    await seen("Your church,", 60000);
+    await pg.getByRole("button", { name: "Log in", exact: true }).first().click().catch(() => {});
+    await pg.getByRole("button", { name: "Forgot password?" }).click().catch(() => {});
+    await seen("Email me a code", 10000);
+    await pg.goBack().catch(() => {});
+    const backToLogIn = await pg.getByRole("heading", { name: "Log in" }).waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+    await pg.goBack().catch(() => {});
+    const backHome = await seen("Your church,", 10000);
+    record("sanity", "sign-in", "R8 The phone's Back steps from Forgot password to Log in, then to the Welcome page", backToLogIn && backHome);
+    // The pause after too many wrong passwords, as the person sees it.
+    for (let i = 0; i < 8; i += 1) {
+      await fetch(`${BASE}/api/auth/sign-in/email`, { method: "POST", headers: { "content-type": "application/json", Origin: BASE }, body: JSON.stringify({ email: una.email, password: `wrong-${i}-again` }) });
+    }
+    await pg.getByRole("button", { name: "Log in", exact: true }).first().click().catch(() => {});
+    await pg.locator("#si-email").fill(una.email).catch(() => {});
+    await passwordBox().fill("Una-new-password-3").catch(() => {});
+    await pg.getByRole("button", { name: "Log in", exact: true }).last().click().catch(() => {});
+    const pauseWords = await seen(/Too many wrong passwords/, 30000);
+    record("isolation", "sign-in", "R8 After 8 wrong passwords the screen says to wait 15 minutes or use Forgot password (and doesn't log in)", pauseWords && !(await body()).includes("Join your church"));
+    await ctx.close().catch(() => {});
   }
 
   // ---------------- 13 Dec 2026: select, cut, copy and paste in every text box ----------------

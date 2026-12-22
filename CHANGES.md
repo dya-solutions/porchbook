@@ -1984,6 +1984,35 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Files:** new `scripts/build.mjs`, `scripts/setup-on-update.mjs`, `scripts/wake-measure.mjs`, `src/lib/setup-state.ts`, `src/lib/data/waking.ts`, `src/lib/porch/setup-all.server.ts`, `src/ui/waking-note.tsx`, `MOVE-TO-RAILWAY.md`. Changed: `src/lib/db.ts`, `src/lib/data/store.ts` (+ test), `src/lib/auth/use-current-user.ts`, `vite.config.ts` (update number), `package.json` (build), `frame/app-frame.tsx`, `brand-logo.tsx`, `porch.css` (section 10), and the set-up functions in 32 files under `src/lib`.
 - **Undo point:** tag `undo-22dec-wake`.
 
+### 62. R8: Sign-in and the account steps rebuilt (22 Dec 2026)
+- **Checked first:** JT reported the R7 two-phone test (81–91) and the wake-up checks (92–94) all good, and has switched everyone to New calls. The old calls code stays for a few problem-free days, then it's removed (JT to be reminded).
+- **What was rebuilt (new files in `src/screens/sign-in/`):** the Welcome page, Log in, Create account, Forgot password, Confirm your email, Join your church, Ask to join, Waiting, A few details for your church, Continue as, Acting as a ministry, and Team messages.
+  - Old files deleted: `auth-card`, `account-screens`, `welcome-screen`, `forgot-password` (screen) and `act-as`, plus their old styles in `pb.css` and `styles.css`. New styles are in `porch.css` section 11.
+- **Unchanged on purpose:** the sign-in server (Better Auth), every existing password and session, the email codes, the code and sign-up limits, sign-out wiping the phone, and Delete my account. The new screens call exactly the same endpoints.
+- **Better than before:**
+  - Plain words for every answer: a wrong password, an email that already has an account, a pause, no connection.
+  - A double tap can't make two accounts or count two wrong passwords.
+  - The phone's Back steps from Forgot password to Log in, then to the Welcome page.
+  - The email you typed is kept between Log in and Forgot password.
+  - Labels are tied to their boxes (screen readers), and every link is a full 44 px tap.
+  - The account information is filed under each person, so a second person signing in on the same phone never sees the first person's account for a moment.
+  - Waiting and Team messages now use the shared clock instead of their own timers.
+- **New safety: a pause after wrong passwords.**
+  - After 8 wrong passwords for one email from one phone (internet address) within 15 minutes, that phone must wait 15 minutes. It's told: "Too many wrong passwords. Wait 15 minutes and try again, or tap Forgot password."
+  - The real member can still log in from their own phone, so someone guessing can't lock them out.
+  - A phone that tries 30 different emails is paused too.
+  - A right password clears the count, and a new password set with an email code clears it everywhere.
+  - If the count itself ever fails, sign-in still works.
+  - Files: `src/lib/porch/abuse-limits.server.ts`, the hooks in `src/lib/auth/server.ts`, and `src/lib/porch/forgot-password.ts`.
+- **Tests:** the two-church test passes, 676 passed, 0 failed (16 new). It checks:
+  - on the screen: create account (a short password is refused), a wrong and then the right email code, sign out, a wrong and then the right password, Forgot password through to a new password, the phone's Back, and the pause message;
+  - on the server: the pause per phone, the member's own phone still working, a reset or right password ending the pause, a phone trying many emails, existing members still logging in, and a sign-in whose time is up being refused.
+  - It already covered switching people on one phone, sign-out wiping the phone, a sign-in that runs out, the email-code limits and Delete my account.
+- **After pictures:** `../after-r8/`, 15 screens on a phone, a tablet and a computer, in Light and Dark (`../signin-pictures.mjs`).
+- **Local test copies only:** `vite.config.ts` tries loading the database code up to 3 times when this computer is very busy. It had timed out after 60 s three times today while other programs were running. The live site doesn't start this way.
+- **MOVE-TO-RAILWAY.md, section 5a:** our Blob store, connected with BLOB_STORE_ID and Vercel's own sign-in (no key), **can't be reached from Railway**. Options: a read-write key if Vercel offers one for the existing connection (a stopgap, with the free plan's 10 GB a month), or **move the files to Cloudflare R2** (recommended: free up to 10 GB stored, downloads free). Plan: R2 as its own small stage right after R9, while still on Vercel, then Railway.
+- **Undo point:** tag `undo-22dec-r8`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

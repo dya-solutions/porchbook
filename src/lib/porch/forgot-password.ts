@@ -110,6 +110,8 @@ export const resetPasswordWithCode = createServerFn({ method: "POST" })
     else await ctx.internalAdapter.createAccount({ userId, providerId: "credential", accountId: userId, password: hashed });
     // Signed out everywhere: whoever had the old password is out too.
     await ctx.internalAdapter.deleteUserSessions(userId);
+    // R8: a new password clears any pause after wrong passwords, on every device.
+    await (await import("@/lib/porch/abuse-limits.server")).clearWrongPasswords(data.email).catch(() => undefined);
     // They proved they own the email, so it counts as confirmed.
     await asOwner(() => sql.query("update profiles set email_verified_at = coalesce(email_verified_at, now()) where user_id = $1", [userId])).catch(() => undefined);
     return { ok: true as const };

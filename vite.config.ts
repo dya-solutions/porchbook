@@ -36,16 +36,26 @@ function pgliteBootstrapPlugin(): Plugin {
     apply: "serve",
     async configureServer(server) {
       if (!hasGlobbedMigrations(server.config.root)) return;
-      try {
-        const mod = (await server.ssrLoadModule("/src/lib/db.ts")) as {
-          ensureDbReady?: () => Promise<void>;
-        };
-        if (typeof mod.ensureDbReady === "function") {
-          await mod.ensureDbReady();
+      // 22 Dec 2026: on a busy computer, loading the database code can take longer than Vite's
+      // 60-second limit the first time; the second try uses what the first one prepared. Only this
+      // computer's test copies start this way (never the live site).
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          const mod = (await server.ssrLoadModule("/src/lib/db.ts")) as {
+            ensureDbReady?: () => Promise<void>;
+          };
+          if (typeof mod.ensureDbReady === "function") {
+            await mod.ensureDbReady();
+          }
+          return;
+        } catch (err) {
+          if (attempt < 3 && /timed out/i.test(String(err))) {
+            console.warn(`[app-builder] DB bootstrap was slow (try ${attempt}); trying again…`);
+            continue;
+          }
+          console.error("[app-builder] DB bootstrap failed:", err);
+          throw err;
         }
-      } catch (err) {
-        console.error("[app-builder] DB bootstrap failed:", err);
-        throw err;
       }
     },
   };

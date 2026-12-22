@@ -8,7 +8,7 @@ import { DIAL, DIAL_CHOICES, dialFor, fullPhone, pickerParts } from "@/lib/porch
 import { DETAIL_FIELDS, leaveChurch, saveMyDetails, setHideChurch, setUsername, type MemberDetails } from "@/lib/porch/membership";
 import { deleteAccountCheck, deleteMyAccount } from "@/lib/porch/account-delete";
 import { refreshData, setData } from "@/lib/data/store";
-import { reloadAccount } from "@/components/porch/account-screens";
+import { reloadAccount } from "@/screens/sign-in/account";
 import { act } from "@/ui/act";
 import { CardShapes, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";

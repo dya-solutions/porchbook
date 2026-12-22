@@ -326,10 +326,7 @@ html.pb-on body::before {
 /* ---- Welcome and Start a porch (Stage 5a: Main.dc, StartPorch.dc) ---- */
 .welcome { min-height: 100dvh; background: var(--pb-bg); color: var(--pb-text); display: flex; justify-content: center; }
 .welcome-in { width: 100%; max-width: 440px; box-sizing: border-box; padding: 48px 24px 32px; display: flex; flex-direction: column; gap: 20px; min-height: 100dvh; }
-.welcome-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .welcome-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--pb-main); cursor: pointer; min-height: 32px; }
-.welcome-joining { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--pb-second-soft); color: var(--pb-text); font-size: 15px; }
-.welcome .rounded-3xl.glass-edge { border: 1px solid var(--pb-line-2); box-shadow: none; }
 
 /* ======================================================================================
  * Stage 4e: the Porchbook brand (brand/BRAND.md). Olive is the frame; the church's accent
@@ -376,17 +373,6 @@ html.pb-on .pb-chips[aria-label="Room"] .pb-chip.is-on { background: var(--pb-ac
 /* The Welcome screen: white logo on olive. Sign-in and other light screens: olive on cream. */
 .brand-logo { display: block; line-height: 0; }
 .brand-logo svg { width: 100%; height: 100%; display: block; }
-html .welcome.is-olive { background: #576c31; color: #ffffff; }
-html .welcome.is-olive .welcome-tagline { color: rgba(255, 255, 255, 0.86); }
-html .welcome.is-olive .welcome-hi { color: #e6ebd8; }
-html .welcome.is-olive .welcome-card { background: #ffffff; color: #1f2416; border-color: transparent; }
-html .welcome.is-olive .welcome-card .ofc-lbl { color: #1f2416; }
-html .welcome.is-olive .welcome-card .ofc-input { background: #f7f5ee; border-color: #e2e5d6; color: #1f2416; }
-html .welcome.is-olive .welcome-card .pb-btn { background: #576c31; color: #ffffff; }
-html .welcome.is-olive .pb-quiet,
-html .welcome.is-olive .welcome-small { color: rgba(255, 255, 255, 0.78); }
-html .welcome.is-olive .welcome-link { color: #ffffff; text-decoration: underline; }
-html .welcome.is-olive .welcome-card .text-danger { color: #a8323a; }
 .welcome-logo-olive { color: var(--pb-main); }
 
 /* Loading: the circle of people. */
@@ -421,12 +407,6 @@ html .butterfly { display: none !important; }
 .faq-edit-q { flex: 1; font-weight: 600; font-size: 15px; }
 .faq-edit-row .faq-check { margin: 2px 0 0; }
 
-/* ---- Accounts and join requests (Stage 5c) ---- */
-.acct-test { margin: 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--pb-accent) 12%, var(--pb-card)); border: 1px dashed var(--pb-accent); font-size: 14px; }
-.acct-test b { font-size: 20px; letter-spacing: 0.12em; color: var(--pb-accent); }
-.acct-code { font-size: 26px; letter-spacing: 0.35em; text-align: center; font-weight: 700; }
-.acct-why { font-weight: 400; font-size: 13px; color: var(--pb-quiet); margin-top: -2px; }
-.acct-note { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--pb-card); border: 1px solid var(--pb-line); font-size: 14px; }
 /* Links drawn as buttons keep the button's text colour. */
 html.pb-on .pb a.pb-btn,
 .pb a.pb-btn { color: var(--pb-on-main); }
@@ -436,7 +416,6 @@ html.pb-on .pb a.pb-btn,
 button.pb-logo,
 button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 700; }
 .pb-logo.is-ministry { background: #1f2a14; color: #f3e3a6; box-shadow: 0 0 0 2px #d9b44a; }
-.pb-me.is-acting { box-shadow: 0 0 0 2px #d9b44a; }
 .pb-scrim {
   position: fixed;
   inset: 0;
@@ -455,48 +434,6 @@ button.pb-me { border: 0; padding: 0; cursor: pointer; font: inherit; font-weigh
   flex-direction: column;
   gap: 10px;
   box-shadow: 0 -8px 30px rgb(0 0 0 / 0.18);
-}
-.pb-as {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: var(--pb-text);
-  background: var(--pb-card, var(--pb-raised));
-  border: 1px solid var(--pb-line-2);
-  border-radius: 16px;
-  padding: 10px 12px;
-  cursor: pointer;
-}
-.pb-as.is-on { border-color: var(--pb-main); box-shadow: 0 0 0 1px var(--pb-main); }
-.pb-as-words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.pb-as-words strong { font-size: 16px; }
-.pb-as-words small { color: var(--pb-quiet); font-size: 13px; }
-.ministry-shell { min-height: 100dvh; background: var(--pb-bg); }
-.pb-acting {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  background: #1f2a14;
-  color: #f3e3a6;
-  font-size: 14px;
-}
-.pb-acting span { flex: 1; }
-.pb-acting button {
-  border: 1px solid #d9b44a;
-  background: transparent;
-  color: #f3e3a6;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* ---- N6: the invite QR code, big enough to scan from the back of a room ---- */
@@ -638,14 +575,6 @@ html.pb-on :is(.bible-slim em, .cr-wall, .nb-hear-time) { font-family: "Source S
 
 /* 9 Dec 2026: a porch's photo across the top of its public page; the badge sits on its edge. */
 
-/* A phone number with its country code (join form, My details). The code button is a native
-   country list laid over a short "+256 ▾" label, so it stays small on phones. */
-.pb-phone { display: flex; gap: 8px; align-items: stretch; }
-.pb-phone .ofc-input { flex: 1; min-width: 0; }
-.pb-phone-code { position: relative; flex: none; display: inline-flex; align-items: center; min-height: 52px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--pb-line-3); background: var(--pb-card); color: var(--pb-text); font: 600 16px "Source Sans 3", sans-serif; white-space: nowrap; }
-.pb-phone-code select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.pb-phone-code:focus-within { outline: 2px solid var(--pb-main); outline-offset: 1px; }
-html .welcome.is-olive .welcome-card .pb-phone-code { background: #f7f5ee; border-color: #e2e5d6; color: #1f2416; }
 
 /* ---- 10 Dec 2026: UX rules (UX-RULES.md) ---- */
 /* Rule 1: the Back arrow at the top left of every non-tab screen. Finger-sized (44px). */

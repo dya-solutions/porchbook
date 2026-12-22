@@ -219,13 +219,41 @@ export const auth = betterAuth({
 
   // "Ready for real members": a limit on new accounts per device and per email address, each hour
   // (see src/lib/porch/abuse-limits.server.ts), so nobody can use up the day's emails.
+  // R8 (22 Dec 2026): and a 15-minute pause after 8 wrong passwords for one email on one device.
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-up/email") return;
+      if (ctx.path !== "/sign-up/email" && ctx.path !== "/sign-in/email") return;
       const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
-      const { allowAttempt, deviceOf } = await import("@/lib/porch/abuse-limits.server");
-      if (!(await allowAttempt("signups", email, deviceOf(ctx.request?.headers ?? ctx.headers)))) {
+      const limits = await import("@/lib/porch/abuse-limits.server");
+      const device = limits.deviceOf(ctx.request?.headers ?? ctx.headers);
+      if (ctx.path === "/sign-in/email") {
+        if (email && (await limits.signInPaused(email, device).catch(() => false))) {
+          throw new APIError("TOO_MANY_REQUESTS", {
+            message: `Too many wrong passwords. Wait ${limits.WRONG_PAUSE_MINUTES} minutes and try again, or tap Forgot password.`,
+          });
+        }
+        return;
+      }
+      if (!(await limits.allowAttempt("signups", email, device))) {
         throw new APIError("TOO_MANY_REQUESTS", { message: "Too many new accounts from here. Try again in an hour." });
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+      if (!email) return;
+      const limits = await import("@/lib/porch/abuse-limits.server");
+      const device = limits.deviceOf(ctx.request?.headers ?? ctx.headers);
+      const returned = ctx.context.returned;
+      // Never let the count itself stop a sign-in: a problem here is only logged.
+      try {
+        if (returned instanceof APIError) {
+          if (returned.statusCode === 401) await limits.noteWrongPassword(email, device);
+        } else {
+          await limits.clearWrongPasswords(email, device);
+        }
+      } catch (error) {
+        console.error("[sign-in] couldn't note the password try:", error instanceof Error ? error.message : error);
       }
     }),
   },

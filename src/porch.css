@@ -6358,3 +6358,480 @@ html.pb-dark .wk-dot { background: #a3b86c; }
 @keyframes wk-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes wk-breathe { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .wk-note, .wk-dot { animation: none; } }
+
+
+/* ===================== 11. Sign-in and the account steps (R8, 22 Dec 2026: screens/sign-in/) ===================== */
+/* One column in the middle at every width; nothing hides under the phone's notch or home bar. */
+.si-page {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: max(var(--gap-4), env(safe-area-inset-top)) var(--gap-4) max(var(--gap-5), env(safe-area-inset-bottom));
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+}
+.si-in {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  width: 100%;
+  max-width: 440px;
+  padding-top: var(--gap-5);
+}
+.si-in.is-wide {
+  max-width: 520px;
+}
+.si-logo {
+  color: var(--pb-main);
+}
+html.pb-dark .si-logo {
+  color: var(--pb-text);
+}
+.si-grow {
+  flex: 1;
+  min-height: var(--gap-5);
+}
+
+/* The landing page: white logo and words on olive in Light; the night background in Dark. */
+.si-page.is-home {
+  background: var(--pb-main);
+  color: #ffffff;
+}
+html.pb-dark .si-page.is-home {
+  background: var(--pb-bg);
+  color: var(--pb-text);
+}
+.si-page.is-home .si-in {
+  min-height: calc(100dvh - 2 * var(--gap-5));
+  padding-top: 32px;
+}
+.si-hello {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+}
+.si-big {
+  margin: 0;
+  font: 500 40px/1.08 var(--font-title);
+}
+.si-big-soft {
+  color: var(--pb-olive-tint);
+}
+html.pb-dark .si-big-soft {
+  color: var(--pb-main);
+}
+.si-tagline {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  opacity: 0.88;
+}
+.si-page.is-home .si-small,
+.si-page.is-home .si-small .si-link {
+  color: inherit;
+}
+
+/* Cards: always the card colour, so words on them read in Light and Dark. */
+.si-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  padding: 18px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-m);
+  background: var(--pb-card);
+  color: var(--pb-text);
+}
+.si-page.is-home .si-card {
+  border-color: transparent;
+}
+.si-form-card {
+  gap: var(--gap-4);
+}
+.si-title {
+  margin: 0;
+  font: 500 26px/1.2 var(--font-title);
+  color: var(--pb-text);
+}
+.si-title.is-page {
+  font-size: 28px;
+  line-height: 1.15;
+}
+.si-card-title {
+  margin: 0;
+  font: 700 17px var(--font-text);
+}
+.si-lead {
+  margin: 0;
+  color: var(--pb-quiet);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.si-words {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.si-quiet {
+  color: var(--pb-quiet);
+  font-weight: 400;
+}
+.si-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.si-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.si-wide {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+}
+.si-or {
+  margin: 0;
+  color: var(--pb-quiet);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Links: a full 44 px to tap, underlined so they read as links. */
+.si-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pb-main);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+html.pb-dark .si-link {
+  color: var(--pb-text);
+}
+.si-link.is-plain {
+  font-weight: 400;
+}
+.si-link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.si-link:focus-visible,
+.si-back:focus-visible,
+.si-eye:focus-visible {
+  outline: 2px solid var(--pb-main);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.si-centre {
+  align-self: center;
+}
+.si-right {
+  align-self: flex-end;
+}
+.si-small {
+  margin: 0;
+  color: var(--pb-quiet);
+  font-size: 14px;
+  text-align: center;
+}
+.si-small .si-link {
+  display: inline-flex;
+  font-size: 14px;
+}
+.si-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--pb-main);
+  font: 700 15px var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+html.pb-dark .si-back {
+  color: var(--pb-text);
+}
+
+/* The password box and its Show / Hide eye. */
+.si-pw {
+  position: relative;
+  display: block;
+}
+.si-pw .ui-field {
+  padding-right: 52px;
+}
+.si-eye {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--pb-quiet);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.si-eye[aria-pressed="true"] {
+  color: var(--pb-main);
+}
+html.pb-dark .si-eye[aria-pressed="true"] {
+  color: var(--pb-text);
+}
+
+/* The 6-digit code: big, spaced, in the middle. */
+.si-code {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+.si-test {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--pb-accent);
+  border-radius: var(--round-s);
+  background: color-mix(in srgb, var(--pb-accent) 12%, var(--pb-card));
+  font-size: 14px;
+}
+.si-test b {
+  color: var(--pb-accent);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+html.pb-dark .si-test b {
+  color: var(--pb-text);
+}
+.si-invited {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--round-s);
+  background: var(--pb-olive-tint);
+  color: var(--pb-text);
+  font-size: 15px;
+}
+html.pb-dark .si-invited {
+  background: color-mix(in srgb, var(--pb-main) 28%, var(--pb-card));
+}
+.si-invite {
+  gap: var(--gap-1);
+}
+.si-note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--round-s);
+  background: var(--pb-card);
+  font-size: 14px;
+}
+.si-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+
+/* "Continue as": one row per choice; the one you are now has an olive edge. */
+.si-as-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: var(--gap-4);
+}
+.si-as {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 16px;
+  background: var(--pb-card);
+  color: var(--pb-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.si-as.is-on {
+  border-color: var(--pb-main);
+  box-shadow: 0 0 0 1px var(--pb-main);
+}
+.si-as:disabled {
+  cursor: default;
+}
+.si-as-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.si-as-words b {
+  font-size: 16px;
+}
+.si-as-words span {
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+.si-now {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pb-main);
+  color: var(--pb-on-main);
+  font-size: 12px;
+  font-weight: 700;
+}
+.si-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #1f2a14;
+  color: #f3e3a6;
+  box-shadow: 0 0 0 2px #d9b44a;
+  font: 700 15px var(--font-text);
+}
+button.si-badge {
+  cursor: pointer;
+}
+
+/* Acting as a ministry: its own screen, with a gold bar that can't be mistaken for "me". */
+.si-ministry {
+  min-height: 100dvh;
+  background: var(--pb-bg);
+  color: var(--pb-text);
+  font-family: var(--font-text);
+}
+.si-acting {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  background: #1f2a14;
+  color: #f3e3a6;
+  font-size: 14px;
+}
+.si-acting span {
+  flex: 1;
+}
+.si-acting button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d9b44a;
+  border-radius: 999px;
+  background: transparent;
+  color: #f3e3a6;
+  font: 700 14px var(--font-text);
+  cursor: pointer;
+}
+.si-ministry-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: var(--gap-3) var(--gap-4);
+}
+.si-ministry-name {
+  flex: 1;
+  min-width: 0;
+}
+.si-ministry-name .si-title {
+  font-size: 20px;
+}
+.si-ministry-name p {
+  margin: 0;
+}
+.si-me {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 0 0 2px #d9b44a;
+  cursor: pointer;
+}
+.si-ministry-body {
+  padding: 0 var(--gap-4) var(--gap-5);
+}
+
+/* Team messages (Manage, for a ministry's admins). */
+.si-team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.si-team-msg {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--pb-bg);
+}
+.si-team-msg.is-mine {
+  align-self: flex-end;
+  background: var(--pb-olive-tint);
+}
+html.pb-dark .si-team-msg.is-mine {
+  background: color-mix(in srgb, var(--pb-main) 30%, var(--pb-card));
+}
+.si-team-who {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.si-team-body {
+  margin: 2px 0 0;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+.si-team-send {
+  display: flex;
+  gap: var(--gap-2);
+}
+.si-team-send .ui-field {
+  flex: 1;
+  min-width: 0;
+}
+.si-code::placeholder {
+  color: var(--pb-quiet);
+  font-weight: 400;
+  opacity: 0.45;
+}
+/* A link inside a sentence stays in the sentence's line. */
+.si-lead .si-link {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+}

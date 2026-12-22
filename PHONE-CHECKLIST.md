@@ -222,3 +222,17 @@ added to the Home Screen and opened from there.
     say "Waking up…" rather than an error, unless there is no signal at all ("No connection just now").
 94. **Every screen still works the first time:** after a quiet spell, open Groups, an office, Events,
     Read → My notebook, Chat and "Who's on the porch": each opens normally (their set-up now happens at each update).
+
+## Sign-in (R8, 22 Dec 2026)
+Use a test email you can open, or ask for codes on a phone you own. Nothing here changes existing members' passwords.
+95. **Welcome page:** signed out, open porchbook.app: olive page, "Your church, on one porch.", Create account and Log in. In Dark it's the dark page with the same words.
+96. **Log in, wrong then right:** tap Log in, type your email and a wrong password: "That email and password don't match…", and you stay on Log in. Then the right password: your porch opens.
+97. **Show password:** the eye in the password box shows and hides what you typed.
+98. **Back:** from Log in, the phone's Back (or ‹ Back) returns to the Welcome page. From Forgot password, Back returns to Log in with your email still typed.
+99. **Forgot password:** Log in → Forgot password? → Email me a code → the email arrives (check spam) → type the code and a new password → "Your password is changed" → log in with the new one. (Use a test account, or set your own password back the same way.)
+100. **Create account:** with a new test email: a username, the email and a password, then Confirm your email (code by email), then "Welcome, @username" with Join your church. Leaving the username empty says "Choose a username."
+101. **Join with an invite link:** signed out, open a church's invite link. The Welcome page says "You're invited to join …". After creating the account, the church's join form opens by itself.
+102. **Sign out and switch:** sign out (Your account) → the Welcome page. Log in as another person on the same phone: nothing of the first person shows (chats, notes, Platform tab).
+103. **Continue as:** an admin taps their picture → "Continue as" panel → the church or ministry → the gold "Acting as" bar → Continue as me brings you back.
+104. **Too many wrong passwords (optional):** on a test account, type a wrong password 8 times: the 9th try says to wait 15 minutes or use Forgot password. The same account still logs in on another phone (on other mobile data or wifi). Forgot password ends the pause.
+105. **Delete my account (test account only):** Your account → My details → Delete my account asks for the password and the tick, then signs you out. That email can no longer log in.
