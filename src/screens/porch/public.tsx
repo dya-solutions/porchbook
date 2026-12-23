@@ -6,7 +6,7 @@
 // - one public post (from a shared link);
 // - the posting desk an admin uses for their porch (Manage → Public page, or while acting as it).
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/ui/icons";
 // Still used by Sign-in (R8): the country list.
@@ -30,7 +30,7 @@ import { act } from "@/ui/act";
 import { CardShapes, Chip, EmptyNote, Loaded, Said, initials } from "@/ui/parts";
 import { freshenPublic, keepJoinPorch, useDesk, useFind, useMe, usePorchPage, usePublicFeed, usePublicPost } from "./porch-data";
 import { useAccount } from "@/screens/sign-in/account";
-import { CommentsPanel, commentsLabel } from "./public-comments";
+import { CommentPreview, CommentsPanel, commentsLabel } from "./public-comments";
 
 // ---------------- Pieces ----------------
 
@@ -57,7 +57,18 @@ function useMember() {
 }
 
 /** One public post: reactions, and (23 Dec 2026) comments. */
-export function PublicPostCard({ post, canShare, commentsOpen = false }: { post: PublicPost; canShare: boolean; commentsOpen?: boolean }) {
+export function PublicPostCard({
+  post,
+  canShare,
+  commentsOpen = false,
+  extra,
+}: {
+  post: PublicPost;
+  canShare: boolean;
+  commentsOpen?: boolean;
+  /** Manage → Public page: the porch's own controls (take down, comments on/off). */
+  extra?: ReactNode;
+}) {
   const [comments, setComments] = useState(commentsOpen);
   const [reacts, setReacts] = useState<PublicPost["reactions"] | null>(null);
   useEffect(() => setReacts(null), [post.reactions]);
@@ -149,13 +160,54 @@ export function PublicPostCard({ post, canShare, commentsOpen = false }: { post:
           ) : null}
         </div>
       )}
+      {extra}
       <Said text={said.text} bad={said.bad} />
-      {comments ? <CommentsPanel post={post} /> : null}
+      {comments ? <CommentsPanel post={post} /> : <CommentPreview post={post} onOpen={() => setComments(true)} />}
     </article>
   );
 }
 
 // ---------------- The Public porch (a tab of Porch) ----------------
+
+/**
+ * 24 Dec 2026 (JT): someone with no username shows on the public porch as "A Porchbook member". Ask
+ * once, gently, to pick one; after "Pick a username" or "Not now" it doesn't come back on this phone.
+ */
+function UsernameNudge({ me, username }: { me: string; username: string }) {
+  const key = `porch:username-asked:${me}`;
+  const [asked, setAsked] = useState(true);
+  useEffect(() => {
+    try {
+      setAsked(window.localStorage.getItem(key) === "1");
+    } catch {
+      // Storage blocked (a private window): asking every visit would nag, so don't ask at all.
+      setAsked(true);
+    }
+  }, [key]);
+  if (username || asked) return null;
+  function remember() {
+    setAsked(true);
+    try {
+      window.localStorage.setItem(key, "1");
+    } catch {
+      // Storage blocked: it simply asks again next time.
+    }
+  }
+  return (
+    <div className="ui-card po-nudge" role="note">
+      <p className="po-start-title">Pick a username</p>
+      <p className="po-quiet">On the public porch you show as &ldquo;A Porchbook member&rdquo;. A username lets people know it&apos;s you when you react or comment. Your full name is never shown there.</p>
+      <div className="ui-row-start">
+        <Link to="/my-details" className="ui-btn" onClick={remember}>
+          Pick a username
+        </Link>
+        <button type="button" className="ui-btn is-quiet" onClick={remember}>
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function PublicPorch() {
   const { id: me } = useMe();
@@ -164,6 +216,7 @@ export function PublicPorch() {
   const feed = usePublicFeed(me);
   return (
     <section className="po-feed" aria-label="Public porch">
+      {account ? <UsernameNudge me={me} username={account.username ?? ""} /> : null}
       <div className="po-follow-row">
         <p>
           From the <strong>{feed.data ? feed.data.following : "…"} {feed.data?.following === 1 ? "porch" : "porches"}</strong> you follow
@@ -340,6 +393,33 @@ function PorchResult({ porch, onAsk }: { porch: PorchCard; onAsk: () => void }) 
 
 // ---------------- A porch's public page ----------------
 
+/** 24 Dec 2026: the description in a few lines, with "More" when it's longer. */
+function About({ text }: { text: string }) {
+  const [all, setAll] = useState(false);
+  // "More" only when the 3 lines really cut the words off (it depends on the screen width).
+  const [long, setLong] = useState(false);
+  const words = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const element = words.current;
+    if (!element) return;
+    const measure = () => setLong(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(element);
+    return () => watcher.disconnect();
+  }, [text]);
+  return (
+    <div className="po-about">
+      <p ref={words} className={`ui-text po-about-words${all ? "" : " is-short"}`}>{text}</p>
+      {long || all ? (
+        <button type="button" className="po-link" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Less" : "More"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /** `member` false: shown inside "Continue as" for a ministry, where sharing into a church doesn't apply. */
 export function PorchPage({ porchId, member: asMember }: { porchId: number; member?: boolean }) {
   const navigate = useNavigate();
@@ -369,27 +449,33 @@ export function PorchPage({ porchId, member: asMember }: { porchId: number; memb
           const porch = data.porch;
           return (
             <>
-              <div className={`ui-card po-hero${porch.photoUrl ? " has-photo" : ""}`}>
-                {porch.photoUrl ? <img src={porch.photoUrl} alt="" className="po-hero-photo" /> : null}
-                <PorchBadge name={porch.name} accent={porch.accent} size={64} />
-                <h1 className="po-title">
-                  {porch.name}
-                  {porch.verified ? <Verified /> : null}
-                </h1>
-                <p className="po-quiet">
-                  {[porch.typeName, porch.country, data.branches.length ? `${data.branches.length} ${data.branches.length === 1 ? "branch" : "branches"}` : ""].filter(Boolean).join(" · ")}
-                </p>
-                {porch.mainId ? (
-                  <p className="po-quiet">
-                    Branch of{" "}
-                    <Link to="/porch/$porchId" params={{ porchId: String(porch.mainId) }}>
-                      {porch.mainName}
-                    </Link>
-                  </p>
-                ) : null}
-                <p className="ui-text po-hero-words">{porch.description || (porch.kind === "church" ? "This church hasn't written a welcome yet." : "This ministry hasn't described itself yet.")}</p>
-                {!porch.approved ? <p className="po-quiet">Only you (its admins) can see this page until Porchbook approves the porch.</p> : null}
-                <div className="ui-row">
+              <header className={`ui-card po-head-card${porch.photoUrl ? " has-cover" : ""}`}>
+                {porch.photoUrl ? <img src={porch.photoUrl} alt="" className="po-cover" /> : null}
+                <div className="po-head-row">
+                  <span className="po-head-circle">
+                    <PorchBadge name={porch.name} accent={porch.accent} size={72} />
+                  </span>
+                  <div className="po-head-words">
+                    <h1 className="po-head-name">
+                      <span>{porch.name}</span>
+                      {porch.verified ? <Verified /> : null}
+                    </h1>
+                    <p className="po-head-facts">{[porch.typeName, porch.country].filter(Boolean).join(" · ")}</p>
+                    {porch.mainId ? (
+                      <p className="po-head-facts">
+                        Branch of{" "}
+                        <Link to="/porch/$porchId" params={{ porchId: String(porch.mainId) }}>
+                          {porch.mainName}
+                        </Link>
+                      </p>
+                    ) : null}
+                    <p className="po-head-facts">
+                      <b>{porch.followers}</b> {porch.followers === 1 ? "follower" : "followers"}
+                      {data.branches.length ? ` · ${data.branches.length} ${data.branches.length === 1 ? "branch" : "branches"}` : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="ui-row-start po-head-actions">
                   <FollowButton porch={porch} />
                   <button type="button" className="ui-btn is-quiet" onClick={() => void share(porch.name)}>
                     Share
@@ -408,7 +494,23 @@ export function PorchPage({ porchId, member: asMember }: { porchId: number; memb
                   ) : null}
                 </div>
                 <Said text={said.text} bad={said.bad} />
-              </div>
+                <About text={porch.description || (porch.kind === "church" ? "This church hasn't written a welcome yet." : "This ministry hasn't described itself yet.")} />
+                {!porch.approved ? <p className="po-quiet">Only you (its admins) can see this page until Porchbook approves the porch.</p> : null}
+              </header>
+              <section aria-label="Public posts">
+                <p className="po-section">Public posts</p>
+                {data.posts.length ? (
+                  <ul className="po-list">
+                    {data.posts.map((post) => (
+                      <li key={post.id}>
+                        <PublicPostCard post={post} canShare={member} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EmptyNote title="No public posts yet">When {porch.name} posts on the public porch, it shows here.</EmptyNote>
+                )}
+              </section>
               {data.branches.length ? (
                 <section aria-label="Branches">
                   <p className="po-section">Branches</p>
@@ -424,20 +526,6 @@ export function PorchPage({ porchId, member: asMember }: { porchId: number; memb
                   </ul>
                 </section>
               ) : null}
-              <section aria-label="Public posts">
-                <p className="po-section">Public posts</p>
-                {data.posts.length ? (
-                  <ul className="po-list">
-                    {data.posts.map((post) => (
-                      <li key={post.id}>
-                        <PublicPostCard post={post} canShare={member} />
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <EmptyNote title="No public posts yet">When {porch.name} posts on the public porch, it shows here.</EmptyNote>
-                )}
-              </section>
             </>
           );
         }}
@@ -605,24 +693,23 @@ export function PublicDesk({
           data.ok && data.posts.length ? (
             <div className="ui-card po-desk-card">
               <p className="po-label">Its public posts</p>
-              <ul className="po-desk-posts">
+              <ul className="po-list po-desk-posts">
                 {data.posts.map((item) => (
                   <li key={item.id}>
-                    <p className="ui-text">{item.body}</p>
-                    <p className="po-quiet">
-                      {formatWhen(item.at)} · {item.reactions.reduce((n, r) => n + r.count, 0)} reactions · {item.commentCount} {item.commentCount === 1 ? "comment" : "comments"}
-                    </p>
-                    <div className="po-actions is-small">
-                      <Link to="/public/$postId" params={{ postId: String(item.id) }} className="po-link">
-                        Open
-                      </Link>
-                      <button type="button" className="po-link" onClick={() => void switchComments(item.id, !item.commentsOff)}>
-                        {item.commentsOff ? "Turn comments on" : "Turn comments off"}
-                      </button>
-                      <button type="button" className="po-link" onClick={() => void takeDown(item.id)}>
-                        Take down
-                      </button>
-                    </div>
+                    <PublicPostCard
+                      post={item}
+                      canShare={false}
+                      extra={
+                        <div className="po-actions is-small po-desk-tools">
+                          <button type="button" className="po-link" onClick={() => void switchComments(item.id, !item.commentsOff)}>
+                            {item.commentsOff ? "Turn comments on" : "Turn comments off"}
+                          </button>
+                          <button type="button" className="po-link" onClick={() => void takeDown(item.id)}>
+                            Take down
+                          </button>
+                        </div>
+                      }
+                    />
                   </li>
                 ))}
               </ul>

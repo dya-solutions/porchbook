@@ -7,7 +7,7 @@ import { refreshData } from "@/lib/data/store";
 import { useData } from "@/lib/data/use-data";
 import { blockedAttempts, decidePorch, waitingPorches } from "@/lib/porch/porch-join";
 import { kindName } from "@/lib/porch/porch-kinds";
-import { fileStorageStatus, moveFilesToBlob } from "@/lib/porch/file-move";
+import { checkR2Sample, copyBlobToR2, fileStorageStatus, moveFilesToBlob, r2CopyStatus, r2UploadTest } from "@/lib/porch/file-move";
 import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
 import { callsChoice, chooseCalls } from "@/lib/calls/choice-api";
 import { setEveryonesCalls } from "@/lib/calls/choice";
@@ -90,6 +90,7 @@ export function PlatformScreen() {
               <BlockedAttempts />
               {shown("calls") ? <CallsSwitch /> : null}
               <FileStorage />
+              <CopyToR2 />
               <PlatformStorage />
             </>
           )
@@ -272,6 +273,138 @@ function CallsSwitch() {
           </div>
         )
       }
+    </Loaded>
+  );
+}
+
+const mbOf = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+/**
+ * 24 Dec 2026 (JT): Blob and Cloudflare R2 side by side, and the copy from Blob to R2 (after a yes).
+ * Which store is in use is one Vercel setting (PORCH_FILES=r2); nothing here deletes from Blob.
+ */
+function CopyToR2() {
+  const me = useMe();
+  const status = useData(me.id ? `platform:r2:${me.id}` : null, () => r2CopyStatus(), { what: "Blob and R2" });
+  const [step, setStep] = useState<"" | "ask" | "copying" | "checking">("");
+  const [said, setSaid] = useState({ text: "", bad: false });
+
+  async function copyAll() {
+    setStep("copying");
+    setSaid({ text: "Copying…", bad: false });
+    let total = 0;
+    const failed: string[] = [];
+    for (let round = 0; round < 500; round += 1) {
+      const result = await act("platform:copy-r2", () => copyBlobToR2(), "That stopped part-way. Press Copy again to carry on (copied files are skipped).");
+      if (!result.ok) {
+        setSaid({ text: result.error, bad: true });
+        break;
+      }
+      total += result.copied;
+      failed.push(...result.failed);
+      setSaid({ text: `Copied ${total}. ${result.left} left…`, bad: false });
+      if (result.left === 0 || result.copied === 0) {
+        setSaid(
+          failed.length || result.left
+            ? { text: `Copied ${total}. ${result.left} couldn't be copied (they stay in Blob, nothing is lost). Press Copy again later.`, bad: true }
+            : { text: `Done: copied ${total}. Blob still has every file.`, bad: false },
+        );
+        break;
+      }
+    }
+    setStep("");
+    void refreshData("platform:r2");
+  }
+
+  async function testUpload() {
+    setStep("checking");
+    setSaid({ text: "Sending a small test file from this browser to R2…", bad: false });
+    const start = await act("platform:r2-test", () => r2UploadTest({ data: { step: "start" } }), "The test didn't start. Try again.");
+    const target = start.ok && "target" in start ? start.target : undefined;
+    if (!start.ok || !target || !("path" in start) || !start.path) {
+      setStep("");
+      return setSaid({ text: start.ok ? "The test didn't start. Try again." : start.error, bad: true });
+    }
+    const sent = await fetch(target.url, { method: "PUT", headers: target.headers, body: "Porchbook upload test" }).then((response) => response.status).catch(() => 0);
+    const done = await act("platform:r2-test", () => r2UploadTest({ data: { step: "done", path: start.path } }), "The test didn't finish. Try again.");
+    setStep("");
+    if (sent >= 200 && sent < 300 && done.ok) return setSaid({ text: "Upload test passed: a phone can send files straight to R2. (The test file was removed.)", bad: false });
+    setSaid({
+      text: sent === 0 ? "The browser couldn't send to R2: the bucket's CORS rule is missing or wrong (R2-SETUP.md step 4)." : `R2 refused the test file (${sent}). Check the access key's permission (R2-SETUP.md step 3).`,
+      bad: true,
+    });
+  }
+
+  async function checkSample() {
+    setStep("checking");
+    const result = await act("platform:check-r2", () => checkR2Sample(), "The check didn't run. Try again.");
+    setStep("");
+    if (!result.ok) return setSaid({ text: result.error, bad: true });
+    setSaid(
+      result.different.length
+        ? { text: `${result.same} of ${result.checked} match. Different or missing in R2: ${result.different.join(", ")}`, bad: true }
+        : { text: `Checked ${result.checked} files byte for byte: all the same in Blob and R2.`, bad: false },
+    );
+  }
+
+  return (
+    <Loaded state={status} shapes={<CardShapes count={1} label="Counting the files in Blob and R2" />}>
+      {(data) => {
+        if (!data.ok) return <p className="ui-said is-bad">{data.error}</p>;
+        const using = data.mode === "r2" ? "Cloudflare R2" : data.mode === "blob" ? "Vercel Blob" : "no file storage (a test computer)";
+        return (
+          <div className="ui-card pp-card">
+            <span className="pp-row-name">Cloudflare R2</span>
+            <p className="pp-words">Files are kept in {using} now.</p>
+            {data.wantsR2 && data.mode !== "r2" ? <p className="ui-said is-bad">PORCH_FILES is r2, but an R2 setting is missing, so Porchbook stays on Blob.</p> : null}
+            {!data.ready ? (
+              <p className="pp-hint">{data.r2 ? "Blob isn't connected here, so there's nothing to copy." : "R2 isn't connected yet. Add the four R2 settings in Vercel (R2-SETUP.md), then update."}</p>
+            ) : (
+              <>
+                <p className="pp-hint">
+                  Blob: {data.blobFiles} files, {mbOf(data.blobBytes)} · R2: {data.r2Files} files, {mbOf(data.r2Bytes)}
+                </p>
+                <p className="pp-hint">{data.toCopy ? `Still to copy to R2: ${data.toCopy} files, ${mbOf(data.toCopyBytes)}.` : "Every Blob file is in R2."}</p>
+                {step === "ask" ? (
+                  <div className="po-confirm">
+                    <p>
+                      Copy {data.toCopy} files ({mbOf(data.toCopyBytes)}) from Blob to R2? Each keeps its place, so nothing in the database changes. Nothing is deleted from Blob.
+                    </p>
+                    <div className="ui-row-start">
+                      <button type="button" className="ui-btn" onClick={() => void copyAll()}>
+                        Yes, copy
+                      </button>
+                      <button type="button" className="ui-btn is-quiet" onClick={() => setStep("")}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="ui-row-start">
+                    {data.toCopy ? (
+                      <button type="button" className="ui-btn" disabled={step !== ""} onClick={() => setStep("ask")}>
+                        {step === "copying" ? "Copying…" : `Copy ${data.toCopy} files to R2`}
+                      </button>
+                    ) : null}
+                    {data.r2Files ? (
+                      <button type="button" className="ui-btn is-quiet" disabled={step !== ""} onClick={() => void checkSample()}>
+                        {step === "checking" ? "Checking…" : "Check 5 files"}
+                      </button>
+                    ) : null}
+                    <button type="button" className="ui-btn is-quiet" disabled={step !== ""} onClick={() => void testUpload()}>
+                      Test an upload
+                    </button>
+                    <button type="button" className="ui-btn is-quiet" disabled={step !== ""} onClick={() => void refreshData("platform:r2")}>
+                      Count again
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            <Said text={said.text} bad={said.bad} />
+          </div>
+        );
+      }}
     </Loaded>
   );
 }

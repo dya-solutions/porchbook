@@ -7,7 +7,8 @@ import { useMemo, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { refreshData } from "@/lib/data/store";
-import { bellSeen, type BellNote } from "@/lib/porch/notes";
+import { bellSeen, type BellNote, type PorchNews } from "@/lib/porch/notes";
+import { CommentReports } from "@/screens/manage/comment-reports";
 import type { Post } from "@/lib/porch/model";
 import { useBackLayer } from "@/lib/porch/back-stack";
 import { act } from "@/ui/act";
@@ -105,13 +106,15 @@ export function Bell() {
   if (!count) return null;
   const waiting = "waiting" in count ? Number(count.waiting ?? 0) : 0;
   const porches = "porchesWaiting" in count ? Number(count.porchesWaiting ?? 0) : 0;
-  const total = count.unread + waiting + porches;
+  const news = "news" in count && Array.isArray(count.news) ? count.news : [];
+  const newsCount = news.reduce((n, item) => n + item.comments + item.reports, 0);
+  const total = count.unread + waiting + porches + newsCount;
   return (
     <>
       <button
         type="button"
         className="po-bell"
-        aria-label={total ? `Notifications: ${count.unread} new${waiting ? `, ${waiting} waiting to join` : ""}${porches ? `, ${porches} porches waiting` : ""}` : "Notifications"}
+        aria-label={total ? `Notifications: ${count.unread + newsCount} new${waiting ? `, ${waiting} waiting to join` : ""}${porches ? `, ${porches} porches waiting` : ""}` : "Notifications"}
         onClick={() => setOpen(true)}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -120,12 +123,26 @@ export function Bell() {
         </svg>
         {total ? <b>{total > 99 ? "99+" : total}</b> : null}
       </button>
-      {open ? <BellList me={me} unread={count.unread} waiting={waiting} porches={porches} onClose={() => setOpen(false)} /> : null}
+      {open ? <BellList me={me} unread={count.unread} waiting={waiting} porches={porches} news={news} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
-function BellList({ me, unread, waiting, porches, onClose }: { me: string; unread: number; waiting: number; porches: number; onClose: () => void }) {
+function BellList({
+  me,
+  unread,
+  waiting,
+  porches,
+  news,
+  onClose,
+}: {
+  me: string;
+  unread: number;
+  waiting: number;
+  porches: number;
+  news: PorchNews[];
+  onClose: () => void;
+}) {
   const notes = useBellNotes(me, true);
   const [tab, setTab] = useState<Tab>("all");
   const [earlier, setEarlier] = useState<BellNote[]>([]);
@@ -135,14 +152,18 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
   const [publicId, setPublicId] = useState(0);
   useBackLayer(Boolean(postId), () => setPostId(0), "porch:bell-post");
   useBackLayer(Boolean(publicId), () => setPublicId(0), "porch:bell-public-post");
+  // 24 Dec 2026: one porch you look after (its reported comments, and a way to its comments).
+  const [newsFor, setNewsFor] = useState<PorchNews | null>(null);
+  useBackLayer(Boolean(newsFor), () => setNewsFor(null), "porch:bell-porch-news");
+  const newComments = news.some((item) => item.comments > 0);
 
   // Opening the list counts as seeing them (their dots stay until it closes).
   useEffect(() => {
-    if (!unread) return;
+    if (!unread && !newComments) return;
     void act("porch:bell-seen", () => bellSeen(), "").then((result) => {
       if (result.ok) void refreshData(`porch:bell:${me}`);
     });
-  }, [me, unread]);
+  }, [me, unread, newComments]);
 
   const all = useMemo(() => [...(notes.data?.ok ? notes.data.notes : []), ...earlier], [notes.data, earlier]);
   const days = useMemo(() => {
@@ -186,10 +207,10 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
     <Sheet
       open
       onClose={onClose}
-      title={postId || publicId ? "Post" : "Notifications"}
+      title={postId || publicId ? "Post" : newsFor ? newsFor.name : "Notifications"}
       tag="porch:bell"
       head={
-        postId || publicId ? null : (
+        postId || publicId || newsFor ? null : (
           <div className="po-bell-tabs" role="tablist" aria-label="Show">
             {TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-on" : undefined} onClick={() => setTab(key)}>
@@ -200,7 +221,9 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
         )
       }
     >
-      {publicId ? (
+      {newsFor ? (
+        <PorchNewsView news={newsFor} onBack={() => setNewsFor(null)} onClose={onClose} />
+      ) : publicId ? (
         <OnePublicPost postId={publicId} onBack={() => setPublicId(0)} />
       ) : postId ? (
         <OnePost me={me} postId={postId} onBack={() => setPostId(0)} />
@@ -217,6 +240,22 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
               <span className="po-waiting-go">Review</span>
             </Link>
           ) : null}
+          {news.map((item) => (
+            <button key={item.porchId} type="button" className="po-bell-waiting" onClick={() => setNewsFor(item)}>
+              <span>
+                <strong>{item.name}</strong>
+                <small>
+                  {[
+                    item.comments ? `${item.comments} new ${item.comments === 1 ? "comment" : "comments"} on its public posts` : "",
+                    item.reports ? `${item.reports} reported ${item.reports === 1 ? "comment" : "comments"} to look at` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </span>
+              <span className="po-waiting-go">Open</span>
+            </button>
+          ))}
           {waiting ? (
             <Link to="/manage" search={{ s: "members", f: "waiting" } as never} className="po-bell-waiting" onClick={onClose}>
               <span>
@@ -255,7 +294,7 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
                     })}
                   </section>
                 ))
-              ) : waiting || porches ? null : (
+              ) : waiting || porches || news.length ? null : (
                 <p className="po-quiet po-bell-empty">Nothing yet. When someone reacts to your posts, replies, comments or asks you something, it shows here.</p>
               )
             }
@@ -269,6 +308,26 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** 24 Dec 2026: a porch you look after, from its bell line: reported comments, and its comments. */
+function PorchNewsView({ news, onBack, onClose }: { news: PorchNews; onBack: () => void; onClose: () => void }) {
+  return (
+    <div className="po-bell-post">
+      <button type="button" className="po-link is-strong" onClick={onBack}>
+        ‹ Back to notifications
+      </button>
+      {news.comments ? (
+        <p className="po-quiet">
+          {news.comments} new {news.comments === 1 ? "comment" : "comments"} on {news.name}&apos;s public posts. You can hide or delete any of them there.
+        </p>
+      ) : null}
+      <Link to="/porch/$porchId" params={{ porchId: String(news.porchId) }} className="ui-btn is-quiet" onClick={onClose}>
+        Open {news.name}&apos;s posts and comments
+      </Link>
+      {news.reports ? <CommentReports scope="porch" porchId={news.porchId} /> : null}
+    </div>
   );
 }
 

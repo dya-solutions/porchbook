@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/prayer-music")({
         const stored = rows[0]?.audio_file;
         if (!stored) return new Response("No prayer music uploaded.", { status: 404 });
         const files = await import("@/lib/porch/stored-file.server");
-        if (files.isStoredInBlob(stored) && files.storeMode() === "blob") {
+        if (files.isStoredInBlob(stored) && (files.storeMode() === "blob" || files.storeMode() === "r2")) {
           const signed = await files.signedDownload(stored).catch(() => null);
           if (signed) return Response.redirect(signed, 302);
         }

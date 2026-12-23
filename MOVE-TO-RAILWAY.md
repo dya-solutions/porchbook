@@ -89,6 +89,8 @@ So there are two ways:
      5. Blob stays untouched for the two weeks as the way back.
    - **New settings:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Like the other keys, they are kept in a file that never goes to GitHub, and never shown on screen.
 
+**24 Dec 2026: step 1 is built** (CHANGES.md #65, R2-SETUP.md). The R2 code and the copy tool are live; R2 is used once JT adds the settings, copies the files and sets `PORCH_FILES=r2`.
+
 **Plan with JT's timing (Railway after R9, before the trial week):**
 1. Do the R2 move as its own small stage right after R9, while still on Vercel.
 2. Then do the Railway move.

@@ -75,6 +75,14 @@ async function ensureCommentTables(sql: Sql) {
     blocked_by text,
     created_at timestamptz not null default now()
   )`);
+  // 24 Dec 2026: when each admin last opened the bell's line for a porch they look after (no church
+  // tag on purpose: a ministry admin may be in no church; it's only ever read for that person).
+  await sql.query(`create table if not exists public_news_seen (
+    user_id text not null references profiles (user_id) on delete cascade,
+    place integer not null references porches (id) on delete cascade,
+    seen_at timestamptz not null default now(),
+    primary key (user_id, place)
+  )`);
   // Comments off for one post, or for all of a porch's posts.
   await sql.query("alter table public_posts add column if not exists comments_off boolean not null default false");
   await sql.query("alter table porch_settings add column if not exists comments_off boolean not null default false");
@@ -229,6 +237,8 @@ export type PublicPost = {
   commentBlock: CommentBlock;
   /** You look after this porch's comments (hide, delete, turn off). */
   moderate: boolean;
+  /** 24 Dec 2026: the newest two comments (not replies), shown on the post wherever it appears. */
+  latest: { id: number; name: string; church: string; body: string; at: string }[];
 };
 
 export async function postsWhere(sql: Sql, userId: string, where: string, params: unknown[], limit = 40): Promise<PublicPost[]> {
@@ -285,6 +295,19 @@ export async function postsWhere(sql: Sql, userId: string, where: string, params
      ) x where x.n <= 3`,
     [ids],
   );
+  const latest = await sql.query<{ post_id: number; id: number; name: string; church: string | null; body: string; at: string }>(
+    `select x.post_id, x.id, x.name, x.church, x.body, x.at from (
+       select k.post_id, k.id, comment_name(k.author_id) as name,
+              case when coalesce(p.hide_church, false) then null else c.name end as church,
+              k.body, to_char(k.created_at at time zone 'utc', ${ISO}) as at,
+              row_number() over (partition by k.post_id order by k.created_at desc) as n
+         from public_comments k
+         join profiles p on p.user_id = k.author_id
+         left join porches c on c.id = k.church_id
+        where k.post_id = any($1) and k.parent_id is null and k.hidden_at is null and k.deleted_at is null
+     ) x where x.n <= 2 order by x.post_id, x.at desc`,
+    [ids],
+  );
   return rows.map((row) => ({
     id: Number(row.id),
     porchId: Number(row.porch_id),
@@ -306,6 +329,9 @@ export async function postsWhere(sql: Sql, userId: string, where: string, params
     commentsOff: yes(row.comments_off),
     commentBlock: commentBlock(person, { off: yes(row.comments_off), sees: yes(row.sees) }),
     moderate: yes(row.moderate),
+    latest: latest
+      .filter((k) => Number(k.post_id) === Number(row.id))
+      .map((k) => ({ id: Number(k.id), name: k.name, church: k.church ?? "", body: k.body, at: k.at })),
   }));
 }
 
@@ -467,7 +493,7 @@ function toCard(row: CardRow): PorchCard {
     id: Number(row.id),
     name: row.name,
     kind: row.kind,
-    typeName: row.kind === "church" ? "Church" : `Ministry · ${ministryTypeName(row.ministry_type, row.ministry_other)}`,
+    typeName: row.kind === "church" ? "Church" : ["Ministry", ministryTypeName(row.ministry_type, row.ministry_other)].filter(Boolean).join(" · "),
     country: row.country,
     place: [row.town, row.country].filter(Boolean).join(", "),
     description: row.description ?? "",

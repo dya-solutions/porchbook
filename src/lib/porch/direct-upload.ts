@@ -3,7 +3,31 @@
 import { getBearerToken } from "@/lib/auth/client";
 
 /** tooBig: refused for size (over the file limit, or the church's storage allowance when full is set). */
-type Answer = { ok?: boolean; error?: string; tooBig?: boolean; full?: boolean; pathname?: string; mime?: string; localApi?: string | null } & Record<string, unknown>;
+type Answer = {
+  ok?: boolean;
+  error?: string;
+  tooBig?: boolean;
+  full?: boolean;
+  pathname?: string;
+  mime?: string;
+  localApi?: string | null;
+  /** 24 Dec 2026: on Cloudflare R2, the signed address for this one file. */
+  r2?: { url: string; headers: Record<string, string> };
+} & Record<string, unknown>;
+
+/** 24 Dec 2026: send the file to its signed R2 address, with progress. */
+function putToR2(target: { url: string; headers: Record<string, string> }, file: File, onProgress?: (percent: number) => void): Promise<number> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", target.url);
+    for (const [name, value] of Object.entries(target.headers)) xhr.setRequestHeader(name, value);
+    if (onProgress) xhr.upload.onprogress = (event) => event.lengthComputable && onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+    xhr.onload = () => resolve(xhr.status);
+    xhr.onerror = () => resolve(0);
+    xhr.onabort = () => resolve(0);
+    xhr.send(file);
+  });
+}
 
 async function ask(route: string, body: Record<string, unknown>): Promise<Answer> {
   const token = getBearerToken();
@@ -24,6 +48,14 @@ async function ask(route: string, body: Record<string, unknown>): Promise<Answer
 export async function uploadDirect(route: string, file: File, extra: Record<string, unknown>, onProgress?: (percent: number) => void): Promise<Answer> {
   const start = await ask(route, { action: "start", name: file.name, size: file.size, ...extra });
   if (!start.ok || !start.pathname || !start.mime) return start;
+  if (start.r2) {
+    const status = await putToR2(start.r2, file, onProgress);
+    if (status === 413) return { ok: false, error: "That file is too large.", tooBig: true };
+    if (status < 200 || status >= 300) return { ok: false, error: "The upload stopped. Check the connection and try again." };
+    const savedR2 = await ask(route, { action: "saved", pathname: start.pathname, name: file.name, ...extra });
+    if (savedR2.ok) onProgress?.(100);
+    return savedR2;
+  }
   const { uploadPresigned } = await import("@vercel/blob/client");
   // A test computer has no Blob store: the Blob library is pointed at Porchbook's stand-in.
   const g = globalThis as unknown as { process?: { env: Record<string, string> } };

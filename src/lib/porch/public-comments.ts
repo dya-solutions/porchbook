@@ -161,7 +161,11 @@ export const publicComments = createServerFn({ method: "POST" })
     };
   });
 
-/** Tell the porch's admins (one bell line per post while unseen) and, for a reply, the person replied to. */
+/**
+ * Tell a church's admins (one bell line per post while unseen) and, for a reply, the person replied to.
+ * 24 Dec 2026: a ministry's admins hear through the bell's line for that ministry (notes.ts porchNews),
+ * which works whether or not they're in a church, and while they act as the ministry.
+ */
 async function tellAboutComment(sql: Sql, actorId: string, postId: number, porchId: number, commentId: number, parentId: number, body: string) {
   const snippet = body.replace(/\s+/g, " ").slice(0, 140);
   try {
@@ -170,7 +174,7 @@ async function tellAboutComment(sql: Sql, actorId: string, postId: number, porch
         `with r as (
            select distinct a.user_id from porch_admins a join porches c on c.id = a.porch_id
             where a.porch_id = $1 and a.level in ('lead', 'moderator', 'public_editor') and a.user_id <> $2
-              and (c.kind = 'ministry' or in_porch(a.user_id, c.id)) and church_of(a.user_id) is not null
+              and c.kind = 'church' and in_porch(a.user_id, c.id) and church_of(a.user_id) is not null
          ), up as (
            update notifications n set actor_id = $2, snippet = $3, many = n.many + 1, created_at = now()
              from r where n.user_id = r.user_id and n.kind = 'comment' and n.post_id = $4 and not n.seen
@@ -372,7 +376,11 @@ async function managedPorchId(sql: Sql, userId: string) {
  */
 export const commentReports = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: unknown) => ({ scope: rec(input).scope === "platform" ? ("platform" as const) : ("porch" as const) }))
+  .validator((input: unknown) => ({
+    scope: rec(input).scope === "platform" ? ("platform" as const) : ("porch" as const),
+    /** 24 Dec 2026: from the bell, a named porch you look after (checked like the rest). */
+    porchId: Math.max(0, Math.floor(Number(rec(input).porchId) || 0)),
+  }))
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     await ensurePublic(sql);
@@ -383,7 +391,7 @@ export const commentReports = createServerFn({ method: "POST" })
         return { ...failed("Comment reports for every porch are for Porchbook's owners."), reports: [] as CommentReport[] };
       }
     } else {
-      porchId = await managedPorchId(sql, context.userId);
+      porchId = data.porchId || (await managedPorchId(sql, context.userId));
       const allowed = porchId ? await sql.query<{ ok: unknown }>("select moderates_public($1, $2) as ok", [context.userId, porchId]) : [];
       if (!yes(allowed[0]?.ok)) return { ...failed("Comment reports are for the porch's admins."), reports: [] as CommentReport[] };
     }

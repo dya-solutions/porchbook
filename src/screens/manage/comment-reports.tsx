@@ -13,9 +13,9 @@ import { useMe } from "@/screens/porch/porch-data";
 
 const OUTCOME: Record<string, string> = { hidden: "Hidden", deleted: "Deleted", dismissed: "Dismissed" };
 
-export function CommentReports({ scope, filter = "new" }: { scope: "porch" | "platform"; filter?: string }) {
+export function CommentReports({ scope, filter = "new", porchId = 0 }: { scope: "porch" | "platform"; filter?: string; porchId?: number }) {
   const me = useMe();
-  const reports = useData(me.id ? `${scope === "platform" ? "platform" : "manage"}:comment-reports:${me.id}` : null, () => commentReports({ data: { scope } }), {
+  const reports = useData(me.id ? `${scope === "platform" ? "platform" : "manage"}:comment-reports:${me.id}:${porchId}` : null, () => commentReports({ data: { scope, porchId } }), {
     live: 60_000,
     liveHidden: 0,
     what: "the reported comments",
@@ -52,7 +52,7 @@ function ReportedComment({ report, scope }: { report: CommentReport; scope: "por
     const result = await act("manage:comment-report", () => decideCommentReport({ data: { id: report.commentId, action } }), "That didn't go through. Try again.");
     setBusy(false);
     if (!result.ok) return setSaid({ text: result.error, bad: true });
-    await Promise.all([refreshData("manage:comment-reports"), refreshData("platform:comment-reports"), refreshData(`porch:comments:${report.postId}:`)]);
+    await Promise.all([refreshData("manage:comment-reports"), refreshData("platform:comment-reports"), refreshData(`porch:comments:${report.postId}:`), refreshData("porch:bell")]);
   }
 
   async function block(on: boolean) {

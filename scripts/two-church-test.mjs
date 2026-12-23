@@ -1443,6 +1443,120 @@ try {
   record("sanity", "feed", "On screen: no church → \"Join a church to comment.\" instead of the box; a member gets the box", cm_noteShown && cm_boxForNora === 0 && cm_boxForCam, JSON.stringify({ cm_noteShown, cm_boxForNora, cm_boxForCam }));
   record("isolation", "feed", "On screen: a YouTube link in a comment opens; other links stay plain words", cm_ytLink >= 1 && cm_otherLink === 0);
 
+  // 24 Dec 2026 (JT): comments look and work the same everywhere a public post shows.
+  console.log("\nComments in every place a public post shows");
+  const cm_hello = "Seen everywhere: hello from Cam";
+  const cm_helloSays = await cmAbe.call(PC, "addComment", { postId: cmPost, body: cm_hello });
+  const cm_postNow = (await cmAbe.call(PUB, "publicPostById", { postId: cmPost }))?.post;
+  record("sanity", "feed", "Every public post carries its newest comments (for the card in every place)", cm_helloSays?.ok === true && (cm_postNow?.latest ?? [])[0]?.body === cm_hello && !has(cm_postNow?.latest, "Cam Amember"), JSON.stringify({ ok: cm_helloSays?.ok, latest: (cm_postNow?.latest ?? []).map((k) => k.body) }));
+  const cm_count = Number(cm_postNow?.commentCount ?? -1);
+  const CM_POST_TEXT = "Porch A asks: what are you thankful for?";
+  let cmShots = 0;
+  /** Open a place, find the post, check the newest comment and the count, open the comments, check the box / note / admin switch. */
+  async function cmPlace(p, url, { want = "box", admin = false, before = null } = {}) {
+    const out = { comment: false, count: false, opened: false, admin: !admin };
+    try {
+      await p.page.goto(url, { waitUntil: "domcontentloaded" });
+      if (before) await before(p.page);
+      const card = p.page.locator("article.po-post", { hasText: CM_POST_TEXT }).first();
+      await card.waitFor({ state: "visible", timeout: 60000 });
+      out.comment = await card.getByText(cm_hello).first().waitFor({ state: "visible", timeout: 30000 }).then(() => true).catch(() => false);
+      const toggle = card.locator(".pc-toggle").first();
+      out.count = ((await toggle.textContent().catch(() => "")) ?? "").includes(`${cm_count} comment`);
+      if ((await toggle.getAttribute("aria-expanded").catch(() => "true")) !== "true") await toggle.click();
+      out.opened =
+        want === "box"
+          ? await card.locator(`#pc-new-${cmPost}`).first().waitFor({ state: "visible", timeout: 30000 }).then(() => true).catch(() => false)
+          : await card.getByText(want).first().waitFor({ state: "visible", timeout: 30000 }).then(() => true).catch(() => false);
+      if (admin) out.admin = await card.getByText("Turn comments off for this post").first().waitFor({ state: "visible", timeout: 30000 }).then(() => true).catch(() => false);
+    } catch (error) {
+      out.error = String(error?.message ?? error).slice(0, 160);
+    }
+    if (!(out.comment && out.count && out.opened && out.admin)) {
+      cmShots += 1;
+      await p.page.screenshot({ path: join(ROOT, "..", `two-church-place-${cmShots}.png`) }).catch(() => {});
+      out.shot = cmShots;
+      out.at = p.page.url();
+    }
+    return out;
+  }
+  const cm_okPlace = (r) => r.comment && r.count && r.opened && r.admin;
+  const cm_annState = await ann.call("lib/porch/membership.ts", "accountState");
+  if (cm_annState?.acting) await ann.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+  // Like every member, Ann gives Porch A her details once (the app asks before showing anything else).
+  await ann.call("lib/porch/membership.ts", "saveMyDetails", { fullName: ann.name, phone: "+256700000151", city: "Mbarara" });
+  console.log("  (Ann: acting " + JSON.stringify(cm_annState?.acting ?? null) + ")");
+  const cm_feed = await cmPlace(cmAbe, `${BASE}/?room=all&view=public`);
+  record("sanity", "feed", "Place: the Public porch feed shows the newest comment, the count and the comment box", cm_okPlace(cm_feed), JSON.stringify(cm_feed));
+  const cm_page = await cmPlace(cmAbe, `${BASE}/porch/${porchA}`);
+  record("sanity", "feed", "Place: a porch's own page (from Find porches) shows the same comment, count and box", cm_okPlace(cm_page), JSON.stringify(cm_page));
+  const cm_pageNora = await cmPlace(cmNone, `${BASE}/porch/${porchA}`, { want: "Join a church to comment." });
+  record("isolation", "feed", "Place: on a porch's page, someone with no church reads the comments and sees \"Join a church to comment.\"", cm_okPlace(cm_pageNora), JSON.stringify(cm_pageNora));
+  await cmBen.call(PUB, "setFollow", { porchId: porchA, follow: false });
+  const cm_pageBo = await cmPlace(cmBen, `${BASE}/porch/${porchA}`, { want: "Follow this porch to comment." });
+  record("isolation", "feed", "Place: on a porch's page, a member who doesn't follow it sees \"Follow this porch to comment.\"", cm_okPlace(cm_pageBo), JSON.stringify(cm_pageBo));
+  const cm_single = await cmPlace(cmAbe, `${BASE}/public/${cmPost}`);
+  record("sanity", "feed", "Place: a single post's page shows the comments and the box", cm_okPlace(cm_single), JSON.stringify(cm_single));
+  const cm_bellPlace = await cmPlace(ann, `${BASE}/`, {
+    admin: true,
+    before: async (page) => {
+      await page.locator(".po-bell").first().click({ timeout: 60000 });
+      await page.getByText("commented on your porch").first().click({ timeout: 30000 });
+    },
+  });
+  record("sanity", "notifications", "Place: a comment line in the bell opens the post with its comments, the box and the admin switch", cm_okPlace(cm_bellPlace), JSON.stringify(cm_bellPlace));
+  const cm_desk = await cmPlace(ann, `${BASE}/manage?s=public`, { admin: true });
+  record("sanity", "feed", "Place: Manage → Public page shows the church's own posts with the same comments, count and controls", cm_okPlace(cm_desk), JSON.stringify(cm_desk));
+  const cm_annPage = await cmPlace(ann, `${BASE}/porch/${porchA}`, { admin: true });
+  record("sanity", "feed", "Place: the porch's admin gets the same admin controls on its public page", cm_okPlace(cm_annPage), JSON.stringify(cm_annPage));
+
+  // A ministry's admin who is in no church hears about comments and reports (the bell's line for that ministry).
+  console.log("\nThe bell for a ministry's admins");
+  const cmMilo = await person("Milo Ministryonly", "milo@two-church.test");
+  await verify(cmMilo);
+  await cmMilo.call("lib/porch/membership.ts", "setUsername", { username: "milo.m" });
+  const cm_miloStarts = await cmMilo.call("lib/porch/porch-join.ts", "startPorch", { kind: "ministry", name: "Milo Music", country: "Uganda", ministryType: "music", description: ABE_WHAT });
+  const cm_miloPorch = cm_miloStarts?.id ?? cm_miloStarts?.porchId;
+  await olive.call("lib/porch/porch-join.ts", "decidePorch", { id: cm_miloPorch, approve: true });
+  await cmMilo.call("lib/porch/porch-join.ts", "actAs", { porchId: cm_miloPorch });
+  const cm_miloPost = await cmMilo.call(PUB, "createPublicPost", { body: "Milo Music: rehearsal on Friday" });
+  await cmMilo.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+  await cmAbe.call(PUB, "setFollow", { porchId: cm_miloPorch, follow: true });
+  const cm_onMilo = await cmAbe.call(PC, "addComment", { postId: cm_miloPost?.id, body: "Count me in for Friday" });
+  const cm_miloBell = await cmMilo.call(NT, "bellCount");
+  const cm_miloNews = (cm_miloBell?.news ?? []).find((n) => n.porchId === cm_miloPorch);
+  record("sanity", "notifications", "A ministry's admin in no church gets a bell line for new comments on its posts", Boolean(cm_miloPost?.id) && cm_onMilo?.ok === true && cm_miloBell?.show === true && cm_miloNews?.comments === 1, JSON.stringify({ post: cm_miloPost?.ok, said: cm_onMilo?.ok, show: cm_miloBell?.show, news: cm_miloBell?.news }));
+  const cm_noraReportsMilo = await cmNone.call(PC, "reportComment", { id: cm_onMilo?.id, reason: "Spam or selling" });
+  await cmMilo.call(NT, "bellSeen");
+  const cm_miloBell2 = await cmMilo.call(NT, "bellCount");
+  const cm_miloNews2 = (cm_miloBell2?.news ?? []).find((n) => n.porchId === cm_miloPorch);
+  record("sanity", "notifications", "…and for reported comments; opening the bell clears the new-comment count but reports stay until handled", cm_noraReportsMilo?.ok === true && cm_miloNews2?.comments === 0 && cm_miloNews2?.reports === 1, JSON.stringify(cm_miloBell2?.news));
+  const cm_miloReports = await cmMilo.call(PC, "commentReports", { scope: "porch", porchId: cm_miloPorch });
+  const cm_boMiloReports = await cmBen.call(PC, "commentReports", { scope: "porch", porchId: cm_miloPorch });
+  record("isolation", "notifications", "From the bell, the ministry's admin sees its reported comments; someone else naming that porch is refused", cm_miloReports?.ok === true && has(cm_miloReports, "Count me in for Friday") && cm_boMiloReports?.ok === false && !has(cm_boMiloReports, "Count me in"), JSON.stringify({ milo: cm_miloReports?.ok, bo: cm_boMiloReports?.ok }));
+  const cm_annNews = ((await ann.call(NT, "bellCount"))?.news ?? []).find((n) => n.porchId === cm_miloPorch);
+  record("isolation", "notifications", "Another porch's admin hears nothing about the ministry's comments", !cm_annNews);
+  await cmMilo.call("lib/porch/porch-join.ts", "actAs", { porchId: cm_miloPorch });
+  const cm_miloActingBell = await cmMilo.call(NT, "bellCount");
+  await cmMilo.page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  const cm_miloBellShown = await cmMilo.page.locator(".si-bell .po-bell").first().waitFor({ state: "visible", timeout: 60000 }).then(() => true).catch(() => false);
+  record("sanity", "notifications", "While acting as the ministry, the bell shows on its screen with the ministry's line", cm_miloActingBell?.show === true && (cm_miloActingBell?.news ?? []).some((n) => n.porchId === cm_miloPorch) && cm_miloBellShown, JSON.stringify({ show: cm_miloActingBell?.show, shown: cm_miloBellShown }));
+  await cmMilo.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+
+  // Accounts with no username are asked once, gently, to pick one.
+  const cmUna = await person("Una Nousername", "una@two-church.test");
+  await verify(cmUna);
+  await cmUna.page.goto(`${BASE}/?room=all&view=public`, { waitUntil: "domcontentloaded" });
+  const cm_unaAsked = await cmUna.page.getByText("Pick a username").first().waitFor({ state: "visible", timeout: 60000 }).then(() => true).catch(() => false);
+  if (cm_unaAsked) await cmUna.page.getByRole("button", { name: "Not now" }).first().click().catch(() => {});
+  await cmUna.page.reload({ waitUntil: "domcontentloaded" });
+  await cmUna.page.getByText("You only see porches you follow").first().waitFor({ timeout: 60000 }).catch(() => {});
+  const cm_unaAgain = await cmUna.page.getByText("Pick a username").count();
+  await cmAbe.page.goto(`${BASE}/?room=all&view=public`, { waitUntil: "domcontentloaded" });
+  await cmAbe.page.getByText("You only see porches you follow").first().waitFor({ timeout: 60000 }).catch(() => {});
+  const cm_camAsked = await cmAbe.page.getByText("Pick a username").count();
+  record("sanity", "people", "No username: a gentle \"Pick a username\" once (gone after \"Not now\"); someone with a username never sees it", cm_unaAsked && cm_unaAgain === 0 && cm_camAsked === 0, JSON.stringify({ cm_unaAsked, cm_unaAgain, cm_camAsked }));
+
   // ---------------- 16 Dec 2026: identity audit: forged values are refused ----------------
   // Who someone is always comes from their sign-in on the server. A phone sending another person's id,
   // email, church or level changes nothing.

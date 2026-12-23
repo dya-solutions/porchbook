@@ -48,6 +48,35 @@ function CommentWords({ text }: { text: string }) {
   );
 }
 
+/**
+ * 24 Dec 2026: the newest two comments, shown on the post wherever it appears (the Public porch, a
+ * porch's page, Manage → Public page). Tapping opens all of them, with the box and every control.
+ */
+export function CommentPreview({ post, onOpen }: { post: PublicPost; onOpen: () => void }) {
+  if (!post.latest?.length) return null;
+  return (
+    <div className="pc-preview">
+      <ul className="pc-preview-list" aria-label="Newest comments">
+        {post.latest.map((comment) => (
+          <li key={comment.id}>
+            <p className="pc-preview-who">
+              <b>{comment.name}</b>
+              <small>
+                {comment.church ? `${comment.church} · ` : ""}
+                <time dateTime={comment.at}>{formatWhen(comment.at)}</time>
+              </small>
+            </p>
+            <CommentWords text={comment.body} />
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="po-link pc-preview-all" onClick={onOpen}>
+        {post.commentCount > post.latest.length ? `View all ${post.commentCount} comments` : post.commentBlock ? "Open the comments" : "Reply or comment"}
+      </button>
+    </div>
+  );
+}
+
 /** Why you can't comment, and where to go next. */
 function NoComment({ block, post }: { block: Exclude<CommentBlock, "">; post: PublicPost }) {
   return (

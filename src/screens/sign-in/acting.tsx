@@ -13,6 +13,7 @@ import { useData } from "@/lib/data/use-data";
 import { refreshData } from "@/lib/data/store";
 import { ManageScreen } from "@/screens/manage/manage";
 import { PorchPage } from "@/screens/porch/public";
+import { Bell } from "@/screens/porch/bell";
 import type { Account } from "@/screens/sign-in/account";
 import { Sheet } from "@/ui/sheet";
 import { Face, Said, initials } from "@/ui/parts";
@@ -124,6 +125,10 @@ export function MinistryShell({ account, me }: { account: Account; me: Me }) {
           <p className="si-title">{ministry.name}</p>
           <p className="si-quiet">{ministry.kind === "church" ? "Church · its public side" : ministry.typeName ? `Ministry · ${ministry.typeName}` : "Ministry"}</p>
         </div>
+        {/* 24 Dec 2026: the bell here too, so a ministry's admins hear about comments and reports while acting as it. */}
+        <span className="si-bell">
+          <Bell />
+        </span>
         <button type="button" className="si-me" aria-label="Switch who you're acting as" onClick={() => setSheet(true)}>
           <Face name={me.name} imageUrl={me.imageUrl} id={me.id} size={40} />
         </button>

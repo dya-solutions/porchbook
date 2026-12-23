@@ -119,6 +119,9 @@ export function PlatformStorage() {
       {(info) => {
         if (!info.ok) return null;
         const share = info.total / info.limit;
+        // 24 Dec 2026: Cloudflare R2 (10 GB free, no download limit) or Vercel Blob (1 GB free).
+        const r2 = info.store === "r2";
+        const limitWords = r2 ? "10 GB (Cloudflare R2 free plan)" : "1 GB (Vercel Blob free plan)";
         async function save(event: FormEvent) {
           event.preventDefault();
           setSaid({ text: "", bad: false });
@@ -132,15 +135,18 @@ export function PlatformStorage() {
           <div className="ui-card pp-card">
             <p className="pp-row-name">Storage</p>
             <p className="pp-words">
-              {mb(info.total)} of 1 GB (free plan){info.files != null ? ` · ${info.files} files` : ""}
+              {mb(info.total)} of {limitWords}
+              {info.files != null ? ` · ${info.files} files` : ""}
             </p>
             <Bar share={share} />
             {share >= 0.8 ? (
               <p className="ui-said is-bad" role="alert">
-                Warning: Blob storage is {Math.round(share * 100)}% full. When it reaches 1 GB, uploads stop working for every church.
+                {r2
+                  ? `Warning: R2 storage is ${Math.round(share * 100)}% of the free 10 GB. Past it, Cloudflare charges about $0.015 a GB a month; nothing stops.`
+                  : `Warning: Blob storage is ${Math.round(share * 100)}% full. When it reaches 1 GB, uploads stop working for every church.`}
               </p>
             ) : null}
-            {!info.connected ? <p className="pp-hint">Blob storage isn&apos;t connected here: this counts the churches&apos; own files.</p> : null}
+            {!info.connected ? <p className="pp-hint">File storage isn&apos;t connected here: this counts the churches&apos; own files.</p> : null}
             <ul className="pp-list">
               {info.churches.map((church) => (
                 <li key={church.id} className="pp-row">

@@ -12,6 +12,9 @@
 //      checks it is really what it claims to be and not too big, and only then uses it. A file that
 //      fails is deleted.
 //
+// 24 Dec 2026: on Cloudflare R2 (PORCH_FILES=r2) step 2 isn't needed: "start" answers with a signed
+// R2 address for that one file, with its type and exact size in the signature, for 30 minutes.
+//
 // Online (Blob connected) the signing is Vercel's own (issueSignedToken + presignUrl). On a test
 // computer there is no Blob, so a stand-in at /api/local-blob plays its part: the browser runs the
 // very same Blob library code, pointed at the stand-in, with a token Porchbook signs itself.
@@ -52,7 +55,7 @@ const localSign = (text: string) => createHmac("sha256", LOCAL_KEY).update(text)
 
 /** The address the browser's Blob library should send to, when it isn't Vercel's own (test computer). */
 export function localBlobApi(origin: string): string | null {
-  if (storeMode() === "blob") return null;
+  if (storeMode() === "blob" || storeMode() === "r2") return null;
   return `${origin}/api/local-blob`;
 }
 
@@ -203,6 +206,16 @@ export async function directUploadPost(
     if (refused) return json({ ok: false, error: refused }, 400);
     const full = await overAllowance(kind, place.pathname, size, who, body);
     if (full) return json({ ok: false, error: full, tooBig: true, full: true }, 413);
+    if (storeMode() === "r2") {
+      const { r2SignedPut } = await import("@/lib/porch/r2.server");
+      try {
+        const r2 = await r2SignedPut(place.pathname, place.mime, size, LINK_MINUTES * 60);
+        return json({ ok: true, pathname: place.pathname, mime: place.mime, localApi: null, r2 });
+      } catch (error) {
+        console.error("[files] an R2 upload address wasn't signed:", error instanceof Error ? error.message : String(error));
+        return json({ ok: false, error: "Storage isn't answering. Try again soon." }, 503);
+      }
+    }
     return json({ ok: true, pathname: place.pathname, mime: place.mime, localApi: localBlobApi(new URL(request.url).origin) });
   }
 

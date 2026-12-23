@@ -16,6 +16,8 @@ export const MB = 1024 * 1024;
 export const DEFAULT_ALLOWANCE_MB = 150;
 /** Vercel Blob's free plan. */
 export const FREE_PLAN_BYTES = 1024 * MB;
+/** 24 Dec 2026: Cloudflare R2's free plan (10 GB stored; downloads are free). */
+export const R2_FREE_BYTES = 10 * 1024 * MB;
 
 export type FileKind = "book" | "cover" | "prayer" | "photo" | "flyer" | "church" | "office" | "office-copy";
 

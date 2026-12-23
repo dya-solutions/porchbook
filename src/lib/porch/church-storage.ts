@@ -64,7 +64,7 @@ export const platformStorage = createServerFn({ method: "POST" })
     const sql = await getSql();
     if (!(await isOwner(sql, context.userId))) return { ok: false as const, error: "Only the platform owner sees this." };
     const { asOwner } = await import("@/lib/db");
-    const { churchUsage, FREE_PLAN_BYTES } = await import("@/lib/porch/church-storage.server");
+    const { churchUsage, FREE_PLAN_BYTES, R2_FREE_BYTES } = await import("@/lib/porch/church-storage.server");
     const { storeTotal, storeMode } = await import("@/lib/porch/stored-file.server");
     const churches = await asOwner(async () => {
       const rows = await sql.query<{ id: number; name: string }>("select id, name from porches where kind = 'church' and coalesce(status, '') <> 'declined' order by name");
@@ -82,7 +82,9 @@ export const platformStorage = createServerFn({ method: "POST" })
       // Without Blob (a test computer), the churches' own files stand in for the total.
       total: total?.bytes ?? churches.reduce((sum, c) => sum + c.used, 0),
       files: total?.files ?? null,
-      limit: FREE_PLAN_BYTES,
+      // 24 Dec 2026: R2's free plan is 10 GB (Blob's is 1 GB).
+      store: storeMode() === "r2" ? ("r2" as const) : ("blob" as const),
+      limit: storeMode() === "r2" ? R2_FREE_BYTES : FREE_PLAN_BYTES,
       churches: churches.sort((a, b) => b.used - a.used),
     };
   });
