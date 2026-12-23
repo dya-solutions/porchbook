@@ -1,4 +1,4 @@
-# Phone checklist (25 checks, about 15 minutes, after every update)
+# Phone checklist (26 checks, about 15 minutes, after every update)
 
 Run this on your own Android phone, in Chrome, on the live site, after each update. The automatic tests
 can't feel these things. Write down the number of anything that goes wrong (a screen recording helps most:
@@ -31,6 +31,9 @@ git history if ever needed.)
 8. **Your own post's ⋯:** Pin, Edit, Lock replies, Remove (asks first).
 9. **The bell:** a reaction from the other phone shows a count within about 10 seconds; tap the line and the
    post opens. Back returns to the list.
+
+## Public porch comments (added 23 Dec 2026)
+26. **Comments:** on the Public porch, tap "Comment" under a post from a porch you follow, write one and send: it shows at the top with your @username and church, and the count goes up. Reply to it, then Edit and Delete your own. On a post from a porch you don't follow it says "Follow this porch to comment." A YouTube link opens; another website stays plain words.
 
 ## Chat
 10. **A conversation:** send words and a photo. The typing box stays just above the keyboard; the other phone

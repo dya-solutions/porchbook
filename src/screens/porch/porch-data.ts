@@ -14,6 +14,7 @@ import { myAdminLevel } from "@/lib/porch/admin-levels";
 import { waitingJoinCount } from "@/lib/porch/membership";
 import { getRhema } from "@/lib/porch/rhema";
 import { findPorches, myPorchPublicPosts, porchPage, publicFeed, publicPostById } from "@/lib/porch/public-porch";
+import { publicComments } from "@/lib/porch/public-comments";
 import type { FeedFilter, FeedPage, Post } from "@/lib/porch/model";
 
 /** The person signed in, and what the server functions still ask for (their name and picture). */
@@ -152,6 +153,10 @@ export function usePublicPost(postId: number) {
 }
 export function useDesk(porchId: number, direct: boolean) {
   return useData(`porch:desk:${porchId}:${direct ? "direct" : "acting"}`, () => myPorchPublicPosts({ data: direct ? { porchId } : {} }), { what: "its public posts" });
+}
+/** 23 Dec 2026: one post's comments; `limit` grows with "Show more" (the list stays on screen meanwhile). */
+export function usePublicComments(postId: number, limit: number) {
+  return useData(postId ? `porch:comments:${postId}:` : null, () => publicComments({ data: { postId, limit } }), { live: 60_000, liveHidden: 0, what: "the comments" });
 }
 /** After following, posting publicly or reacting: every public screen freshens. */
 export function freshenPublic() {

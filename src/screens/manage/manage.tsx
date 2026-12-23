@@ -55,7 +55,7 @@ const SECTION_HINTS: Record<ManageSection, (ministry: boolean) => string> = {
   public: () => "Post publicly, the description and the photo",
   invite: () => "The invite code, link and QR code",
   settings: () => "Country, accent colour, devotional, admins, branches, sounds, words, storage",
-  reports: () => "Complaints and feedback from members",
+  reports: (ministry) => (ministry ? "Reported comments on its public posts" : "Complaints, feedback and reported comments"),
   team: () => "The admins and their messages to each other",
 };
 export const sectionName = (section: ManageSection, ministry: boolean) => (section === "members" && ministry ? "Followers" : SECTION_NAMES[section]);
@@ -128,7 +128,7 @@ function Dashboard({ access, asked, filter }: { access: ManageAccess; asked: Man
         {section === "public" ? <PublicPart access={access} /> : null}
         {section === "invite" ? <InviteCard inManage /> : null}
         {section === "settings" ? <SettingsPart filter={filter} access={access} /> : null}
-        {section === "reports" ? <Reports filter={filter} /> : null}
+        {section === "reports" ? <Reports filter={filter} ministry={ministry} /> : null}
         {section === "team" ? (
           <>
             {access.level === "lead" ? <AdminsPanel /> : null}

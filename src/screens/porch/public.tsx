@@ -25,10 +25,12 @@ import {
   type PorchCard,
   type PublicPost,
 } from "@/lib/porch/public-porch";
+import { setPostComments } from "@/lib/porch/public-comments";
 import { act } from "@/ui/act";
 import { CardShapes, Chip, EmptyNote, Loaded, Said, initials } from "@/ui/parts";
 import { freshenPublic, keepJoinPorch, useDesk, useFind, useMe, usePorchPage, usePublicFeed, usePublicPost } from "./porch-data";
 import { useAccount } from "@/screens/sign-in/account";
+import { CommentsPanel, commentsLabel } from "./public-comments";
 
 // ---------------- Pieces ----------------
 
@@ -54,8 +56,9 @@ function useMember() {
   return Boolean(useAccount(id)?.member);
 }
 
-/** One public post. Reactions only: there are no replies on the public porch. */
-export function PublicPostCard({ post, canShare }: { post: PublicPost; canShare: boolean }) {
+/** One public post: reactions, and (23 Dec 2026) comments. */
+export function PublicPostCard({ post, canShare, commentsOpen = false }: { post: PublicPost; canShare: boolean; commentsOpen?: boolean }) {
+  const [comments, setComments] = useState(commentsOpen);
   const [reacts, setReacts] = useState<PublicPost["reactions"] | null>(null);
   useEffect(() => setReacts(null), [post.reactions]);
   const [share, setShare] = useState<"" | "ask" | "busy">("");
@@ -121,8 +124,7 @@ export function PublicPostCard({ post, canShare }: { post: PublicPost; canShare:
         })}
       </div>
       {reactors ? <p className="po-noticed">{reactors}</p> : null}
-      {canShare ? (
-        share === "ask" ? (
+      {share === "ask" ? (
           <div className="po-confirm">
             <p>Post a link to this in your church's porch?</p>
             <div className="ui-row-start">
@@ -134,15 +136,21 @@ export function PublicPostCard({ post, canShare }: { post: PublicPost; canShare:
               </button>
             </div>
           </div>
-        ) : (
-          <div className="po-actions">
+      ) : (
+        <div className="po-actions">
+          <button type="button" className="po-link pc-toggle" aria-expanded={comments} onClick={() => setComments(!comments)}>
+            <Icon name="chat" size={16} />
+            {commentsLabel(post)}
+          </button>
+          {canShare ? (
             <button type="button" className="po-link" disabled={share === "busy"} onClick={() => setShare("ask")}>
               {share === "busy" ? "Sharing…" : "Share to my church"}
             </button>
-          </div>
-        )
-      ) : null}
+          ) : null}
+        </div>
+      )}
       <Said text={said.text} bad={said.bad} />
+      {comments ? <CommentsPanel post={post} /> : null}
     </article>
   );
 }
@@ -199,7 +207,7 @@ export function PublicPorch() {
         </div>
       ) : null}
       <p className="po-quiet po-footnote">
-        You only see porches you follow. Only porches post here; people react. To post, <Link to="/start">start a porch</Link>.
+        You only see porches you follow. Only porches post here; people react, and church members comment. To post, <Link to="/start">start a porch</Link>.
       </p>
     </section>
   );
@@ -446,7 +454,7 @@ export function PublicPostPage({ postId }: { postId: number }) {
     <div className="po-screen">
       <h1 className="po-title">From the public porch</h1>
       <Loaded state={post} shapes={<CardShapes count={1} label="Opening the post" />}>
-        {(data) => (data.ok ? <PublicPostCard post={data.post} canShare={false} /> : <EmptyNote title="This post isn't here">{data.error}</EmptyNote>)}
+        {(data) => (data.ok ? <PublicPostCard post={data.post} canShare={false} commentsOpen /> : <EmptyNote title="This post isn't here">{data.error}</EmptyNote>)}
       </Loaded>
       <Link to="/" search={{ room: "all", view: "public" } as never} className="po-link is-strong">
         Go to the public porch →
@@ -513,6 +521,12 @@ export function PublicDesk({
     await freshenPublic();
   }
 
+  async function switchComments(postId: number, off: boolean) {
+    const result = await act("porch:comments-switch", () => setPostComments({ data: { postId, off } }), "That didn't change. Try again.");
+    setSaid(result.ok ? { text: off ? "Comments are off for that post." : "Comments are on again for that post.", bad: false } : { text: result.error, bad: true });
+    if (result.ok) await freshenPublic();
+  }
+
   async function takeDown(postId: number) {
     const result = await act("porch:public-remove", () => removePublicPost({ data: { postId, ...forPorch } }), "It wasn't taken down. Try again.");
     setSaid(result.ok ? { text: "Taken down.", bad: false } : { text: result.error, bad: true });
@@ -547,7 +561,7 @@ export function PublicDesk({
               {busy ? "Posting…" : "Post publicly"}
             </button>
             <Said text={said.text} bad={said.bad} />
-            <p className="po-quiet">Everyone who follows {porchName} sees it. People react; there are no replies.</p>
+            <p className="po-quiet">Everyone who follows {porchName} sees it. People react, and church members who follow it can comment.</p>
           </>
         ) : (
           <p className="po-quiet">{porchName} can post publicly once Porchbook approves it. Until then, its public page is only visible to its admins.</p>
@@ -596,11 +610,19 @@ export function PublicDesk({
                   <li key={item.id}>
                     <p className="ui-text">{item.body}</p>
                     <p className="po-quiet">
-                      {formatWhen(item.at)} · {item.reactions.reduce((n, r) => n + r.count, 0)} reactions ·{" "}
+                      {formatWhen(item.at)} · {item.reactions.reduce((n, r) => n + r.count, 0)} reactions · {item.commentCount} {item.commentCount === 1 ? "comment" : "comments"}
+                    </p>
+                    <div className="po-actions is-small">
+                      <Link to="/public/$postId" params={{ postId: String(item.id) }} className="po-link">
+                        Open
+                      </Link>
+                      <button type="button" className="po-link" onClick={() => void switchComments(item.id, !item.commentsOff)}>
+                        {item.commentsOff ? "Turn comments on" : "Turn comments off"}
+                      </button>
                       <button type="button" className="po-link" onClick={() => void takeDown(item.id)}>
                         Take down
                       </button>
-                    </p>
+                    </div>
                   </li>
                 ))}
               </ul>

@@ -11,6 +11,7 @@ import { formatWhen } from "@/lib/porch/model";
 import { act } from "@/ui/act";
 import { CardShapes, Chip, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
+import { CommentReports } from "./comment-reports";
 
 const KIND_NAMES: Record<string, string> = {
   urgent: "Urgent",
@@ -27,7 +28,36 @@ const CHOICES = [
   ["all", "All"],
 ] as const;
 
-export function Reports({ filter }: { filter: string }) {
+export function Reports({ filter, ministry = false }: { filter: string; ministry?: boolean }) {
+  const navigate = useNavigate();
+  const chosenFilter = filter === "handled" || filter === "all" ? filter : "new";
+  // 23 Dec 2026: a ministry's reports are reported comments only (it has no members' feedback).
+  if (ministry) {
+    return (
+      <>
+        <p className="pp-lead">Comments people reported on your public posts. Hide or delete them, or dismiss the report.</p>
+        <FilterChips chosen={chosenFilter} counts={null} onPick={(key) => void navigate({ to: "/manage", search: { s: "reports", ...(key === "new" ? {} : { f: key }) } as never, replace: true })} />
+        <CommentReports scope="porch" filter={chosenFilter} />
+      </>
+    );
+  }
+  return <ChurchReports filter={chosenFilter} />;
+}
+
+function FilterChips({ chosen, counts, onPick }: { chosen: string; counts: Record<string, number> | null; onPick: (key: string) => void }) {
+  return (
+    <span className="tr-chips" role="group" aria-label="Show">
+      {CHOICES.map(([key, label]) => (
+        <Chip key={key} on={chosen === key} onClick={() => onPick(key)}>
+          {label}
+          {counts ? <> <span className="mg-count">{counts[key]}</span></> : null}
+        </Chip>
+      ))}
+    </span>
+  );
+}
+
+function ChurchReports({ filter }: { filter: string }) {
   const me = useMe();
   const navigate = useNavigate();
   const reports = useData(me.id ? `manage:reports:${me.id}` : null, () => loadTrouble({ data: { ...me.seed, reports: true, kind: "" } }), { live: 60_000, liveHidden: 0, what: "the reports" });
@@ -36,14 +66,9 @@ export function Reports({ filter }: { filter: string }) {
   const counts = { new: all.filter((r) => !r.handled).length, handled: all.filter((r) => r.handled).length, all: all.length };
   return (
     <>
-      <p className="pp-lead">Complaints and feedback from members, in one inbox. Mark each one handled; you can add a line they&apos;ll read.</p>
-      <span className="tr-chips" role="group" aria-label="Show">
-        {CHOICES.map(([key, label]) => (
-          <Chip key={key} on={chosen === key} onClick={() => void navigate({ to: "/manage", search: { s: "reports", ...(key === "new" ? {} : { f: key }) } as never, replace: true })}>
-            {label} <span className="mg-count">{counts[key]}</span>
-          </Chip>
-        ))}
-      </span>
+      <p className="pp-lead">Complaints and feedback from members, in one inbox. Mark each one handled; you can add a line they&apos;ll read. Comments reported on your public posts are below.</p>
+      <FilterChips chosen={chosen} counts={counts} onPick={(key) => void navigate({ to: "/manage", search: { s: "reports", ...(key === "new" ? {} : { f: key }) } as never, replace: true })} />
+      <p className="ui-label pp-group">From members</p>
       <Loaded state={reports} shapes={<CardShapes count={3} label="Opening the reports" />}>
         {(data) => {
           if (!data.founder) return <EmptyNote title="Reports are for Lead admins and Moderators" />;
@@ -52,6 +77,7 @@ export function Reports({ filter }: { filter: string }) {
           return list.map((report) => <ReportCard key={report.id} report={report} />);
         }}
       </Loaded>
+      <CommentReports scope="porch" filter={chosen} />
     </>
   );
 }

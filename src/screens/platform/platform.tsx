@@ -16,6 +16,7 @@ import { act } from "@/ui/act";
 import { CardShapes, Chip, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { PlatformStorage } from "@/screens/manage/storage";
+import { BlockedCommenters, CommentReports } from "@/screens/manage/comment-reports";
 
 const statusName = (status: string) => (status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused");
 
@@ -83,6 +84,9 @@ export function PlatformScreen() {
                 <EmptyNote title="Nothing waiting">New porches will show here.</EmptyNote>
               )}
               <AllPorches />
+              <h2 className="pp-h2">Public comments</h2>
+              <CommentReports scope="platform" filter="new" />
+              <BlockedCommenters />
               <BlockedAttempts />
               {shown("calls") ? <CallsSwitch /> : null}
               <FileStorage />

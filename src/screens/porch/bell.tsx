@@ -13,8 +13,9 @@ import { useBackLayer } from "@/lib/porch/back-stack";
 import { act } from "@/ui/act";
 import { Sheet } from "@/ui/sheet";
 import { CardShapes, Face, Loaded, Said } from "@/ui/parts";
-import { earlierNotes, putPost, useBell, useBellNotes, useCanModerate, useMe, usePost } from "./porch-data";
+import { earlierNotes, putPost, useBell, useBellNotes, useCanModerate, useMe, usePost, usePublicPost } from "./porch-data";
 import { PostCard } from "./post-card";
+import { PublicPostCard } from "./public";
 
 const REACTED: Record<string, [string, string]> = {
   care: ["❤️", "loved"],
@@ -30,6 +31,9 @@ const TABS: [Tab, string][] = [
   ["question", "Questions"],
 ];
 type Line = { key: string; notes: BellNote[] };
+/** 23 Dec 2026: public-porch comments sit with the replies. */
+const tabOf = (kind: BellNote["kind"]): Tab => (kind === "comment" || kind === "comment-reply" ? "reply" : kind);
+const isPublic = (note: BellNote) => note.kind === "comment" || note.kind === "comment-reply";
 
 function dayOf(at: string) {
   const day = new Date(at);
@@ -62,6 +66,22 @@ function Sentence({ line }: { line: Line }) {
       ) : null}
     </>
   );
+  if (first.kind === "comment") {
+    const more = first.many - 1;
+    return (
+      <>
+        <b>{first.actorName}</b>
+        {more > 0 ? (
+          <>
+            {" "}
+            and <b>{more === 1 ? "1 other" : `${more} others`}</b>
+          </>
+        ) : null}{" "}
+        commented on your porch&apos;s public post
+      </>
+    );
+  }
+  if (first.kind === "comment-reply") return <>{who} replied to your comment</>;
   if (first.kind === "reply") return <>{who} replied to your post</>;
   if (first.kind === "question") return <>{who} asked you a question</>;
   const place = first.target === "reply" ? "your reply" : "your post";
@@ -112,7 +132,9 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
   const [more, setMore] = useState<boolean | null>(null);
   const [said, setSaid] = useState("");
   const [postId, setPostId] = useState(0);
+  const [publicId, setPublicId] = useState(0);
   useBackLayer(Boolean(postId), () => setPostId(0), "porch:bell-post");
+  useBackLayer(Boolean(publicId), () => setPublicId(0), "porch:bell-public-post");
 
   // Opening the list counts as seeing them (their dots stay until it closes).
   useEffect(() => {
@@ -126,7 +148,7 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
   const days = useMemo(() => {
     const lines: Line[] = [];
     const byKey = new Map<string, Line>();
-    for (const note of all.filter((n) => tab === "all" || n.kind === tab)) {
+    for (const note of all.filter((n) => tab === "all" || tabOf(n.kind) === tab)) {
       const key = note.kind === "reaction" ? `r-${note.target}-${note.refId}-${note.reaction}-${dayOf(note.at)}` : `${note.kind}-${note.id}`;
       const found = byKey.get(key);
       if (found) found.notes.push(note);
@@ -164,10 +186,10 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
     <Sheet
       open
       onClose={onClose}
-      title={postId ? "Post" : "Notifications"}
+      title={postId || publicId ? "Post" : "Notifications"}
       tag="porch:bell"
       head={
-        postId ? null : (
+        postId || publicId ? null : (
           <div className="po-bell-tabs" role="tablist" aria-label="Show">
             {TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-on" : undefined} onClick={() => setTab(key)}>
@@ -178,7 +200,9 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
         )
       }
     >
-      {postId ? (
+      {publicId ? (
+        <OnePublicPost postId={publicId} onBack={() => setPublicId(0)} />
+      ) : postId ? (
         <OnePost me={me} postId={postId} onBack={() => setPostId(0)} />
       ) : (
         <div className="po-bell-list">
@@ -213,9 +237,9 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
                     {group.lines.map((line) => {
                       const first = line.notes[0];
                       const fresh = line.notes.some((n) => !n.seen);
-                      const mark = first.kind === "reply" ? "💬" : first.kind === "question" ? "❓" : (REACTED[first.reaction]?.[0] ?? "❤️");
+                      const mark = first.kind === "reply" || isPublic(first) ? "💬" : first.kind === "question" ? "❓" : (REACTED[first.reaction]?.[0] ?? "❤️");
                       return (
-                        <button key={line.key} type="button" className={`po-note${fresh ? " is-new" : ""}`} onClick={() => first.postId && setPostId(first.postId)}>
+                        <button key={line.key} type="button" className={`po-note${fresh ? " is-new" : ""}`} onClick={() => first.postId && (isPublic(first) ? setPublicId(first.postId) : setPostId(first.postId))}>
                           <span className="po-note-face">
                             <Face id={first.actorId} name={first.actorName} imageUrl={first.actorImage || null} size={44} />
                             <em aria-hidden="true">{mark}</em>
@@ -232,7 +256,7 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
                   </section>
                 ))
               ) : waiting || porches ? null : (
-                <p className="po-quiet po-bell-empty">Nothing yet. When someone reacts to your posts, replies or asks you something, it shows here.</p>
+                <p className="po-quiet po-bell-empty">Nothing yet. When someone reacts to your posts, replies, comments or asks you something, it shows here.</p>
               )
             }
           </Loaded>
@@ -245,6 +269,21 @@ function BellList({ me, unread, waiting, porches, onClose }: { me: string; unrea
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** 23 Dec 2026: a public post from a comment line, with its comments open. */
+function OnePublicPost({ postId, onBack }: { postId: number; onBack: () => void }) {
+  const post = usePublicPost(postId);
+  return (
+    <div className="po-bell-post">
+      <button type="button" className="po-link is-strong" onClick={onBack}>
+        ‹ Back to notifications
+      </button>
+      <Loaded state={post} shapes={<CardShapes count={1} label="Opening the post" />}>
+        {(data) => (data.ok ? <PublicPostCard post={data.post} canShare={false} commentsOpen /> : <p className="po-quiet">{data.error}</p>)}
+      </Loaded>
+    </div>
   );
 }
 

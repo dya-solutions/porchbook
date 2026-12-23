@@ -1859,6 +1859,138 @@ html.pb-dark .po-quiet a {
   border-top: 1px solid var(--pb-border);
 }
 
+/* 23 Dec 2026: comments on public posts (screens/porch/public-comments.tsx) */
+.pc-toggle {
+  gap: 6px;
+  color: var(--pb-text);
+}
+.pc-toggle svg {
+  color: var(--pb-main);
+}
+html.pb-dark .pc-toggle svg {
+  color: var(--pb-text);
+}
+.pc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding-top: 12px;
+  border-top: 1px solid var(--pb-border);
+}
+.pc-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.pc-box textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+.pc-box-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap-2);
+}
+.pc-left {
+  flex: 1;
+  min-width: 0;
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+.pc-hint,
+.pc-empty {
+  margin: 0;
+  color: var(--pb-quiet);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.pc-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--pb-olive-tint);
+  color: var(--pb-text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pc-note-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--pb-main);
+  font-weight: 700;
+}
+html.pb-dark .pc-note-link {
+  color: var(--pb-text);
+}
+.pc-list {
+  padding-top: 4px;
+  border-top: 0;
+}
+.pc-list.is-replies {
+  margin-top: 4px;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--pb-border);
+}
+.pc-comment .ui-face {
+  flex: none;
+}
+.pc-comment.is-hidden > .po-reply-in > .pc-words {
+  opacity: 0.6;
+}
+.pc-words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pc-words a {
+  color: var(--pb-main);
+  font-weight: 600;
+}
+html.pb-dark .pc-words a {
+  color: var(--pb-text);
+  text-decoration: underline;
+}
+.pc-flag,
+.pc-gone {
+  margin: 0;
+  color: var(--pb-quiet);
+  font-size: 13px;
+  font-style: italic;
+}
+.pc-more {
+  align-self: center;
+}
+.pc-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pb-border);
+}
+.pc-reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.pc-blocked {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-blocked li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--tap);
+}
+
 /* ===================== 5. Chat (R3: screens/chat/) ===================== */
 /* Only the colour tokens, so Light has no dark patches and Dark no light ones. */
 

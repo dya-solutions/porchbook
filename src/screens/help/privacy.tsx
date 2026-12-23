@@ -18,7 +18,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function PrivacyPage() {
   return (
     <HelpPage title="Privacy">
-      <p className="hp-quiet">Last changed: 9 December 2026.</p>
+      <p className="hp-quiet">Last changed: 23 December 2026.</p>
     <div className="hp-words">
       <p>
         Porchbook is a home for churches and ministries. Each church has its own private porch for its members, and churches and
@@ -82,6 +82,10 @@ export function PrivacyPage() {
           <li><strong>Inside your church's porch:</strong> the other members of your church see your full name and what you post there. Other churches can't see your church's porch at all.</li>
           <li><strong>Private messages:</strong> only the people in that conversation.</li>
           <li><strong>Public porch posts</strong> and a church's or ministry's public page and photo: anyone, including people without an account.</li>
+          <li>
+            <strong>Your comments on the public porch:</strong> anyone on Porchbook who opens that post, with your username and your church (unless you hide your
+            church). You can delete your own comments at any time, and anyone can report a comment to the porch's admins and Porchbook.
+          </li>
           <li><strong>Your call history:</strong> only you (the person you called sees the same call in their own history).</li>
           <li>
             <strong>Who runs Porchbook:</strong> JT (John Traver Ssali), who runs Porchbook. Only he can reach the database, and only to

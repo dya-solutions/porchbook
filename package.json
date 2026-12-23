@@ -17,7 +17,7 @@
     "preview:stop": "node scripts/preview.mjs stop",
     "typecheck": "tsc --noEmit",
     "check:auth": "node scripts/check-auth-invariant.mjs",
-    "test": "node --test scripts/live-guard.test.mjs && node --experimental-strip-types --test src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/data/store.test.ts",
+    "test": "node --test scripts/live-guard.test.mjs && node --experimental-strip-types --test src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/data/store.test.ts src/lib/porch/comment-links.test.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

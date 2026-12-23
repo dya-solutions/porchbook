@@ -11,12 +11,15 @@ async function shownTo(sql: Sql, userId: string) {
   const founder = f === true || f === 1 || f === "1" || f === "t" || f === "true";
   const flag = await sql.query<{ enabled: boolean }>("select enabled from app_flags where key = 'bell' and porch_id = my_porch($1)", [userId]).catch(() => []);
   const live = Boolean(flag[0]?.enabled);
-  return { show: founder || live, founder, live };
+  // 23 Dec 2026: anyone with public-porch comment news (a porch's admins, someone replied to) sees the bell too.
+  const comments = founder || live ? [] : await sql.query("select 1 from notifications where user_id = $1 and kind in ('comment', 'comment-reply') and porch_id = my_porch($1) limit 1", [userId]);
+  return { show: founder || live || comments.length > 0, founder, live };
 }
 
 export type BellNote = {
   id: number;
-  kind: "reaction" | "reply" | "question";
+  /** 23 Dec 2026: "comment" (new comments on a public post your porch made, grouped) and "comment-reply" (a reply to your comment). */
+  kind: "reaction" | "reply" | "question" | "comment" | "comment-reply";
   target: "post" | "reply";
   postId: number;
   refId: number;
@@ -27,6 +30,8 @@ export type BellNote = {
   actorId: string;
   actorName: string;
   actorImage: string;
+  /** How many comments one "comment" line stands for. */
+  many: number;
 };
 
 export const bellCount = createServerFn({ method: "POST" })
@@ -66,11 +71,14 @@ export const bellNotes = createServerFn({ method: "POST" })
     if (data.before) params.push(data.before);
     const rows = await sql.query<{
       id: number; kind: string; target: string; post_id: number; ref_id: number; reaction: string; snippet: string; seen: unknown; at: string;
-      actor_id: string; actor_name: string | null; actor_image: string | null;
+      actor_id: string; actor_name: string | null; actor_image: string | null; many: number | null;
     }>(
       `select n.id, n.kind, n.target, n.post_id, n.ref_id, n.reaction, n.snippet, n.seen,
               to_char(n.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at,
-              n.actor_id, p.display_name as actor_name, p.image_url as actor_image
+              n.actor_id, n.many,
+              -- Public-porch comments come from other churches too: the username only, never the full name or picture.
+              case when n.kind in ('comment', 'comment-reply') then comment_name(n.actor_id) else p.display_name end as actor_name,
+              case when n.kind in ('comment', 'comment-reply') then null else p.image_url end as actor_image
        from notifications n left join profiles p on p.user_id = n.actor_id
        where n.user_id = $1 and n.porch_id = my_porch($1) ${data.before ? "and n.created_at < $2::timestamptz" : ""}
        order by n.created_at desc limit 61`,
@@ -89,6 +97,7 @@ export const bellNotes = createServerFn({ method: "POST" })
       actorId: r.actor_id,
       actorName: (r.actor_name ?? "").trim() || "Someone",
       actorImage: r.actor_image ?? "",
+      many: Math.max(1, Number(r.many ?? 1)),
     }));
     return { ok: true as const, notes, more: rows.length > 60 };
   });

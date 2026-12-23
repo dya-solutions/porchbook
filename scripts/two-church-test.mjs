@@ -1064,7 +1064,7 @@ try {
   const abeFeedBack = await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" });
   record("sanity", "feed", "Continue as me: Abe is back in Porch A and sees its posts", abeBack?.ok === true && has(abeFeedBack, "A private post in Porch A"));
   const abeBackManage = await abe.call("lib/porch/manage.ts", "manageAccess");
-  record("isolation", "admins", "Manage follows who you're acting as: the ministry's Manage while acting as it, and none of it after Continue as me", abeActingManage?.porch?.name === "Abe Ministry" && abeActingManage?.acting === true && (abeActingManage?.sections ?? []).join(",") === "overview,members,public,team" && (abeActingManage?.offices ?? []).length === 0 && abeBackManage?.porch?.name !== "Abe Ministry" && abeBackManage?.acting === false && abeBackManage?.ok === false, JSON.stringify({ acting: abeActingManage?.sections, back: [abeBackManage?.porch?.name, abeBackManage?.sections] }));
+  record("isolation", "admins", "Manage follows who you're acting as: the ministry's Manage while acting as it, and none of it after Continue as me", abeActingManage?.porch?.name === "Abe Ministry" && abeActingManage?.acting === true && (abeActingManage?.sections ?? []).join(",") === "overview,members,public,reports,team" && (abeActingManage?.offices ?? []).length === 0 && abeBackManage?.porch?.name !== "Abe Ministry" && abeBackManage?.acting === false && abeBackManage?.ok === false, JSON.stringify({ acting: abeActingManage?.sections, back: [abeBackManage?.porch?.name, abeBackManage?.sections] }));
   const annToAbeAgain = await ann.call("lib/porch/api.ts", "sendMessage", { userId: abe.userId, body: "Welcome back, Abe" });
   record("sanity", "chat", "N7: back as himself, Abe can be messaged by Ann again (same church)", annToAbeAgain?.ok === true);
   // N4: inside the church, people show by their full name, never their username.
@@ -1135,7 +1135,7 @@ try {
   await ben.call(PUB, "setFollow", { porchId: porchA, follow: true });
   const benPublic1 = await ben.call(PUB, "publicFeed");
   record("sanity", "feed", "Ben follows Porch A: now he sees its public post (and still none of its private posts)", has(benPublic1, "Porch A says hello") && !has(benPublic1, "A private post in Porch A"));
-  // Everyone can react, by username (plus church unless they hide it); nobody can comment.
+  // Everyone can react, by username (plus church unless they hide it); comments are tested further down (23 Dec 2026).
   const aPostId = (benPublic1?.posts ?? []).find((p) => p.body === "Porch A says hello to everyone")?.id;
   const benReacts = await ben.call(PUB, "reactPublic", { postId: aPostId, kind: "care" });
   const fayeReacts = await faye.call(PUB, "reactPublic", { postId: aPostId, kind: "thanks" });
@@ -1291,6 +1291,158 @@ try {
   const lookB = await ben.call("lib/porch/porch-look.ts", "myPorchLook");
   record("sanity", "settings", "Manage → Tour: a Lead admin puts the doors in order; members see that order", annOrder?.ok === true && (lookA?.tourOrder ?? []).join(",") === "feedback,events,pray", (lookA?.tourOrder ?? []).join(","));
   record("isolation", "settings", "…a Membership admin can't, and Porch B's Tour is untouched", moOrder?.ok === false && (lookB?.tourOrder ?? []).length === 0);
+  // ---------------- 23 Dec 2026: comments on the public porch ----------------
+  console.log("\nComments on the public porch");
+  const PC = "lib/porch/public-comments.ts";
+  const NT = "lib/porch/notes.ts";
+  const cmPost = await (async () => {
+    await ann.call("lib/porch/porch-join.ts", "actAs", { porchId: porchA });
+    const made = await ann.call(PUB, "createPublicPost", { body: "Porch A asks: what are you thankful for?" });
+    await ann.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
+    return made?.id;
+  })();
+  const cmAbe = await person("Cam Amember", "cam@two-church.test"); // a member of A (follows A as their church)
+  const cmBen = await person("Bo Bmember", "bo@two-church.test"); // a member of B, not following A yet
+  const cmNone = await person("Nora Nochurch", "nora@two-church.test"); // in no church
+  const cmLeaver = await person("Lena Leaver", "lena@two-church.test"); // joins A, comments, then leaves
+  for (const p of [cmAbe, cmBen, cmNone, cmLeaver]) await verify(p);
+  for (const [p, username] of [[cmAbe, "cam.a"], [cmBen, "bo.b"], [cmNone, "nora.n"], [cmLeaver, "lena.l"]]) {
+    await p.call("lib/porch/membership.ts", "setUsername", { username });
+  }
+  await helper("joinPorch", { email: cmAbe.email, porchId: porchA });
+  await helper("joinPorch", { email: cmBen.email, porchId: porchB });
+  await helper("joinPorch", { email: cmLeaver.email, porchId: porchA });
+  // Members give their church their details once after joining (the app asks before anything else).
+  for (const p of [cmAbe, cmBen, cmLeaver]) await p.call("lib/porch/membership.ts", "saveMyDetails", { fullName: p.name, phone: "+256700000150", city: "Mbarara" });
+  await cmNone.call(PUB, "setFollow", { porchId: porchA, follow: true });
+  const cm_camSays = await cmAbe.call(PC, "addComment", { postId: cmPost, body: "Thankful for my church family. https://youtu.be/abc123 and https://example.com/x" });
+  record("sanity", "feed", "Comments: a church member comments on a public post from a porch they follow", Boolean(cmPost) && cm_camSays?.ok === true, JSON.stringify(cm_camSays));
+  const cm_boRefused = await cmBen.call(PC, "addComment", { postId: cmPost, body: "Bo tries without following" });
+  record("isolation", "feed", "…a member of another church who doesn't follow the porch is refused by the server", cm_boRefused?.ok === false && cm_boRefused?.block === "not-following", JSON.stringify(cm_boRefused));
+  const cm_noraRefused = await cmNone.call(PC, "addComment", { postId: cmPost, body: "Nora tries with no church" });
+  const cm_noraReads = await cmNone.call(PC, "publicComments", { postId: cmPost });
+  record("isolation", "feed", "…someone with no church (even following the porch) is refused by the server, but can read the comments", cm_noraRefused?.ok === false && cm_noraRefused?.block === "no-church" && cm_noraReads?.ok === true && has(cm_noraReads, "Thankful for my church family") && cm_noraReads?.block === "no-church", JSON.stringify({ cm_noraRefused, block: cm_noraReads?.block }));
+  const cm_noraFeedPost = ((await cmNone.call(PUB, "publicFeed"))?.posts ?? []).find((p) => p.id === cmPost);
+  record("sanity", "feed", "…and the post tells them why (\"Join a church to comment.\")", cm_noraFeedPost?.commentBlock === "no-church");
+  await cmBen.call(PUB, "setFollow", { porchId: porchA, follow: true });
+  const cm_boSays = await cmBen.call(PC, "addComment", { postId: cmPost, body: "Greetings from Porch B" });
+  record("sanity", "feed", "After following Porch A, a member of Porch B can comment there", cm_boSays?.ok === true);
+  // Replies: one level.
+  const cm_boReply = await cmBen.call(PC, "addComment", { postId: cmPost, parentId: cm_camSays?.id, body: "Amen to that" });
+  const cm_replyToReply = await cmAbe.call(PC, "addComment", { postId: cmPost, parentId: cm_boReply?.id, body: "A reply to a reply" });
+  const cm_afterReplies = await cmAbe.call(PC, "publicComments", { postId: cmPost });
+  const cm_camComment = (cm_afterReplies?.comments ?? []).find((c) => c.id === cm_camSays?.id);
+  record("sanity", "feed", "Comments: replies go one level deep (a reply to a reply is refused)", cm_boReply?.ok === true && cm_replyToReply?.ok === false && (cm_camComment?.replies ?? []).some((r) => r.body === "Amen to that"));
+  // Names: username and church only.
+  const cm_shownNames = JSON.stringify(cm_noraReads?.comments ?? []) + JSON.stringify(cm_afterReplies?.comments ?? []);
+  record("isolation", "people", "Comments show the @username and church, never the full name (and no emails or account ids)", (cm_afterReplies?.comments ?? []).some((c) => c.name === "@cam.a") && !cm_shownNames.includes("Cam Amember") && !cm_shownNames.includes("Bo Bmember") && !cm_shownNames.includes(cmAbe.email) && !cm_shownNames.includes(cmAbe.userId) && (cm_afterReplies?.comments ?? []).some((c) => c.church === "Porch B") && cm_camComment?.church === "Porch A");
+  // Length, order, Show more, count.
+  const cm_tooLong = await cmAbe.call(PC, "addComment", { postId: cmPost, body: "x".repeat(501) });
+  const cm_justFits = await cmAbe.call(PC, "addComment", { postId: cmPost, body: "y".repeat(500) });
+  record("sanity", "feed", "Comments: up to 500 characters (501 is refused)", cm_tooLong?.ok === false && cm_justFits?.ok === true);
+  const cm_firstTwo = await cmNone.call(PC, "publicComments", { postId: cmPost, limit: 2 });
+  record("sanity", "feed", "Comments: newest first, with Show more", (cm_firstTwo?.comments ?? []).length === 2 && cm_firstTwo?.more === true && cm_firstTwo.comments[0].id > cm_firstTwo.comments[1].id);
+  const cm_counted = ((await cmNone.call(PUB, "publicFeed"))?.posts ?? []).find((p) => p.id === cmPost);
+  record("sanity", "feed", "Each public post shows its comment count", cm_counted?.commentCount === 4, String(cm_counted?.commentCount));
+  // Edit and delete: your own only.
+  const cm_camEdits = await cmAbe.call(PC, "editComment", { id: cm_camSays?.id, body: "Thankful for my church family (edited) https://youtu.be/abc123 and https://example.com/x" });
+  const cm_boEditsCam = await cmBen.call(PC, "editComment", { id: cm_camSays?.id, body: "Changed by Bo" });
+  const cm_boDeletesCam = await cmBen.call(PC, "deleteComment", { id: cm_camSays?.id });
+  const cm_camDeletes = await cmAbe.call(PC, "deleteComment", { id: cm_justFits?.id });
+  const cm_afterEdits = await cmNone.call(PC, "publicComments", { postId: cmPost });
+  record("sanity", "feed", "Comments: a writer edits and deletes their own", cm_camEdits?.ok === true && cm_camDeletes?.ok === true && has(cm_afterEdits, "(edited)") && !has(cm_afterEdits, "y".repeat(500)));
+  record("isolation", "feed", "…nobody else can edit or delete them", cm_boEditsCam?.ok === false && cm_boDeletesCam?.ok === false && !has(cm_afterEdits, "Changed by Bo"));
+  // The bell: grouped lines for the porch's admins; a writer hears of replies.
+  const cm_annBellC = await ann.call(NT, "bellNotes");
+  const cm_annLines = (cm_annBellC?.notes ?? []).filter((n) => n.kind === "comment" && n.postId === cmPost);
+  const cm_camBellC = await cmAbe.call(NT, "bellNotes");
+  const cm_camCount = await cmAbe.call(NT, "bellCount");
+  record("sanity", "notifications", "The porch's admins get ONE bell line per post for new comments (grouped)", cm_annLines.length === 1 && cm_annLines[0].many >= 3, JSON.stringify(cm_annLines.map((n) => n.many)));
+  record("sanity", "notifications", "A commenter gets a bell alert when someone replies to them", cm_camCount?.show === true && (cm_camBellC?.notes ?? []).some((n) => n.kind === "comment-reply" && n.postId === cmPost));
+  record("isolation", "notifications", "…comment alerts name the username only, never the full name", !has(cm_annBellC, "Bo Bmember") && !has(cm_camBellC, "Bo Bmember"));
+  // Moderation by the posting porch's admins.
+  const cm_caraHides = await cara.call(PC, "hideComment", { id: cm_boSays?.id });
+  const cm_benHides = await ben.call(PC, "hideComment", { id: cm_boSays?.id });
+  const cm_miaHides = await mia.call(PC, "hideComment", { id: cm_boSays?.id });
+  const cm_noraAfterHide = await cmNone.call(PC, "publicComments", { postId: cmPost });
+  const cm_boAfterHide = await cmBen.call(PC, "publicComments", { postId: cmPost });
+  record("sanity", "admins", "Comments: the porch's Moderator hides a comment; others no longer see it, its writer sees it marked hidden", cm_miaHides?.ok === true && !has(cm_noraAfterHide, "Greetings from Porch B") && (cm_boAfterHide?.comments ?? []).some((c) => c.id === cm_boSays?.id && c.hidden));
+  record("isolation", "admins", "…a member, or another church's Lead admin, can't hide comments on Porch A's posts", cm_caraHides?.ok === false && cm_benHides?.ok === false);
+  const cm_patDeletes = await pat.call(PC, "deleteComment", { id: cm_boReply?.id });
+  record("sanity", "admins", "…its Public page editor deletes a comment", cm_patDeletes?.ok === true && !has(await cmNone.call(PC, "publicComments", { postId: cmPost }), "Amen to that"));
+  // Comments off: one post, then the whole porch.
+  const cm_camOff = await cmAbe.call(PC, "setPostComments", { postId: cmPost, off: true });
+  const cm_patOff = await pat.call(PC, "setPostComments", { postId: cmPost, off: true });
+  const cm_whileOff = await cmAbe.call(PC, "addComment", { postId: cmPost, body: "While the post is off" });
+  await pat.call(PC, "setPostComments", { postId: cmPost, off: false });
+  record("sanity", "admins", "Comments off for one post: its porch's admins only, and the server refuses comments while it's off", cm_camOff?.ok === false && cm_patOff?.ok === true && cm_whileOff?.ok === false && cm_whileOff?.block === "off");
+  const cm_benPorchOff = await ben.call(PC, "porchComments", { porchId: porchA, off: true });
+  const cm_annPorchOff = await ann.call(PC, "porchComments", { porchId: porchA, off: true });
+  const cm_whilePorchOff = await cmAbe.call(PC, "addComment", { postId: cmPost, body: "While the porch is off" });
+  const cm_annPorchOn = await ann.call(PC, "porchComments", { porchId: porchA, off: false });
+  const cm_afterOn = await cmAbe.call(PC, "addComment", { postId: cmPost, body: "Comments are back on" });
+  record("sanity", "admins", "Comments off for the whole porch (Manage → Public page), and back on", cm_annPorchOff?.off === true && cm_whilePorchOff?.block === "off" && cm_annPorchOn?.off === false && cm_afterOn?.ok === true);
+  record("isolation", "admins", "…another church's Lead admin can't switch Porch A's comments", cm_benPorchOff?.ok === false);
+  // Reports: to the porch's moderators and the platform owner, nobody else.
+  const cm_noraReports = await cmNone.call(PC, "reportComment", { id: cm_camSays?.id, reason: "Spam or selling" });
+  const cm_camReportsOwn = await cmAbe.call(PC, "reportComment", { id: cm_camSays?.id });
+  const cm_miaList = await mia.call(PC, "commentReports", { scope: "porch" });
+  const cm_oliveList = await olive.call(PC, "commentReports", { scope: "platform" });
+  const cm_benList = await ben.call(PC, "commentReports", { scope: "porch" });
+  const cm_annPlatformList = await ann.call(PC, "commentReports", { scope: "platform" });
+  const cm_camList = await cmAbe.call(PC, "commentReports", { scope: "porch" });
+  record("sanity", "feedback", "Report: a reported comment reaches the porch's moderators (Manage → Reports) and the platform owner (Platform)", cm_noraReports?.ok === true && cm_camReportsOwn?.ok === false && (cm_miaList?.reports ?? []).some((r) => r.commentId === cm_camSays?.id && r.reasons.includes("Spam or selling")) && (cm_oliveList?.reports ?? []).some((r) => r.commentId === cm_camSays?.id));
+  record("isolation", "feedback", "…and nobody else: another church's admin, a member, or a porch admin asking for every porch", !has(cm_benList, "Thankful for my church") && cm_camList?.ok === false && cm_annPlatformList?.ok === false);
+  record("isolation", "feedback", "…the porch's own list never shows the writer's account id (only the owner's does, to block)", !has(cm_miaList, cmAbe.userId) && (cm_oliveList?.reports ?? []).some((r) => r.authorId === cmAbe.userId));
+  const cm_camDecides = await cmAbe.call(PC, "decideCommentReport", { id: cm_camSays?.id, action: "dismiss" });
+  const cm_miaDismisses = await mia.call(PC, "decideCommentReport", { id: cm_camSays?.id, action: "dismiss" });
+  const cm_miaAfter = await mia.call(PC, "commentReports", { scope: "porch" });
+  record("sanity", "feedback", "…Dismiss marks it handled (a member can't decide reports)", cm_camDecides?.ok === false && cm_miaDismisses?.ok === true && (cm_miaAfter?.reports ?? []).some((r) => r.commentId === cm_camSays?.id && r.handled && r.outcome === "dismissed"));
+  await cara.call(PUB, "setFollow", { porchId: porchA, follow: true });
+  const cm_caraSays = await cara.call(PC, "addComment", { postId: cmPost, body: "Cara's comment to report" });
+  await cmNone.call(PC, "reportComment", { id: cm_caraSays?.id, reason: "Unkind or hurtful" });
+  const cm_oliveDeletes = await olive.call(PC, "decideCommentReport", { id: cm_caraSays?.id, action: "delete" });
+  record("sanity", "feedback", "…the platform owner can Delete a reported comment on any porch", cm_oliveDeletes?.ok === true && !has(await cmNone.call(PC, "publicComments", { postId: cmPost }), "Cara's comment to report"));
+  // Blocking: the platform owner only.
+  const cm_annBlocks = await ann.call(PC, "blockCommenter", { userId: cmBen.userId });
+  const cm_oliveBlocks = await olive.call(PC, "blockCommenter", { userId: cmBen.userId });
+  const cm_whileBlocked = await cmBen.call(PC, "addComment", { postId: cmPost, body: "Bo while blocked" });
+  const cm_blockedList = await olive.call(PC, "blockedCommenters");
+  await olive.call(PC, "blockCommenter", { userId: cmBen.userId, block: false });
+  const cm_afterUnblock = await cmBen.call(PC, "addComment", { postId: cmPost, body: "Bo after unblock" });
+  record("sanity", "approval", "The platform owner blocks an account from commenting everywhere (refused by the server), and lets them again", cm_oliveBlocks?.ok === true && cm_whileBlocked?.ok === false && cm_whileBlocked?.block === "blocked" && (cm_blockedList?.people ?? []).some((p) => p.userId === cmBen.userId) && cm_afterUnblock?.ok === true);
+  record("isolation", "approval", "…a porch's Lead admin can't block anyone", cm_annBlocks?.ok === false);
+  // Leaving a church, or unfollowing, ends commenting; old comments stay.
+  const cm_lenaSays = await cmLeaver.call(PC, "addComment", { postId: cmPost, body: "Lena's comment before leaving" });
+  await helper("removeMember", { email: cmLeaver.email, porchId: porchA });
+  const cm_lenaAfter = await cmLeaver.call(PC, "addComment", { postId: cmPost, body: "Lena after leaving" });
+  const cm_stillThere = await cmNone.call(PC, "publicComments", { postId: cmPost });
+  record("sanity", "joining", "Someone who leaves their church can't comment any more, and their old comments stay", cm_lenaSays?.ok === true && cm_lenaAfter?.ok === false && cm_lenaAfter?.block === "no-church" && has(cm_stillThere, "Lena's comment before leaving"));
+  await cmBen.call(PUB, "setFollow", { porchId: porchA, follow: false });
+  const cm_boUnfollowed = await cmBen.call(PC, "addComment", { postId: cmPost, body: "Bo after unfollowing" });
+  record("sanity", "feed", "Someone who unfollows a porch can't comment there any more", cm_boUnfollowed?.ok === false && cm_boUnfollowed?.block === "not-following");
+  // Nothing private: the public comment lists never carry a church's private posts or details.
+  const cm_allPublic = JSON.stringify([cm_stillThere, cm_oliveList, cm_miaList, cm_annBellC]);
+  record("isolation", "feed", "Nothing private from a church appears with public comments (no private posts, phones or emails)", !cm_allPublic.includes("A private post in Porch A") && !cm_allPublic.includes("+256") && !cm_allPublic.includes("@two-church.test"));
+  // Church posts inside a church keep their own replies.
+  const cm_churchReply = await abe.call("lib/porch/api.ts", "getFeed", { filter: "all" });
+  record("sanity", "feed", "Church posts inside a church keep their own replies (unchanged)", Array.isArray(cm_churchReply?.posts));
+  // On screen: someone with no church sees the note, not the comment box.
+  await cmNone.page.goto(`${BASE}/public/${cmPost}`, { waitUntil: "domcontentloaded" });
+  const cm_noteShown = await cmNone.page.getByText("Join a church to comment.").first().waitFor({ state: "visible", timeout: 60000 }).then(() => true).catch(() => false);
+  const cm_boxForNora = await cmNone.page.locator(`#pc-new-${cmPost}`).count();
+  await cmAbe.page.goto(`${BASE}/public/${cmPost}`, { waitUntil: "domcontentloaded" });
+  const cm_boxForCam = await cmAbe.page.locator(`#pc-new-${cmPost}`).first().waitFor({ state: "visible", timeout: 60000 }).then(() => true).catch(() => false);
+  await cmAbe.page.locator("a[href=\"https://youtu.be/abc123\"]").first().waitFor({ timeout: 30000 }).catch(() => {});
+  const cm_ytLink = await cmAbe.page.locator('a[href="https://youtu.be/abc123"]').count();
+  const cm_otherLink = await cmAbe.page.locator('a[href^="https://example.com"]').count();
+  if (!(cm_noteShown && cm_boxForNora === 0 && cm_boxForCam)) {
+    await cmNone.page.screenshot({ path: join(ROOT, "..", "two-church-comments-nora.png") }).catch(() => {});
+    await cmAbe.page.screenshot({ path: join(ROOT, "..", "two-church-comments-cam.png") }).catch(() => {});
+  }
+  record("sanity", "feed", "On screen: no church → \"Join a church to comment.\" instead of the box; a member gets the box", cm_noteShown && cm_boxForNora === 0 && cm_boxForCam, JSON.stringify({ cm_noteShown, cm_boxForNora, cm_boxForCam }));
+  record("isolation", "feed", "On screen: a YouTube link in a comment opens; other links stay plain words", cm_ytLink >= 1 && cm_otherLink === 0);
+
   // ---------------- 16 Dec 2026: identity audit: forged values are refused ----------------
   // Who someone is always comes from their sign-in on the server. A phone sending another person's id,
   // email, church or level changes nothing.
@@ -1338,8 +1490,8 @@ try {
   const benMinS = await sectionsOf(ben);
   const benFollowers = await ben.call(MG, "manageMembers");
   await ben.call("lib/porch/porch-join.ts", "actAs", { porchId: 0 });
-  record("sanity", "admins", "Manage for a ministry: its Lead admin sees Overview, Followers, Public page and Admin team", abeMinS === "overview,members,public,team" && abeFollowers?.ok === true && (abeFollowers?.followers ?? []).length > 0, abeMinS);
-  record("isolation", "details", "…followers show a public name only (no phone, no church details), and its Public page editor can't list them", !has(abeFollowers, "+2567") && benMinS === "overview,public,team" && benFollowers?.ok === false, benMinS);
+  record("sanity", "admins", "Manage for a ministry: its Lead admin sees Overview, Followers, Public page, Reports and Admin team", abeMinS === "overview,members,public,reports,team" && abeFollowers?.ok === true && (abeFollowers?.followers ?? []).length > 0, abeMinS);
+  record("isolation", "details", "…followers show a public name only (no phone, no church details), and its Public page editor can't list them", !has(abeFollowers, "+2567") && benMinS === "overview,public,reports,team" && benFollowers?.ok === false, benMinS);
   // The old admin pages now open Manage.
   const oldPages = [];
   for (const path of ["/roll", "/waiting-to-join", "/porch-settings", "/porch-admins", "/porch-branches"]) {

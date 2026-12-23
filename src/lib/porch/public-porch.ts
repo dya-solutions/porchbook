@@ -1,6 +1,9 @@
 // Stage 6 + N5: the public porch (BUILD-BRIEF.md "The public porch", decisions 10-13, 16, 28, 38-46).
 // - Only approved porches post publicly: a porch's admins, while they "Continue as [porch]".
-//   People never post there as themselves. No comments.
+//   People never post there as themselves.
+// - 23 Dec 2026 (JT): comments. Approved members of a church comment, as themselves (username and
+//   church, never the full name), on posts from porches they follow; everyone can read them.
+//   The rules are checked here (commentBlock); the comment actions are in public-comments.ts.
 // - Public posts live in their OWN tables (public_posts, public_reactions), never in the private
 //   posts table, so nothing from a church's private porch can ever appear here by itself.
 // - The public porch shows only posts from porches you follow. Every member follows their own
@@ -35,6 +38,95 @@ const porchIdOf = (input: unknown) => {
   const raw = Number(input && typeof input === "object" ? (input as Record<string, unknown>).porchId : 0);
   return Number.isInteger(raw) && raw > 0 ? raw : 0;
 };
+
+/**
+ * 23 Dec 2026: comments on public posts. No porch_id column on purpose: like public_posts they're
+ * public, so the church lock doesn't apply; every rule is checked in code (commentBlock).
+ * A comment keeps the church its writer was in when they wrote it (shown beside the username).
+ */
+async function ensureCommentTables(sql: Sql) {
+  await sql.query(`create table if not exists public_comments (
+    id serial primary key,
+    post_id integer not null references public_posts (id) on delete cascade,
+    parent_id integer references public_comments (id) on delete cascade,
+    author_id text not null references profiles (user_id) on delete cascade,
+    church_id integer references porches (id) on delete set null,
+    body text not null,
+    created_at timestamptz not null default now(),
+    edited_at timestamptz,
+    hidden_at timestamptz,
+    deleted_at timestamptz
+  )`);
+  await sql.query("create index if not exists public_comments_post_idx on public_comments (post_id, parent_id, created_at desc)");
+  await sql.query(`create table if not exists public_comment_reports (
+    id serial primary key,
+    comment_id integer not null references public_comments (id) on delete cascade,
+    reporter_id text not null references profiles (user_id) on delete cascade,
+    reason text not null default '',
+    created_at timestamptz not null default now(),
+    handled_at timestamptz,
+    handled_by text,
+    outcome text,
+    unique (comment_id, reporter_id)
+  )`);
+  // The platform owner can stop an account commenting anywhere.
+  await sql.query(`create table if not exists public_comment_blocks (
+    user_id text primary key references profiles (user_id) on delete cascade,
+    blocked_by text,
+    created_at timestamptz not null default now()
+  )`);
+  // Comments off for one post, or for all of a porch's posts.
+  await sql.query("alter table public_posts add column if not exists comments_off boolean not null default false");
+  await sql.query("alter table porch_settings add column if not exists comments_off boolean not null default false");
+  // The bell groups new comments on one post into one line ("Ruth and 4 others commented").
+  await sql.query("alter table notifications add column if not exists many integer not null default 1");
+  // The name on a comment: "@username", or "A Porchbook member" / "A former member" (no @) when there's no username.
+  await sql.query(`create or replace function comment_name(uid text) returns text language sql stable security definer set search_path = public as $$
+    select case when deleted_at is null and coalesce(username, '') <> '' then '@' || username else public_name(uid) end from profiles where user_id = uid
+  $$`);
+  // Who looks after a porch's comments: its Lead admins, Moderators and Public page editors
+  // (for a church, only while they're also its members).
+  await sql.query(`create or replace function moderates_public(uid text, pid integer) returns boolean language sql stable security definer set search_path = public as $$
+    select exists (
+      select 1 from porch_admins a join porches c on c.id = a.porch_id
+       where a.user_id = uid and a.porch_id = pid and c.status <> 'declined'
+         and a.level in ('lead', 'moderator', 'public_editor')
+         and (c.kind = 'ministry' or exists (select 1 from porch_members m where m.user_id = uid and m.porch_id = pid))
+    )
+  $$`);
+}
+
+/** Why someone can't comment on a post ("" when they can). The server's rule, shown as a note on screen. */
+export type CommentBlock = "" | "blocked" | "off" | "no-church" | "church-waiting" | "not-following";
+export const COMMENT_MAX = 500;
+export const COMMENT_BLOCK_WORDS: Record<Exclude<CommentBlock, "">, string> = {
+  blocked: "You can't comment on the public porch.",
+  off: "Comments are off for this post.",
+  "no-church": "Join a church to comment.",
+  "church-waiting": "You can comment once Porchbook approves your church.",
+  "not-following": "Follow this porch to comment.",
+};
+/** The person's side of the rule: their church (and whether it's approved), and whether they're blocked. */
+export async function commenterFacts(sql: Sql, userId: string) {
+  const rows = await sql.query<{ church: number | null; status: string | null; blocked: unknown }>(
+    `select church_of($1) as church, (select status from porches where id = church_of($1)) as status,
+            exists (select 1 from public_comment_blocks where user_id = $1) as blocked`,
+    [userId],
+  );
+  const row = rows[0];
+  return { church: Number(row?.church ?? 0) || 0, approved: row?.status === "approved", blocked: yes(row?.blocked) };
+}
+export function commentBlock(person: { church: number; approved: boolean; blocked: boolean }, post: { off: boolean; sees: boolean }): CommentBlock {
+  if (person.blocked) return "blocked";
+  if (post.off) return "off";
+  if (!person.church) return "no-church";
+  if (!person.approved) return "church-waiting";
+  if (!post.sees) return "not-following";
+  return "";
+}
+/** The porches whose public posts reach this person: the ones they follow, and a main church sharing with a branch they follow. */
+export const SEES_POST = (uid: string) => `(follows_porch(${uid}, pp.porch_id) or (pp.to_branches and exists (
+    select 1 from porches b where b.main_porch_id = pp.porch_id and b.branch_status = 'linked' and b.status = 'approved' and follows_porch(${uid}, b.id))))`;
 
 let ready: Promise<void> | null = null;
 export function ensurePublic(sql: Sql) {
@@ -100,6 +192,7 @@ export function ensurePublic(sql: Sql) {
     $$`);
     // The porches a person follows: the ones they chose, plus their own church and its main church,
     // plus every porch they run (any admin level), which they can't unfollow while they're its admin.
+    await ensureCommentTables(sql);
     await sql.query(`create or replace function follows_porch(uid text, pid integer) returns boolean language sql stable as $$
       select exists (select 1 from porch_follows f where f.user_id = uid and f.porch_id = pid)
           or pid = church_of(uid)
@@ -129,9 +222,16 @@ export type PublicPost = {
   reactors: { name: string; church: string }[];
   reactorCount: number;
   mine: boolean;
+  /** 23 Dec 2026: comments shown to everyone (not hidden or deleted). */
+  commentCount: number;
+  commentsOff: boolean;
+  /** "" when you may comment; otherwise why not. */
+  commentBlock: CommentBlock;
+  /** You look after this porch's comments (hide, delete, turn off). */
+  moderate: boolean;
 };
 
-async function postsWhere(sql: Sql, userId: string, where: string, params: unknown[], limit = 40): Promise<PublicPost[]> {
+export async function postsWhere(sql: Sql, userId: string, where: string, params: unknown[], limit = 40): Promise<PublicPost[]> {
   const rows = await sql.query<{
     id: number;
     porch_id: number;
@@ -144,10 +244,20 @@ async function postsWhere(sql: Sql, userId: string, where: string, params: unkno
     body: string;
     at: string;
     mine: unknown;
+    comments_off: unknown;
+    sees: unknown;
+    moderate: unknown;
+    comment_count: number;
   }>(
     `select pp.id, pp.porch_id, c.name as porch_name, c.kind, c.ministry_type, c.ministry_other, s.accent, c.verified, pp.body,
             to_char(pp.created_at at time zone 'utc', ${ISO}) as at,
-            can_act_as($1, pp.porch_id) as mine
+            can_act_as($1, pp.porch_id) as mine,
+            (pp.comments_off or coalesce(s.comments_off, false)) as comments_off,
+            ${SEES_POST("$1")} as sees,
+            moderates_public($1, pp.porch_id) as moderate,
+            (select count(*)::int from public_comments k
+              where k.post_id = pp.id and k.hidden_at is null and k.deleted_at is null
+                and (k.parent_id is null or exists (select 1 from public_comments q where q.id = k.parent_id and q.hidden_at is null))) as comment_count
        from public_posts pp
        join porches c on c.id = pp.porch_id and c.status = 'approved'
        left join porch_settings s on s.porch_id = c.id
@@ -157,6 +267,7 @@ async function postsWhere(sql: Sql, userId: string, where: string, params: unkno
     [userId, ...params],
   );
   if (!rows.length) return [];
+  const person = await commenterFacts(sql, userId);
   const ids = rows.map((r) => r.id);
   const counts = await sql.query<{ post_id: number; kind: string; n: number; mine: unknown }>(
     `select post_id, kind, count(*)::int as n, bool_or(user_id = $2) as mine from public_reactions where post_id = any($1) group by post_id, kind`,
@@ -191,6 +302,10 @@ async function postsWhere(sql: Sql, userId: string, where: string, params: unkno
     reactors: who.filter((w) => Number(w.post_id) === Number(row.id)).map((w) => ({ name: w.name, church: w.church ?? "" })),
     reactorCount: Number(who.find((w) => Number(w.post_id) === Number(row.id))?.total ?? 0),
     mine: yes(row.mine),
+    commentCount: Number(row.comment_count ?? 0),
+    commentsOff: yes(row.comments_off),
+    commentBlock: commentBlock(person, { off: yes(row.comments_off), sees: yes(row.sees) }),
+    moderate: yes(row.moderate),
   }));
 }
 
@@ -208,8 +323,7 @@ export const publicFeed = createServerFn({ method: "POST" })
     const posts = await postsWhere(
       sql,
       context.userId,
-      `(follows_porch($1, pp.porch_id) or (pp.to_branches and exists (
-          select 1 from porches b where b.main_porch_id = pp.porch_id and b.branch_status = 'linked' and b.status = 'approved' and follows_porch($1, b.id))))`,
+      SEES_POST("$1"),
       [],
     );
     return { following: Number(following[0]?.n ?? 0), posts };

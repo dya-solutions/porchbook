@@ -29,9 +29,10 @@ const CHURCH_SECTIONS: Record<string, ManageSection[]> = {
   moderator: ["overview", "reports"],
   public_editor: ["overview", "public"],
 };
+// 23 Dec 2026: ministries get Reports too, for reported comments on their public posts.
 const MINISTRY_SECTIONS: Record<string, ManageSection[]> = {
-  lead: ["overview", "members", "public", "team"],
-  public_editor: ["overview", "public", "team"],
+  lead: ["overview", "members", "public", "reports", "team"],
+  public_editor: ["overview", "public", "reports", "team"],
 };
 
 export type ManageAccess = {

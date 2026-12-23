@@ -11,6 +11,46 @@ import { act } from "@/ui/act";
 import { Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { PublicDesk } from "@/screens/porch/public";
+import { freshenPublic } from "@/screens/porch/porch-data";
+import { porchComments } from "@/lib/porch/public-comments";
+import { MessageCircle } from "lucide-react";
+
+/** 23 Dec 2026: comments on all of the porch's public posts, on or off (one post at a time is below). */
+function CommentsSwitch({ porchId, porchName }: { porchId: number; porchName: string }) {
+  const key = `manage:comments:${porchId}`;
+  const setting = useData(key, () => porchComments({ data: { porchId } }), { what: "the comments setting" });
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState({ text: "", bad: false });
+  const on = setting.data?.ok ? !setting.data.off : true;
+  async function flip() {
+    setBusy(true);
+    setSaid({ text: "", bad: false });
+    const result = await act("manage:comments", () => porchComments({ data: { porchId, off: on } }), "That didn't change. Try again.");
+    setBusy(false);
+    if (!result.ok) return setSaid({ text: result.error, bad: true });
+    setData(key, () => result);
+    setSaid({ text: result.off ? "Comments are off on all its posts." : "Comments are on.", bad: false });
+    await freshenPublic();
+  }
+  return (
+    <div className="ui-card pp-card">
+      <div className="pp-switch-row">
+        <span className="pp-menu-icon" aria-hidden="true">
+          <MessageCircle size={20} />
+        </span>
+        <span className="pp-menu-words">
+          <span className="pp-setting-name">Comments on {porchName}&apos;s posts</span>
+          <span className="pp-menu-hint">
+            {on ? "Church members who follow it can comment. You can hide, delete or report any comment." : "Off: nobody can comment on its public posts. Old comments stay readable."}
+          </span>
+        </span>
+        <button type="button" role="switch" aria-checked={on} aria-label={`Comments on ${porchName}'s posts`} className="pp-switch" disabled={busy || !setting.data?.ok} onClick={() => void flip()} />
+      </div>
+      {setting.data && !setting.data.ok ? <Said text={setting.data.error} bad /> : null}
+      <Said text={said.text} bad={said.bad} />
+    </div>
+  );
+}
 
 export function PublicPart({ access }: { access: ManageAccess }) {
   const porch = access.porch!;
@@ -22,6 +62,8 @@ export function PublicPart({ access }: { access: ManageAccess }) {
       </p>
       <p className="ui-label pp-group">Photo</p>
       <PorchPhoto />
+      <p className="ui-label pp-group">Comments</p>
+      <CommentsSwitch porchId={porch.id} porchName={porch.name} />
       <p className="ui-label pp-group">Description and posts</p>
       <PublicDesk
         porchId={porch.id}
