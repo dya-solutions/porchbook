@@ -132,3 +132,4 @@ sign-in and owner check in R3; **their links become signed and short-lived in R4
 | R9 Final sweep | Done (23 Dec 2026) | CHANGES.md #63: no original screen, frame or style code; HEALTH.md rewritten; checklist cut to 25 |
 | New: comments on the public porch | Done (23 Dec 2026), built to the same rules | `undo-23dec-comments` (CHANGES.md #64) |
 | Comments everywhere, compact porch page, ministry bell, usernames, Cloudflare R2 (switch ready, not yet on) | Done (24 Dec 2026) | `undo-24dec-r2` (CHANGES.md #65) |
+| Fix: R2's address was still on the outside-service blocked list | Done (25 Dec 2026) | `undo-25dec-r2-guard` (CHANGES.md #66) |

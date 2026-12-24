@@ -2072,6 +2072,12 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **After pictures:** `../after-comments2/` (phone, tablet and computer, Light and Dark).
 - **Undo point:** tag `undo-24dec-r2`.
 
+### 66. Fix: Porchbook was refusing to contact Cloudflare R2 (25 Dec 2026)
+- **What happened:** Platform's R2 card said "Couldn't count the files". The live log showed the request never reached Cloudflare: Porchbook's outside-service guard (`src/lib/outside-guard.server.ts`, made 8 Dec to cut off services nobody agreed) still had R2's address, `r2.cloudflarestorage.com`, on its blocked list. #65 added R2 but didn't take it off. The local R2 check didn't catch it because it uses a stand-in R2 at a local address.
+- **Fix:** R2's address moved to the agreed services. R2's public `r2.dev` address stays blocked (the bucket stays private). No settings changed in Vercel or Cloudflare.
+- **Tests:** `scripts/r2-check.mjs` **20 passed, 0 failed** (2 new: the real R2 address is allowed; `r2.dev` is still refused). Two-church test 768 passed, 0 failed; npm test 44 + 2 pass; build and type check clean.
+- **Undo point:** tag `undo-25dec-r2-guard`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

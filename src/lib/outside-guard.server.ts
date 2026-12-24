@@ -12,12 +12,13 @@
  * Google Fonts, YouTube, TikTok and Instagram embeds, Bible sites, phaneroo.org (Phaneroo's devotional),
  * the phone makers' push services (alerts), and, from Stage 8 (JT, 8 Dec 2026), Cloudflare Realtime
  * for calls: rtc.live.cloudflare.com (our server makes short-lived relay passwords there) and
- * stun/turn.cloudflare.com (phones use these during a call).
+ * stun/turn.cloudflare.com (phones use these during a call). From 24 Dec 2026 (JT, the R2 move):
+ * Cloudflare R2 file storage, <account>.r2.cloudflarestorage.com (private bucket, signed requests).
  */
 export const AGREED_HOSTS = [
   "neon.tech", "vercel.com", "vercel-storage.com", "api.brevo.com", "fonts.googleapis.com", "fonts.gstatic.com",
   "youtube.com", "youtube-nocookie.com", "tiktok.com", "instagram.com", "bible.com", "biblegateway.com", "phaneroo.org",
-  "rtc.live.cloudflare.com", "stun.cloudflare.com", "turn.cloudflare.com",
+  "rtc.live.cloudflare.com", "stun.cloudflare.com", "turn.cloudflare.com", "r2.cloudflarestorage.com",
 ] as const;
 /**
  * 12 Dec 2026 (JT): outside sites Porchbook only LINKS to (a person taps the link and the site opens
@@ -46,8 +47,7 @@ export const BLOCKED_HOSTS = [
   "identitytoolkit.googleapis.com",
   "securetoken.googleapis.com",
   "soundcloud.com", // a radio nugget feed
-  "r2.dev", // an old storage default nobody set up
-  "r2.cloudflarestorage.com",
+  "r2.dev", // R2's public address: the bucket stays private, so it's never used
   "spotify.com",
 ] as const;
 

@@ -109,6 +109,7 @@ const vite = await createVite({ configFile: false, root: ROOT, logLevel: "silent
 const files = await vite.ssrLoadModule("/src/lib/porch/stored-file.server.ts");
 const r2 = await vite.ssrLoadModule("/src/lib/porch/r2.server.ts");
 const direct = await vite.ssrLoadModule("/src/lib/porch/direct-upload.server.ts");
+const guard = await vite.ssrLoadModule("/src/lib/outside-guard.server.ts");
 
 let passed = 0;
 let failed = 0;
@@ -120,6 +121,10 @@ function check(name, ok, detail = "") {
 const same = (a, b) => Buffer.from(a).equals(Buffer.from(b));
 
 try {
+  // 25 Dec 2026: online, R2 lives at <account>.r2.cloudflarestorage.com. The outside-service guard
+  // once refused that address, so the real R2 was never reached (this check uses a stand-in here).
+  check("Outside guard: the real R2 address is an agreed service (not refused)", guard.blockedHost("https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/porchbook?list-type=2") === "");
+  check("Outside guard: R2's public r2.dev address stays refused (the bucket is private)", guard.blockedHost("https://pub-abc.r2.dev/x.jpg") === "r2.dev");
   delete process.env.PORCH_FILES;
   check("Switch: without PORCH_FILES=r2, R2 isn't used (Blob stays in use online)", files.storeMode() !== "r2");
   process.env.PORCH_FILES = "r2";
