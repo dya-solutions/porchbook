@@ -177,6 +177,24 @@ try {
   check("Wrong key: R2 refuses, and the error is reported (not hidden)", wrong.startsWith("R2 upload failed: 403"), wrong);
   process.env.R2_SECRET_ACCESS_KEY = SECRET;
 
+  // 30 Dec 2026: when R2 can't be reached at all, the error says why and how R2_ACCOUNT_ID looks, never its value.
+  const shapeOf = async (value) => { process.env.R2_ACCOUNT_ID = value; return r2.accountIdShape(); };
+  check("Account ID shape: 32 characters 0-9/a-f is \"yes\"", (await shapeOf("0123456789abcdef0123456789ABCDEF")) === "R2_ACCOUNT_ID looks like a 32-character ID: yes");
+  const pasted = "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com";
+  const shape = await shapeOf(pasted);
+  check("Account ID shape: a pasted whole address is \"no\", says why, and never shows the value", shape.includes(": no (") && shape.includes("https://") && shape.includes("a dot") && !shape.includes("0123456789abcdef"), shape);
+  check("Account ID shape: empty is reported", (await shapeOf("")) === "R2_ACCOUNT_ID is empty");
+  process.env.R2_ACCOUNT_ID = "test";
+  process.env.R2_ENDPOINT = "http://127.0.0.1:8099";
+  const refused = await r2.r2List().then(() => "listed", (error) => String(error.message));
+  check("No connection: the error says why (refused), not just \"fetch failed\"", refused.startsWith("fetch failed: couldn't reach R2: R2 refused the connection (ECONNREFUSED)"), refused);
+  delete process.env.R2_ENDPOINT;
+  process.env.R2_ACCOUNT_ID = "bad id/with space";
+  const badUrl = await r2.r2List().then(() => "listed", (error) => String(error.message));
+  check("No connection: a broken address is explained with the ID's shape, never its value", badUrl.includes("couldn't reach R2") && badUrl.includes(": no (") && !badUrl.includes("bad id"), badUrl);
+  process.env.R2_ACCOUNT_ID = "test";
+  process.env.R2_ENDPOINT = `http://127.0.0.1:${PORT}`;
+
   delete process.env.PORCH_FILES;
   check("Switch back: removing PORCH_FILES leaves R2 unused again", files.storeMode() !== "r2");
 } catch (error) {

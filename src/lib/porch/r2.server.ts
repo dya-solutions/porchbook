@@ -27,6 +27,51 @@ function r2() {
   return client;
 }
 
+/**
+ * 30 Dec 2026 (JT): R2_ACCOUNT_ID's shape, never its value: Cloudflare account IDs are exactly 32
+ * characters, 0-9 and a-f. Says what else is in it (a dot, a slash, a space, "https") when it isn't.
+ */
+export function accountIdShape(): string {
+  const raw = process.env.R2_ACCOUNT_ID ?? "";
+  const id = raw.trim();
+  if (!id) return "R2_ACCOUNT_ID is empty";
+  if (/^[0-9a-f]{32}$/i.test(id)) return `R2_ACCOUNT_ID looks like a 32-character ID: yes${raw !== id ? " (spaces around it are ignored)" : ""}`;
+  const extras = [
+    /^https?:/i.test(id) && "it starts with https://",
+    id.includes(".") && "it has a dot",
+    id.includes("/") && "it has a slash",
+    /\s/.test(id) && "it has a space or line break inside",
+    /[^0-9a-z./:\s-]/i.test(id) && "it has other signs",
+    /[g-z]/i.test(id) && "it has letters after f (an ID uses only 0-9 and a-f)",
+  ].filter(Boolean);
+  return `R2_ACCOUNT_ID looks like a 32-character ID: no (${id.length} characters${extras.length ? `; ${extras.join("; ")}` : ""})`;
+}
+
+/** Why the server couldn't reach R2 at all (no answer from Cloudflare), in plain words. */
+function connectionReason(error: unknown): string {
+  const cause = (error as { cause?: { code?: string } } | null)?.cause;
+  const code = cause?.code ?? (error as { code?: string } | null)?.code ?? "";
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") return `the R2 address wasn't found (${code})`;
+  if (code.startsWith("ERR_TLS") || /CERT|SSL/i.test(code)) return `the secure connection to the R2 address failed (${code}); this happens when the address has extra parts`;
+  if (code === "ECONNREFUSED") return "R2 refused the connection (ECONNREFUSED)";
+  if (/TIMEOUT|ETIMEDOUT/i.test(code)) return `the connection to R2 timed out (${code})`;
+  if (code === "ECONNRESET") return "the connection to R2 was cut (ECONNRESET)";
+  if (error instanceof TypeError && /Invalid URL/i.test(error.message)) return "the R2 address isn't a valid web address";
+  // Only the outer message (e.g. the outside guard's refusal), never the inner one, which can hold the address.
+  const outer = error instanceof Error && error.message !== "fetch failed" ? error.message.slice(0, 160) : "";
+  return code ? `no connection (${code})` : outer ? `no connection: ${outer}` : "no connection (no reason given)";
+}
+
+/** Every request to R2. A failure to connect says why, and R2_ACCOUNT_ID's shape (never a value). */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await r2().fetch(url, init);
+  } catch (error) {
+    const where = env("R2_ENDPOINT") ? "R2_ENDPOINT is set (local check)" : accountIdShape();
+    throw new Error(`fetch failed: couldn't reach R2: ${connectionReason(error)}. ${where}.`);
+  }
+}
+
 /** A file's address in the bucket (each part of the path encoded, the slashes kept). */
 function objectUrl(pathname: string) {
   const safe = pathname
@@ -43,13 +88,13 @@ async function failure(what: string, response: Response): Promise<Error> {
 }
 
 export async function r2Put(pathname: string, bytes: Uint8Array, mime: string): Promise<void> {
-  const response = await r2().fetch(objectUrl(pathname), { method: "PUT", body: new Uint8Array(bytes), headers: { "content-type": mime || "application/octet-stream" } });
+  const response = await send(objectUrl(pathname), { method: "PUT", body: new Uint8Array(bytes), headers: { "content-type": mime || "application/octet-stream" } });
   if (!response.ok) throw await failure("upload", response);
 }
 
 /** The file (or a piece of it: `range` "bytes=a-b"). Null when it isn't there. */
 export async function r2Get(pathname: string, range?: string): Promise<Response | null> {
-  const response = await r2().fetch(objectUrl(pathname), { method: "GET", headers: range ? { range } : {} });
+  const response = await send(objectUrl(pathname), { method: "GET", headers: range ? { range } : {} });
   if (response.status === 404) {
     await response.body?.cancel();
     return null;
@@ -59,14 +104,14 @@ export async function r2Get(pathname: string, range?: string): Promise<Response 
 }
 
 export async function r2Head(pathname: string): Promise<{ size: number; mime: string } | null> {
-  const response = await r2().fetch(objectUrl(pathname), { method: "HEAD" });
+  const response = await send(objectUrl(pathname), { method: "HEAD" });
   if (response.status === 404) return null;
   if (!response.ok) throw await failure("check", response);
   return { size: Number(response.headers.get("content-length") ?? 0), mime: response.headers.get("content-type") ?? "" };
 }
 
 export async function r2Delete(pathname: string): Promise<void> {
-  const response = await r2().fetch(objectUrl(pathname), { method: "DELETE" });
+  const response = await send(objectUrl(pathname), { method: "DELETE" });
   // Already gone is fine.
   if (!response.ok && response.status !== 404) throw await failure("delete", response);
 }
@@ -76,11 +121,16 @@ export async function r2List(maxPages = 100): Promise<{ pathname: string; size: 
   const out: { pathname: string; size: number }[] = [];
   let token = "";
   for (let page = 0; page < maxPages; page += 1) {
-    const url = new URL(`${endpoint()}/${encodeURIComponent(env("R2_BUCKET"))}`);
+    let url: URL;
+    try {
+      url = new URL(`${endpoint()}/${encodeURIComponent(env("R2_BUCKET"))}`);
+    } catch {
+      throw new Error(`fetch failed: couldn't reach R2: the R2 address isn't a valid web address. ${accountIdShape()}.`);
+    }
     url.searchParams.set("list-type", "2");
     url.searchParams.set("max-keys", "1000");
     if (token) url.searchParams.set("continuation-token", token);
-    const response = await r2().fetch(url.toString(), { method: "GET" });
+    const response = await send(url.toString(), { method: "GET" });
     if (!response.ok) throw await failure("list", response);
     const xml = await response.text();
     for (const item of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {

@@ -2078,6 +2078,12 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **Tests:** `scripts/r2-check.mjs` **20 passed, 0 failed** (2 new: the real R2 address is allowed; `r2.dev` is still refused). Two-church test 768 passed, 0 failed; npm test 44 + 2 pass; build and type check clean.
 - **Undo point:** tag `undo-25dec-r2-guard`.
 
+### 67. Clearer R2 errors: why "fetch failed" (30 Dec 2026)
+- **Why:** after #66 the live log said only "[files] couldn't list Blob and R2: fetch failed": Porchbook couldn't connect to R2 at all, and the log didn't say why.
+- **Now:** when R2 can't be reached, the error says why in plain words: the address wasn't found, the secure connection to the address failed (what happens when the address has extra parts), the connection was refused, timed out or cut, or the address isn't a valid web address. It also says whether **R2_ACCOUNT_ID looks like a 32-character ID** (yes, or no with its length and what else is in it: https://, a dot, a slash, a space, letters after f). **The value itself is never written**, and the inner error (which can hold the address) is never copied. File: `src/lib/porch/r2.server.ts` (every R2 request goes through one `send`).
+- **Tests:** `scripts/r2-check.mjs` **25 passed, 0 failed** (5 new: a good ID is "yes"; a pasted whole address is "no" with the reasons and without the value; an empty one is reported; a refused connection says so; a broken address is explained without the value). Two-church test **768 passed, 0 failed**; npm test 44 + 2 pass; build and type check clean.
+- **Undo point:** tag `undo-30dec-r2-errors`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).
