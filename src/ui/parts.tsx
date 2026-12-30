@@ -42,9 +42,16 @@ export function LinkedText({ text, className = "" }: { text: string; className?:
     <p className={`ui-text ${className}`}>
       {parts.map((part, index) =>
         /^https?:\/\//.test(part) ? (
-          <a key={index} href={part} target="_blank" rel="noreferrer">
-            {part}
-          </a>
+          // 24 Dec 2026: a link to a Porchbook page (a Market post in a chat) opens right here.
+          typeof window !== "undefined" && part.startsWith(`${window.location.origin}/`) ? (
+            <a key={index} href={part.slice(window.location.origin.length)}>
+              {part}
+            </a>
+          ) : (
+            <a key={index} href={part} target="_blank" rel="noreferrer">
+              {part}
+            </a>
+          )
         ) : (
           <span key={index}>{part}</span>
         ),

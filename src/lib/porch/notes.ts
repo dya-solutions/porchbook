@@ -107,9 +107,12 @@ export const bellCount = createServerFn({ method: "POST" })
       porchesWaiting = 0;
     }
     const news = await porchNews(sql, context.userId);
-    if (!who.show && !waiting && !porchesWaiting && !news.length) return { show: false as const, unread: 0 };
+    // 24 Dec 2026: Porch Market (people who messaged about my posts, reports for the market office, posts ending soon).
+    const { marketNews } = await import("@/lib/porch/market");
+    const market = await marketNews(sql, context.userId);
+    if (!who.show && !waiting && !porchesWaiting && !news.length && !market) return { show: false as const, unread: 0 };
     const rows = await sql.query<{ n: number }>("select count(*)::int as n from notifications where user_id = $1 and not seen and porch_id = my_porch($1)", [context.userId]);
-    return { show: true as const, unread: Number(rows[0]?.n ?? 0), waiting, porchesWaiting, news, founder: who.founder, live: who.live };
+    return { show: true as const, unread: Number(rows[0]?.n ?? 0), waiting, porchesWaiting, news, market, founder: who.founder, live: who.live };
   });
 
 export const bellNotes = createServerFn({ method: "POST" })
@@ -160,5 +163,7 @@ export const bellSeen = createServerFn({ method: "POST" })
     const sql = await getSql();
     await sql.query("update notifications set seen = true where user_id = $1 and not seen and porch_id = my_porch($1)", [context.userId]);
     await porchNewsSeen(sql, context.userId);
+    const { marketNewsSeen } = await import("@/lib/porch/market");
+    await marketNewsSeen(sql, context.userId);
     return { ok: true as const };
   });

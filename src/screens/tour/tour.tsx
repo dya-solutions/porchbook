@@ -5,20 +5,21 @@
 
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, HandHeart, HandHelping, MessageSquareText, Music, UsersRound } from "lucide-react";
+import { CalendarDays, HandHeart, HandHelping, MessageSquareText, Music, Store, UsersRound } from "lucide-react";
 import { W } from "@/ui/words";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { usePorchLook } from "@/frame/look";
 import { openFeedback } from "./feedback";
 import { pressPray, usePrayerInfo, usePrayerOn } from "./prayer";
 
-export const TOUR_DOORS = ["pray", "events", "groups", "serve", "feedback"] as const;
+export const TOUR_DOORS = ["pray", "events", "groups", "serve", "feedback", "market"] as const;
 
 export function TourScreen() {
   const look = usePorchLook();
   const off = new Set(look?.tourOff ?? []);
   const chosen = (look?.tourOrder ?? []).filter((key) => (TOUR_DOORS as readonly string[]).includes(key));
-  const order = [...chosen, ...TOUR_DOORS.filter((key) => !chosen.includes(key))].filter((key) => !off.has(key));
+  // 24 Dec 2026: Porch Market shows only while it's switched on (Manage → Tour → Porch Market).
+  const order = [...chosen, ...TOUR_DOORS.filter((key) => !chosen.includes(key))].filter((key) => (key === "market" ? look?.market === true : !off.has(key)));
   return (
     <div className="pp-column tr-tour">
       <h1 className="pp-h1">Tour</h1>
@@ -33,6 +34,8 @@ export function TourScreen() {
             <Door key={key} to="/groups" icon={<UsersRound />} name={<W k="tour.groups">Groups</W>} hint="Your fellowship and study groups" />
           ) : key === "serve" ? (
             <Door key={key} to="/next/serve" icon={<HandHelping />} name={<W k="tour.serve">Serve</W>} hint="Volunteer in a department" />
+          ) : key === "market" ? (
+            <Door key={key} to="/market" icon={<Store />} name="Porch Market" hint="Services, things for sale, requests and jobs in your church" />
           ) : key === "feedback" ? (
             <button key={key} type="button" className="ui-card tr-door is-wide" onClick={() => (playButtonSound(), openFeedback("choose"))}>
               <Face icon={<MessageSquareText />} name={<W k="tour.feedback">Feedback</W>} hint="Tell your church what could be better" />

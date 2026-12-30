@@ -27,7 +27,7 @@ const require = createRequire(join(ROOT, "package.json"));
 const { chromium } = require("playwright");
 
 /** Areas already made private (Stage 3 adds to this list, one area at a time). */
-const AREAS_DONE = ["branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional"];
+const AREAS_DONE = ["market", "branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional"];
 
 const PORT = 8090;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -1903,6 +1903,223 @@ try {
   record("isolation", "branches", "The main church's admin can't message the branch's members", annDmCara?.ok !== true);
   const caraNow = await helper("person", { email: cara.email });
   record("isolation", "branches", "A branch member still belongs to one church only (not the main church)", JSON.stringify(caraNow?.porches ?? []) === JSON.stringify([porchB]), JSON.stringify(caraNow?.porches));
+
+  // ---------------- 24 Dec 2026: Porch Market ----------------
+  console.log("\nPorch Market (one church only; Porch B is now Porch A's branch)");
+  {
+    const MK = "lib/porch/market.ts";
+    const DESK = "lib/porch/office-desk.ts";
+    const JPG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
+    const mkSam = await person("Sam Seller", "sam.market@two-church.test");
+    const mkRuth = await person("Ruth Buyer", "ruth.market@two-church.test");
+    const mkWendy = await person("Wendy Welfare", "wendy.market@two-church.test");
+    const mkOla = await person("Ola Otheroffice", "ola.market@two-church.test");
+    const mkMona = await person("Mona Moderator", "mona.market@two-church.test");
+    const mkBri = await person("Bri Branchmember", "bri.market@two-church.test");
+    const mkBenOffice = await person("Bert Branchoffice", "bert.market@two-church.test");
+    const mkNina = await person("Nina Nochurch", "nina.market@two-church.test");
+    const inA = [mkSam, mkRuth, mkWendy, mkOla, mkMona];
+    const inB = [mkBri, mkBenOffice];
+    for (const p of [...inA, ...inB, mkNina]) await verify(p);
+    for (const p of inA) await helper("joinPorch", { email: p.email, porchId: porchA });
+    for (const p of inB) await helper("joinPorch", { email: p.email, porchId: porchB });
+    for (const p of [...inA, ...inB]) await p.call("lib/porch/membership.ts", "saveMyDetails", { fullName: p.name, phone: "+256700000160", city: "Mbarara" });
+    await ann.call("lib/porch/admin-levels.ts", "addAdmin", { userId: mkMona.userId, level: "moderator" });
+    const welfare = await ann.call(DESK, "deskCreate", { template: "custom", name: "Welfare office", description: "Care for members", actions: ["chat"], head: mkWendy.userId });
+    const other = await ann.call(DESK, "deskCreate", { template: "custom", name: "Media office", description: "Photos and video", actions: ["chat"], head: mkOla.userId });
+    const bOffice = await ben.call(DESK, "deskCreate", { template: "custom", name: "Branch care office", actions: ["chat"], head: mkBenOffice.userId });
+    record("sanity", "market", "Set-up: Porch A has a Welfare office and a Media office; Porch B has its own office", welfare?.ok === true && other?.ok === true && bOffice?.ok === true, JSON.stringify([welfare?.error, other?.error, bOffice?.error]));
+
+    // Switching it on
+    const offAtFirst = await mkSam.call(MK, "marketHome");
+    const listOff = await mkSam.call(MK, "marketList", { kind: "sale" });
+    record("sanity", "market", "Porch Market starts switched off: members see no Market", offAtFirst?.ok === true && offAtFirst.on === false && listOff?.ok === false);
+    const samSwitches = await mkSam.call(MK, "saveMarketSettings", { on: true, officeKey: welfare?.key, rules: "Be kind." });
+    const monaSwitches = await mkMona.call(MK, "saveMarketSettings", { on: true, officeKey: welfare?.key, rules: "Be kind." });
+    record("isolation", "market", "Only the Lead admin can switch it on (not a member, not a Moderator)", samSwitches?.ok === false && monaSwitches?.ok === false);
+    const noOffice = await ann.call(MK, "saveMarketSettings", { on: true, officeKey: "", rules: "Our Market rules: be honest and kind." });
+    const stillOff = await mkSam.call(MK, "marketHome");
+    record("sanity", "market", "The door can't be switched on until an office is chosen", noOffice?.ok === false && /office/i.test(noOffice?.error ?? "") && stillOff?.on === false, noOffice?.error ?? "");
+    const bOfficeForA = await ann.call(MK, "saveMarketSettings", { on: true, officeKey: bOffice?.key, rules: "Our Market rules: be honest and kind." });
+    record("isolation", "market", "The main church can't choose its branch's office", bOfficeForA?.ok === false);
+    const annOn = await ann.call(MK, "saveMarketSettings", { on: true, officeKey: welfare?.key, rules: "Our Market rules: be honest and kind. Porch A only." });
+    const samLook = await mkSam.call("lib/porch/porch-look.ts", "myPorchLook");
+    const samHome = await mkSam.call(MK, "marketHome");
+    record("sanity", "market", "With the Welfare office chosen, the Lead admin switches it on: the door shows and members see the rules", annOn?.ok === true && samLook?.market === true && samHome?.on === true && samHome.officeName === "Welfare Office" && /Porch A only/.test(samHome.rules ?? ""), annOn?.error ?? "");
+    const briLook = await mkBri.call("lib/porch/porch-look.ts", "myPorchLook");
+    const briHome = await mkBri.call(MK, "marketHome");
+    record("isolation", "market", "Switching it on in the main church doesn't switch it on in its branch", briLook?.market !== true && briHome?.ok === true && briHome.on === false);
+
+    // Rules first, then posts
+    const samEarly = await mkSam.call(MK, "marketSave", { kind: "sale", title: "Gas cooker", priceKind: "price", price: "UGX 150,000" });
+    record("sanity", "market", "The rules must be agreed before the first post", samEarly?.ok === false && /agree/i.test(samEarly?.error ?? ""), samEarly?.error ?? "");
+    const agreed = await mkSam.call(MK, "marketAgree");
+    const sale = await mkSam.call(MK, "marketSave", { kind: "sale", title: "Gas cooker, two burners", body: "Works well. Porch A market item.", category: "Home and furniture", priceKind: "price", price: "UGX 150,000", condition: "Good", location: "Mbarara", photos: [JPG, JPG] });
+    const service = await mkSam.call(MK, "marketSave", { kind: "service", title: "Electrician", body: "Wiring and repairs.", category: "Electrical and plumbing", location: "Mbarara" });
+    const wanted = await mkSam.call(MK, "marketSave", { kind: "wanted", title: "A school desk", neededBy: "2027-01-20", location: "Mbarara" });
+    const job = await mkSam.call(MK, "marketSave", { kind: "job", title: "Shop assistant", jobType: "Part-time", body: "Help in my shop on Saturdays.", pay: "" });
+    record("sanity", "market", "After agreeing, a member posts a sale (with photos), a service, a request and a job", agreed?.ok === true && sale?.ok === true && service?.ok === true && wanted?.ok === true && job?.ok === true, JSON.stringify([sale?.error, service?.error, wanted?.error, job?.error]));
+    const tooMany = await mkSam.call(MK, "marketSave", { kind: "sale", title: "Five photos", priceKind: "free", photos: [JPG, JPG, JPG, JPG, JPG] });
+    const jobPhoto = await mkSam.call(MK, "marketSave", { kind: "job", title: "Job with a photo", jobType: "Volunteer", body: "x", photos: [JPG] });
+    record("sanity", "market", "Up to 4 photos; jobs have none", tooMany?.ok === false && jobPhoto?.ok === false, JSON.stringify([tooMany?.ok, jobPhoto?.error]));
+    const ruthSales = await mkRuth.call(MK, "marketList", { kind: "sale" });
+    const ruthSale = (ruthSales?.posts ?? []).find((p) => p.id === sale?.id);
+    record("sanity", "market", "Another member of the church sees the post with the poster's full name, photo count and \"Member since\"", Boolean(ruthSale) && ruthSale.author.name === "Sam Seller" && ruthSale.photos.length === 2 && /\d{4}/.test(ruthSale.author.since ?? ""), JSON.stringify(ruthSale?.author ?? null));
+    const photoUrl = ruthSale?.photos?.[0]?.url ?? "";
+    const ruthPhoto = photoUrl ? await mkRuth.get(photoUrl) : { status: 0 };
+    const briPhoto = photoUrl ? await mkBri.get(photoUrl) : { status: 0 };
+    const ninaPhoto = photoUrl ? await mkNina.get(photoUrl) : { status: 0 };
+    const annPhoto = photoUrl ? await ann.get(photoUrl) : { status: 0 };
+    record("isolation", "market", "A Market photo opens for that church's member only (not the branch, not someone in no church, not with a link made for someone else)", ruthPhoto.status === 200 && briPhoto.status === 403 && ninaPhoto.status === 403 && annPhoto.status === 403, [ruthPhoto.status, briPhoto.status, ninaPhoto.status, annPhoto.status].join(","));
+    const annOwnPost = await ann.call(MK, "marketPost", { id: sale?.id });
+    const annOwnLink = annOwnPost?.post?.photos?.[0]?.url ?? "";
+    const annOwnPhoto = annOwnLink ? await ann.get(annOwnLink) : { status: 0 };
+    const briForged = annOwnLink ? await mkBri.get(annOwnLink.replace(/t=[^&]+/, "t=")) : { status: 0 };
+    record("isolation", "market", "…the church's own Lead admin gets their own link; a link with its signature removed is refused", annOwnPhoto.status === 200 && briForged.status !== 200, `${annOwnPhoto.status} / ${briForged.status}`);
+    const storage = await ann.call("lib/porch/church-storage.ts", "churchStorage");
+    record("sanity", "market", "Market photos count toward the church's storage allowance", (storage?.files ?? []).some((f) => /^Market photo: Gas cooker/.test(f.label)), JSON.stringify((storage?.files ?? []).map((f) => f.label).slice(0, 6)));
+
+    // Never across churches (including main church ↔ branch)
+    await ben.call(MK, "saveMarketSettings", { on: true, officeKey: bOffice?.key, rules: "Branch rules." });
+    await mkBri.call(MK, "marketAgree");
+    const briSale = await mkBri.call(MK, "marketSave", { kind: "sale", title: "Branch-only bicycle", priceKind: "free" });
+    const briService = await mkBri.call(MK, "marketSave", { kind: "service", title: "Branch tailor", location: "Ibanda" });
+    const briLists = await Promise.all(["service", "sale", "wanted", "job"].map((kind) => mkBri.call(MK, "marketList", { kind })));
+    const samLists = await Promise.all(["service", "sale", "wanted", "job"].map((kind) => mkSam.call(MK, "marketList", { kind })));
+    record("isolation", "market", "The branch's Market never shows the main church's posts, services or jobs", briSale?.ok === true && briLists.every((l) => l?.ok === true) && !has(briLists, "Gas cooker") && !has(briLists, "Electrician") && !has(briLists, "Shop assistant") && has(briLists, "Branch-only bicycle"));
+    record("isolation", "market", "The main church's Market never shows the branch's posts or services", samLists.every((l) => l?.ok === true) && !has(samLists, "Branch-only bicycle") && !has(samLists, "Branch tailor"));
+    const briOpensA = await mkBri.call(MK, "marketPost", { id: sale?.id });
+    const annOpensB = await ann.call(MK, "marketPost", { id: briSale?.id });
+    const benOpensA = await ben.call(MK, "marketPost", { id: job?.id });
+    record("isolation", "market", "Opening the other church's post by its number is refused both ways", briOpensA?.ok === false && annOpensB?.ok === false && benOpensA?.ok === false);
+    const briServicesOfSam = await mkBri.call(MK, "marketServicesOf", { userId: mkSam.userId });
+    const ruthServicesOfSam = await mkRuth.call(MK, "marketServicesOf", { userId: mkSam.userId });
+    record("isolation", "market", "A member's Services show on their profile for their own church only", has(ruthServicesOfSam, "Electrician") && !has(briServicesOfSam, "Electrician"));
+    const fBri = await helper("forgetful", { email: mkBri.email });
+    const fSam = await helper("forgetful", { email: mkSam.email });
+    record("isolation", "market", "Asked with no church check, the database still returns only your own church's Market rows", !has(fBri?.rows, "Gas cooker") && !has(fBri?.rows, "Porch A only") && has(fBri?.rows, "Branch-only bicycle") && !has(fSam?.rows, "Branch-only bicycle") && !has(fSam?.rows, "Branch rules"));
+    const ninaHome = await mkNina.call(MK, "marketHome");
+    const ninaList = await mkNina.call(MK, "marketList", { kind: "sale" });
+    const ninaPost = await mkNina.call(MK, "marketPost", { id: sale?.id });
+    const ninaSave = await mkNina.call(MK, "marketSave", { kind: "sale", title: "Nina's thing", priceKind: "free" });
+    record("isolation", "market", "Someone in no church sees nothing and can't post", ninaHome?.ok === false && ninaList?.ok === false && ninaPost?.ok === false && ninaSave?.ok === false && !has([ninaList, ninaPost], "Gas cooker"));
+    const briSaveInA = await mkBri.call(MK, "marketChange", { id: sale?.id, how: "close" });
+    const briContactA = await mkBri.call(MK, "marketContact", { id: sale?.id });
+    const briReportA = await mkBri.call(MK, "marketReport", { id: sale?.id, reason: "unkind" });
+    record("isolation", "market", "The branch can't close, message about or report the main church's posts", briSaveInA?.ok === false && briContactA?.ok === false && briReportA?.ok === false);
+
+    // Only the poster changes a post
+    const ruthEdits = await mkRuth.call(MK, "marketSave", { id: sale?.id, kind: "sale", title: "Ruth changed it", priceKind: "free" });
+    await mkRuth.call(MK, "marketAgree");
+    const ruthEdits2 = await mkRuth.call(MK, "marketSave", { id: sale?.id, kind: "sale", title: "Ruth changed it", priceKind: "free" });
+    const ruthCloses = await mkRuth.call(MK, "marketChange", { id: sale?.id, how: "delete" });
+    record("isolation", "market", "Only the poster can edit, close or delete a post", ruthEdits?.ok === false && ruthEdits2?.ok === false && ruthCloses?.ok === false);
+
+    // Contact only through Porchbook
+    const ruthAsks = await mkRuth.call(MK, "marketContact", { id: sale?.id });
+    const ruthThread = await mkRuth.call("lib/porch/api.ts", "getThread", { userId: mkSam.userId });
+    record("sanity", "market", "\"Message\" opens a Porchbook chat with the poster, starting with a link to the post", ruthAsks?.ok === true && ruthAsks.userId === mkSam.userId && (ruthThread?.messages ?? []).some((m) => m.body.includes(`/market?post=${sale?.id}`) && m.body.includes("Gas cooker")), JSON.stringify((ruthThread?.messages ?? []).map((m) => m.body).slice(-1)));
+    const ruthAsksAgain = await mkRuth.call(MK, "marketContact", { id: sale?.id });
+    const ruthThread2 = await mkRuth.call("lib/porch/api.ts", "getThread", { userId: mkSam.userId });
+    record("sanity", "market", "…asking again opens the same chat without repeating the opening message", ruthAsksAgain?.ok === true && (ruthThread2?.messages ?? []).filter((m) => m.body.includes(`/market?post=${sale?.id}`)).length === 1);
+    const samBell = await mkSam.call("lib/porch/notes.ts", "bellCount");
+    record("sanity", "market", "The poster's bell says someone messaged about their post", samBell?.show === true && (samBell?.market?.messages ?? 0) >= 1, JSON.stringify(samBell?.market ?? null));
+
+    // Reports go only to the chosen office
+    const noReason = await mkRuth.call(MK, "marketReport", { id: job?.id, reason: "" });
+    const ruthReports = await mkRuth.call(MK, "marketReport", { id: job?.id, reason: "pay-to-apply", details: "He asked me for 20,000 to apply." });
+    record("sanity", "market", "\"Report a problem\" needs a reason (one tap, e.g. \"Asked me to pay money to apply\") and goes to the Welfare office", noReason?.ok === false && ruthReports?.ok === true && ruthReports.officeName === "Welfare Office", JSON.stringify(ruthReports));
+    const wendyReports = await mkWendy.call(MK, "marketReports");
+    const wendyInbox = await mkWendy.call(DESK, "deskInbox", { key: welfare?.key, filter: "open" });
+    const wendyBell = await mkWendy.call("lib/porch/notes.ts", "bellCount");
+    record("sanity", "market", "The chosen office sees it in its Market reports, its requests inbox and its bell", wendyReports?.office === true && has(wendyReports, "20,000 to apply") && (wendyInbox?.requests ?? []).some((r) => r.roomName === "Market report") && (wendyBell?.market?.reports ?? 0) >= 1, JSON.stringify({ inbox: (wendyInbox?.requests ?? []).map((r) => r.roomName), bell: wendyBell?.market ?? null }));
+    const olaReports = await mkOla.call(MK, "marketReports");
+    const olaInbox = await mkOla.call(DESK, "deskInbox", { key: other?.key, filter: "open" });
+    const annReports = await ann.call(MK, "marketReports");
+    const monaReports = await mkMona.call(MK, "marketReports");
+    const benReports = await mkBenOffice.call(MK, "marketReports");
+    const olaBell = await mkOla.call("lib/porch/notes.ts", "bellCount");
+    record("isolation", "market", "No other office, admin, Moderator or the branch's office receives it", olaReports?.office === false && !has(olaReports, "20,000") && !has(olaInbox, "Market report") && annReports?.office === false && !has(annReports, "20,000") && monaReports?.office === false && !has(monaReports, "20,000") && !has(benReports, "20,000") && !(olaBell?.market?.reports > 0));
+    const wendyPost = await mkWendy.call(MK, "marketPost", { id: job?.id });
+    const ruthPostView = await mkRuth.call(MK, "marketPost", { id: job?.id });
+    record("sanity", "market", "On the post, the office's team sees the reports and its tools; members don't", wendyPost?.can?.office === true && (wendyPost?.reports ?? []).length === 1 && ruthPostView?.can?.office === false && (ruthPostView?.reports ?? []).length === 0);
+    const again = await mkRuth.call(MK, "marketReport", { id: job?.id, reason: "other", details: "again" });
+    record("sanity", "market", "The same person can't report the same post twice while it's open", again?.ok === false);
+
+    // Hide, settle
+    const ruthHides = await mkRuth.call(MK, "marketHide", { id: job?.id, hide: true });
+    const monaHides = await mkMona.call(MK, "marketHide", { id: wanted?.id, hide: true });
+    const wendyHides = await mkWendy.call(MK, "marketHide", { id: job?.id, hide: true });
+    const ruthJobs = await mkRuth.call(MK, "marketList", { kind: "job" });
+    const ruthWanted = await mkRuth.call(MK, "marketList", { kind: "wanted" });
+    const samMine = await mkSam.call(MK, "marketMine");
+    record("sanity", "market", "Moderators and the market office can hide posts (a member can't); hidden posts leave the list but the poster still sees theirs", ruthHides?.ok === false && monaHides?.ok === true && wendyHides?.ok === true && !has(ruthJobs, "Shop assistant") && !has(ruthWanted, "A school desk") && (samMine?.posts ?? []).some((p) => p.id === job?.id && p.hidden));
+    const ruthSettles = await mkRuth.call(MK, "marketSettle", { id: wendyReports?.reports?.[0]?.id, note: "x" });
+    const wendySettles = await mkWendy.call(MK, "marketSettle", { id: wendyReports?.reports?.[0]?.id, note: "We spoke to both. Thank you for telling us." });
+    const ruthMine = await mkRuth.call(DESK, "deskMine", { key: welfare?.key, id: wendyReports?.reports?.[0]?.threadId });
+    record("sanity", "market", "Only the office settles a report; the person who reported it reads the answer in their request", ruthSettles?.ok === false && wendySettles?.ok === true && (ruthMine?.request?.status === "answered" || has(ruthMine, "We spoke to both")), JSON.stringify(ruthMine?.request?.status ?? ruthMine?.error ?? null));
+
+    // Jobs posted by an office
+    const asOffice = await mkWendy.call(MK, "marketAgree").then(() => mkWendy.call(MK, "marketSave", { kind: "job", title: "Volunteer drivers", jobType: "Volunteer", body: "Drive members to the hospital.", asOffice: welfare?.key }));
+    const ruthAsOffice = await mkRuth.call(MK, "marketSave", { kind: "job", title: "Fake office job", jobType: "Volunteer", body: "x", asOffice: welfare?.key });
+    const jobsNow = await mkRuth.call(MK, "marketList", { kind: "job" });
+    const officeJob = (jobsNow?.posts ?? []).find((p) => p.id === asOffice?.id);
+    record("sanity", "market", "An office's Head can post a job shown with the office's name; a member can't post for an office", asOffice?.ok === true && officeJob?.office?.name === "Welfare Office" && ruthAsOffice?.ok === false);
+
+    // Expiry
+    await helper("marketAge", { postId: sale?.id, days: 2 });
+    await mkRuth.call(MK, "marketList", { kind: "sale" });
+    const samEnding = await mkSam.call("lib/porch/notes.ts", "bellCount");
+    record("sanity", "market", "A post ending within 3 days reminds its poster (bell)", (samEnding?.market?.ending ?? 0) >= 1, JSON.stringify(samEnding?.market ?? null));
+    await helper("marketAge", { postId: sale?.id, days: -1 });
+    const afterEnd = await mkRuth.call(MK, "marketList", { kind: "sale" });
+    const samEnded = ((await mkSam.call(MK, "marketMine"))?.posts ?? []).find((p) => p.id === sale?.id);
+    const ruthContactEnded = await mkRuth.call(MK, "marketContact", { id: sale?.id });
+    record("sanity", "market", "After 30 days a post ends: it leaves the list, can't be answered, and shows as ended to its poster", !has(afterEnd, "Gas cooker") && samEnded?.status === "ended" && ruthContactEnded?.ok === false);
+    const renew = await mkSam.call(MK, "marketChange", { id: sale?.id, how: "renew" });
+    const afterRenew = await mkRuth.call(MK, "marketList", { kind: "sale" });
+    const renewed = (afterRenew?.posts ?? []).find((p) => p.id === sale?.id);
+    const daysUp = renewed ? Math.round((Date.parse(renewed.expiresAt) - Date.now()) / 86400000) : 0;
+    record("sanity", "market", "Renew puts it back for 30 days", renew?.ok === true && Boolean(renewed) && daysUp >= 29 && daysUp <= 30, String(daysUp));
+    const sold = await mkSam.call(MK, "marketChange", { id: sale?.id, how: "close" });
+    const afterSold = await mkRuth.call(MK, "marketList", { kind: "sale" });
+    const samSold = ((await mkSam.call(MK, "marketMine"))?.posts ?? []).find((p) => p.id === sale?.id);
+    record("sanity", "market", "\"Mark as sold\" closes it", sold?.ok === true && !has(afterSold, "Gas cooker") && samSold?.status === "closed" && samSold?.closedWord === "Sold");
+    const serviceRow = ((await mkSam.call(MK, "marketMine"))?.posts ?? []).find((p) => p.id === service?.id);
+    record("sanity", "market", "Services are a directory: they don't end after 30 days", serviceRow && !serviceRow.expiresAt && serviceRow.status === "open");
+
+    // Overview and switching off
+    const annOverview = await ann.call(MK, "marketOverview");
+    const samOverview = await mkSam.call(MK, "marketOverview");
+    record("sanity", "market", "Manage → Overview shows Market activity to the Lead admin (numbers only); not to members", annOverview?.on === true && annOverview.postsThisWeek >= 4 && samOverview?.on === false);
+
+    // On screen
+    try {
+      await mkRuth.page.goto(`${BASE}/market?tab=job&post=${job?.id}`, { waitUntil: "domcontentloaded" });
+      const hiddenNote = await mkRuth.page.getByText("isn't on your church's Market any more").first().waitFor({ timeout: 60000 }).then(() => true).catch(() => false);
+      await mkRuth.page.goto(`${BASE}/market?tab=job&post=${asOffice?.id}`, { waitUntil: "domcontentloaded" });
+      const neverPay = await mkRuth.page.getByText("Applicants never pay to apply").first().waitFor({ timeout: 60000 }).then(() => true).catch(() => false);
+      const seen = (loc) => loc.first().waitFor({ timeout: 30000 }).then(() => true).catch(() => false);
+      const interested = await seen(mkRuth.page.getByRole("button", { name: "I'm interested" }));
+      const dealLine = await seen(mkRuth.page.getByText("the Welfare Office can help if something goes wrong"));
+      const officeName = await seen(mkRuth.page.locator(".mk-poster-name", { hasText: "Welfare Office" }));
+      record("sanity", "market", "On screen: a job shows \"Applicants never pay to apply\", the office's name, I'm interested and the deal line; a hidden post isn't shown", hiddenNote && neverPay && dealLine && interested && officeName, JSON.stringify({ hiddenNote, neverPay, dealLine, interested, officeName }));
+      await mkSam.page.goto(`${BASE}/market?tab=service`, { waitUntil: "domcontentloaded" });
+      const samSeesService = await mkSam.page.locator(".mk-row", { hasText: "Electrician" }).first().waitFor({ timeout: 60000 }).then(() => true).catch(() => false);
+      await mkSam.page.locator(".mk-search input").fill("tailor");
+      const noTailor = await mkSam.page.getByText("Nothing matches").first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+      await mkSam.page.goto(`${BASE}/next`, { waitUntil: "domcontentloaded" }).catch(() => undefined);
+      const door = await mkSam.page.getByText("Porch Market").first().waitFor({ timeout: 60000 }).then(() => true).catch(() => false);
+      record("sanity", "market", "On screen: the Tour has the Porch Market door; the directory lists services and search finds only this church's", samSeesService && noTailor && door, JSON.stringify({ samSeesService, noTailor, door }));
+    } catch (error) {
+      record("sanity", "market", "On screen: Porch Market", false, String(error?.message ?? error).slice(0, 160));
+    }
+    const annOff = await ann.call(MK, "saveMarketSettings", { on: false, officeKey: welfare?.key, rules: "Our Market rules: be honest and kind. Porch A only." });
+    const offList = await mkRuth.call(MK, "marketList", { kind: "service" });
+    const offLook = await mkRuth.call("lib/porch/porch-look.ts", "myPorchLook");
+    record("sanity", "market", "Switching it off hides the door and the Market (nothing is deleted)", annOff?.ok === true && offList?.ok === false && offLook?.market === false);
+    await ann.call(MK, "saveMarketSettings", { on: true, officeKey: welfare?.key, rules: "Our Market rules: be honest and kind. Porch A only." });
+  }
   const bJoiner = await person("Bea Branchjoiner", "bea@two-church.test");
   await verify(bJoiner);
   const codeBNow = (await helper("porchInfo", { name: "Porch B" })).porch?.invite_code;

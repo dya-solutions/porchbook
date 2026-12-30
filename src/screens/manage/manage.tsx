@@ -24,6 +24,9 @@ import { Reports } from "./reports";
 import { SettingsPart } from "./settings";
 import { AdminsPanel } from "./admins";
 import { TourDoors } from "./tour-doors";
+import { MarketSettingsPanel } from "./market-settings";
+import { MarketStat } from "./market-settings";
+import { ReportsList as MarketReportsList } from "@/screens/tour/market";
 
 export const SECTION_NAMES: Record<ManageSection, string> = {
   overview: "Overview",
@@ -123,12 +126,17 @@ function Dashboard({ access, asked, filter }: { access: ManageAccess; asked: Man
       <div className="mg-body" aria-label={sectionName(section, ministry)}>
         {section === "overview" ? <Overview access={access} /> : null}
         {section === "members" ? ministry ? <Followers /> : <Members access={access} filter={filter} /> : null}
-        {section === "tour" ? <TourDoors /> : null}
+        {section === "tour" ? filter === "market" ? <MarketSettingsPanel /> : <TourDoors /> : null}
         {section === "offices" ? <OfficesPart access={access} /> : null}
         {section === "public" ? <PublicPart access={access} /> : null}
         {section === "invite" ? <InviteCard inManage /> : null}
         {section === "settings" ? <SettingsPart filter={filter} access={access} /> : null}
-        {section === "reports" ? <Reports filter={filter} ministry={ministry} /> : null}
+        {section === "reports" ? (
+          <>
+            <Reports filter={filter} ministry={ministry} />
+            {ministry ? null : <MarketReportsList inManage />}
+          </>
+        ) : null}
         {section === "team" ? (
           <>
             {access.level === "lead" ? <AdminsPanel /> : null}
@@ -166,6 +174,7 @@ function Overview({ access }: { access: ManageAccess }) {
             {data?.online !== null ? <Stat number={n(data?.online)} label="Online now" hint="Showing they're here" to="/presence" /> : null}
             {data?.postsThisWeek !== null ? <Stat number={n(data?.postsThisWeek)} label="Posts this week" hint="On your porch" to="/" /> : null}
             {data?.newReports !== null && can("reports") ? <Stat number={n(data?.newReports)} label="New reports" hint={data?.newReports ? "Waiting for you" : "All handled"} section="reports" alert={Boolean(data?.newReports)} /> : null}
+            <MarketStat />
           </>
         )}
       </div>

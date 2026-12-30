@@ -8,6 +8,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { refreshData } from "@/lib/data/store";
 import { bellSeen, type BellNote, type PorchNews } from "@/lib/porch/notes";
+import type { MarketNews } from "@/lib/porch/market";
 import { CommentReports } from "@/screens/manage/comment-reports";
 import type { Post } from "@/lib/porch/model";
 import { useBackLayer } from "@/lib/porch/back-stack";
@@ -107,7 +108,8 @@ export function Bell() {
   const waiting = "waiting" in count ? Number(count.waiting ?? 0) : 0;
   const porches = "porchesWaiting" in count ? Number(count.porchesWaiting ?? 0) : 0;
   const news = "news" in count && Array.isArray(count.news) ? count.news : [];
-  const newsCount = news.reduce((n, item) => n + item.comments + item.reports, 0);
+  const market = "market" in count && count.market ? (count.market as MarketNews) : null;
+  const newsCount = news.reduce((n, item) => n + item.comments + item.reports, 0) + (market ? market.messages + market.reports + market.ending : 0);
   const total = count.unread + waiting + porches + newsCount;
   return (
     <>
@@ -123,7 +125,7 @@ export function Bell() {
         </svg>
         {total ? <b>{total > 99 ? "99+" : total}</b> : null}
       </button>
-      {open ? <BellList me={me} unread={count.unread} waiting={waiting} porches={porches} news={news} onClose={() => setOpen(false)} /> : null}
+      {open ? <BellList me={me} unread={count.unread} waiting={waiting} porches={porches} news={news} market={market} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
@@ -134,6 +136,7 @@ function BellList({
   waiting,
   porches,
   news,
+  market,
   onClose,
 }: {
   me: string;
@@ -141,6 +144,7 @@ function BellList({
   waiting: number;
   porches: number;
   news: PorchNews[];
+  market: MarketNews | null;
   onClose: () => void;
 }) {
   const notes = useBellNotes(me, true);
@@ -155,7 +159,7 @@ function BellList({
   // 24 Dec 2026: one porch you look after (its reported comments, and a way to its comments).
   const [newsFor, setNewsFor] = useState<PorchNews | null>(null);
   useBackLayer(Boolean(newsFor), () => setNewsFor(null), "porch:bell-porch-news");
-  const newComments = news.some((item) => item.comments > 0);
+  const newComments = news.some((item) => item.comments > 0) || Boolean(market?.messages);
 
   // Opening the list counts as seeing them (their dots stay until it closes).
   useEffect(() => {
@@ -256,6 +260,39 @@ function BellList({
               <span className="po-waiting-go">Open</span>
             </button>
           ))}
+          {market?.messages ? (
+            <Link to={"/market" as never} search={{ tab: "mine" } as never} className="po-bell-waiting" onClick={onClose}>
+              <span>
+                <strong>Porch Market</strong>
+                <small>
+                  {market.messages} {market.messages === 1 ? "person" : "people"} messaged you about your posts
+                </small>
+              </span>
+              <span className="po-waiting-go">Open</span>
+            </Link>
+          ) : null}
+          {market?.ending ? (
+            <Link to={"/market" as never} search={{ tab: "mine" } as never} className="po-bell-waiting" onClick={onClose}>
+              <span>
+                <strong>Porch Market</strong>
+                <small>
+                  {market.ending} of your posts {market.ending === 1 ? "ends" : "end"} within 3 days. Renew to keep {market.ending === 1 ? "it" : "them"} up
+                </small>
+              </span>
+              <span className="po-waiting-go">Renew</span>
+            </Link>
+          ) : null}
+          {market?.reports ? (
+            <Link to={"/market" as never} search={{ tab: "reports" } as never} className="po-bell-waiting" onClick={onClose}>
+              <span>
+                <strong>Market reports for the {market.officeName}</strong>
+                <small>
+                  {market.reports} {market.reports === 1 ? "report" : "reports"} to look at
+                </small>
+              </span>
+              <span className="po-waiting-go">Open</span>
+            </Link>
+          ) : null}
           {waiting ? (
             <Link to="/manage" search={{ s: "members", f: "waiting" } as never} className="po-bell-waiting" onClick={onClose}>
               <span>
@@ -294,7 +331,7 @@ function BellList({
                     })}
                   </section>
                 ))
-              ) : waiting || porches || news.length ? null : (
+              ) : waiting || porches || news.length || market ? null : (
                 <p className="po-quiet po-bell-empty">Nothing yet. When someone reacts to your posts, replies, comments or asks you something, it shows here.</p>
               )
             }

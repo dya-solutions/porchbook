@@ -1073,7 +1073,7 @@ async function findConversation(sql: Sql, me: string, other: string): Promise<nu
   return id == null ? null : num(id);
 }
 
-async function ensureConversation(sql: Sql, me: string, other: string): Promise<number> {
+export async function ensureConversation(sql: Sql, me: string, other: string): Promise<number> {
   const rows = await sql<{ id: number }>`
     insert into conversations (low_user_id, high_user_id)
     values (least(${me}, ${other}), greatest(${me}, ${other}))

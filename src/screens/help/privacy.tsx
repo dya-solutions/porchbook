@@ -86,6 +86,11 @@ export function PrivacyPage() {
             <strong>Your comments on the public porch:</strong> anyone on Porchbook who opens that post, with your username and your church (unless you hide your
             church). You can delete your own comments at any time, and anyone can report a comment to the porch's admins and Porchbook.
           </li>
+          <li>
+            <strong>Porch Market:</strong> if your church switches it on, what you post there (with your full name, photo and when you joined)
+            is seen only by your own church&apos;s members. Other churches, including your branches or main church, never see it. Photos open
+            only for your church&apos;s members. A problem you report goes only to the office your church chose for the Market.
+          </li>
           <li><strong>Your call history:</strong> only you (the person you called sees the same call in their own history).</li>
           <li>
             <strong>Who runs Porchbook:</strong> JT (John Traver Ssali), who runs Porchbook. Only he can reach the database, and only to

@@ -121,6 +121,18 @@ const NOW_TRUE_N2N3: [question: string, oldAnswers: string[], newQuestion: strin
 ];
 const ACT_AS_QUESTION: [question: string, answer: string] = ["How do I act as my ministry?","If you run a ministry, tap your picture or the porch badge at the top and choose Continue as [your ministry]. A dark bar at the top shows that you're acting as the ministry. Tap Continue as me to come back. While you act as a ministry, your church's private porch is closed, so the two never mix."];
 
+/** 24 Dec 2026: Porch Market. */
+const MARKET_FAQ: [question: string, answer: string][] = [
+  [
+    "How does Porch Market work?",
+    "If your church has switched it on, Porch Market is a door on the Tour where members support each other. Who does what: add your service or trade so others can find you (it also shows on your profile). For sale / offering: things to sell or give away, with up to 4 photos. Looking for: what you need and by when. Jobs: posted by members or a church office. Before your first post you agree to your church's Market rules. Only your own church's members see the Market: not other churches, and not your branches or main church. To answer a post, tap Message (or I'm interested for a job): it opens a Porchbook chat with a link to the post, so you never need to share your phone number. Posts stay up for 30 days and you can renew them; mark them Sold, Found it or Filled when you're done.",
+  ],
+  [
+    "What if a deal goes wrong?",
+    "Deals are between members: Porchbook and the church are not part of the deal, and nobody pays inside Porchbook. If something goes wrong, open the post and tap “Report a problem with this post or deal”. Choose what happened (for example “Asked me to pay money to apply”) and add a few words. It goes to the office your church chose for Market problems. That office can contact both people, hide the post and mark the problem settled; you'll see its answer in Offices. Remember: nobody should ever ask you to pay to apply for a job.",
+  ],
+];
+
 let ready: Promise<void> | null = null;
 export function ensure(sql: Sql) {
   if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
@@ -207,6 +219,16 @@ export function ensure(sql: Sql) {
       const there = await sql.query("select 1 from faq_items where question = $1", ["How do I add books for my members?"]);
       const last = await sql.query<{ sort: number | null }>("select max(sort) as sort from faq_items where section = 'For churches'");
       if (!there.length) await sql.query("insert into faq_items (section, question, answer, sort, needs_check) values ('For churches', $1, $2, $3, false)", ["How do I add books for my members?", "If you are one of your church's admins: open Read and, under Church books, tap Manage books (it is also in Manage → Tour). Tap Add a book, write the title and, if you like, choose a cover picture. Then upload the book as a PDF (or a Word, EPUB or text file), or tap Write pages to type it in Porchbook. On the same page you can rename a book, change its cover, move it up or down the shelf, or remove it. Members see the covers under Read → Church books and tap one to read it, full screen if they like.", Number(last[0]?.sort ?? 1000) + 1]);
+    }
+    // 24 Dec 2026: Porch Market (market.ts).
+    const market = await sql.query<{ step: string }>("insert into porch_steps (step) values ('faq-market-v1') on conflict do nothing returning step");
+    if (market.length) {
+      const last = await sql.query<{ sort: number | null }>("select max(sort) as sort from faq_items");
+      let sort = Number(last[0]?.sort ?? 1000);
+      for (const [question, answer] of MARKET_FAQ) {
+        const there = await sql.query("select 1 from faq_items where question = $1", [question]);
+        if (!there.length) await sql.query("insert into faq_items (section, question, answer, sort, needs_check) values ('Porch Market', $1, $2, $3, false)", [question, answer, ++sort]);
+      }
     }
   })().catch((error) => {
     ready = null;

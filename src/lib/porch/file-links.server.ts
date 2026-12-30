@@ -11,7 +11,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { signingSecret } from "@/lib/auth/server";
 
-export type FileKind = "chat" | "post" | "office-doc" | "note";
+export type FileKind = "chat" | "post" | "office-doc" | "note" | "market";
 
 const STRETCH = 30 * 60 * 1000;
 

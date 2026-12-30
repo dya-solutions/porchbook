@@ -4,6 +4,7 @@
 // - On my own page: change my photo, Edit profile, Your account, and the porches I run.
 // - Church admins also see a member's details, and can take down a photo that isn't right.
 
+import { ProfileServices } from "@/screens/tour/market";
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
@@ -91,6 +92,8 @@ function Person({ page, profile, me }: { page: PersonPage; profile: Profile; me:
       </section>
       {self ? <AccountCard /> : null}
       {self ? <MyPorches me={me} /> : <MemberDetails me={me} userId={profile.userId} />}
+      {/* 24 Dec 2026: their Porch Market services (their church only, while the Market is on). */}
+      <ProfileServices userId={profile.userId} />
       <section className="pp-posts" aria-label="Recent posts">
         <h2 className="pp-h2">Recent posts</h2>
         {page.posts.length === 0 ? (

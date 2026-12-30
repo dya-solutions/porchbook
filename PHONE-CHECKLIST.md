@@ -1,4 +1,4 @@
-# Phone checklist (27 checks, about 15 minutes, after every update)
+# Phone checklist (31 checks, about 20 minutes, after every update)
 
 Run this on your own Android phone, in Chrome, on the live site, after each update. The automatic tests
 can't feel these things. Write down the number of anything that goes wrong (a screen recording helps most:
@@ -54,6 +54,16 @@ git history if ever needed.)
     Porchbook running opens its guide.
 17. **Tour:** Pray plays and pauses the music. Events: open one, tap "I'm going": the count goes up at once.
 18. **Offices:** open an office, send a message under "How can we help?": it shows under your requests as Sent.
+28. **Porch Market switched on** (Lead admin): Manage → Tour → Porch Market. Saving "on" without choosing an office
+    says an office is needed; choose one (e.g. Welfare Office), keep or edit the rules, save: the Market door shows on the Tour.
+29. **Posting in the Market:** open Porch Market, tap Add. The first time it shows your church's rules with "I agree to
+    the Market rules". Post something For sale with 1–2 photos: it shows your name, photo and "Member since …", the
+    line naming the office, and the photos open full screen. Search finds it. Mark it Sold: it leaves the list.
+30. **Message and report:** on someone else's post tap Message (on a job "I'm interested"): a chat opens starting with a
+    link to the post. Report a problem with one reason: the chosen office's team sees it in Offices (its requests) and
+    Manage → Reports, and gets a bell line; nobody else does.
+31. **Files on Cloudflare R2:** after posting a photo (29), Platform → Cloudflare R2 → Refresh: R2 shows more files
+    than Blob and "still to copy" stays 0 (new files go only to R2). Old photos, books and prayer music still open.
 
 ## Manage (admins)
 19. **Manage:** each tab opens. Settings lists its 9 items and Back always returns to the list.

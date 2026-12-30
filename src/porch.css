@@ -7990,3 +7990,446 @@ li[id^="verse-"] {
 .ui-country-none {
   padding: 12px 16px;
 }
+
+/* ===================== Porch Market (24 Dec 2026: screens/tour/market.tsx) ===================== */
+.mk-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+  padding-bottom: 32px;
+}
+.mk-split,
+.mk-list-pane,
+.mk-post-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+/* A phone shows the list, or one post (its own address, so Back returns to the list). */
+.mk-split.has-post .mk-list-pane {
+  display: none;
+}
+.mk-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+}
+.mk-tabs {
+  display: flex;
+  gap: var(--gap-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.mk-tabs .ui-chip {
+  flex: none;
+}
+.mk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.mk-search {
+  flex: 1 1 220px;
+}
+.mk-category {
+  flex: 1 1 150px;
+  width: auto;
+}
+.mk-add {
+  flex: 1 1 100%;
+}
+.mk-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.mk-add-kind {
+  flex: 1 1 calc(50% - var(--gap-2));
+  min-height: var(--tap);
+}
+.mk-never-pay {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--pb-olive-tint);
+  color: var(--pb-olive-deep);
+  font-weight: 600;
+}
+html.pb-dark .mk-never-pay {
+  background: color-mix(in srgb, var(--pb-main) 30%, var(--pb-card));
+  color: var(--pb-text);
+}
+.mk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  width: 100%;
+  min-height: 76px;
+  padding: var(--gap-3);
+  border: 1px solid var(--pb-border);
+  color: var(--pb-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mk-row.is-open {
+  border-color: var(--pb-main);
+  box-shadow: inset 3px 0 0 var(--pb-main);
+}
+.mk-row:focus-visible {
+  outline: 3px solid var(--pb-main);
+  outline-offset: 2px;
+}
+.mk-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--pb-olive-tint);
+  color: var(--pb-main);
+}
+html.pb-dark .mk-thumb {
+  background: color-mix(in srgb, var(--pb-main) 30%, var(--pb-card));
+  color: var(--pb-text);
+}
+.mk-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mk-row-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mk-row-title {
+  font-weight: 700;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.mk-row-line,
+.mk-row-who {
+  color: var(--pb-quiet);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mk-row-line {
+  color: var(--pb-text);
+}
+.mk-back {
+  align-self: flex-start;
+}
+.mk-post {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.mk-post-card .ui-said {
+  margin: 0;
+}
+.mk-gallery {
+  display: grid;
+  gap: 4px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.mk-gallery.is-2,
+.mk-gallery.is-4 {
+  grid-template-columns: 1fr 1fr;
+}
+.mk-gallery.is-3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  aspect-ratio: 4 / 3;
+}
+.mk-gallery.is-3 .mk-photo:first-child {
+  grid-row: span 2;
+}
+.mk-photo {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--pb-olive-tint);
+  cursor: zoom-in;
+  aspect-ratio: 4 / 3;
+}
+.mk-gallery.is-1 .mk-photo {
+  aspect-ratio: 16 / 10;
+}
+.mk-gallery.is-3 .mk-photo {
+  aspect-ratio: auto;
+  min-height: 0;
+}
+.mk-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mk-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pb-quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+.mk-kind svg {
+  width: 16px;
+  height: 16px;
+}
+.mk-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mk-price {
+  margin: 0;
+  font: 500 22px/1.2 var(--font-title);
+  color: var(--pb-main);
+}
+html.pb-dark .mk-price {
+  color: var(--pb-text);
+}
+.mk-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--gap-2);
+  margin: 0;
+}
+.mk-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--pb-bg);
+}
+.mk-facts dt {
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+.mk-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mk-body {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.mk-poster {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding-top: var(--gap-3);
+  border-top: 1px solid var(--pb-border);
+}
+.mk-poster-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mk-poster-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.mk-contact {
+  width: 100%;
+}
+.mk-owner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border-radius: 12px;
+  background: var(--pb-bg);
+}
+.mk-owner .pp-hint {
+  margin: 0;
+}
+.mk-deal-note {
+  margin: 0;
+  color: var(--pb-quiet);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mk-report-open {
+  align-self: flex-start;
+  gap: 6px;
+}
+.mk-report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-3);
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+}
+.mk-report textarea,
+.mk-rules-edit {
+  min-height: 0;
+  padding-block: 10px;
+  resize: vertical;
+}
+.mk-office,
+.mk-reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.mk-report-card.is-settled {
+  opacity: 0.8;
+}
+.mk-report-post {
+  color: var(--pb-main);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+html.pb-dark .mk-report-post {
+  color: var(--pb-text);
+}
+.mk-rules-text {
+  white-space: pre-wrap;
+}
+.mk-agree {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: var(--tap);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mk-agree input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--pb-main);
+}
+.mk-photo-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.mk-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--pb-olive-tint);
+}
+.mk-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mk-pick .ui-iconbtn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  border-radius: 18px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+}
+.mk-pick.is-add {
+  gap: 2px;
+  align-content: center;
+  border: 2px dashed var(--pb-border);
+  background: none;
+  color: var(--pb-main);
+  font-weight: 600;
+  cursor: pointer;
+}
+html.pb-dark .mk-pick.is-add {
+  color: var(--pb-text);
+}
+.mk-pick.is-add input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.mk-pick.is-add:focus-within {
+  outline: 3px solid var(--pb-main);
+  outline-offset: 2px;
+}
+.mk-profile .ui-label.pp-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.mk-profile .ui-label.pp-group svg {
+  margin: 0;
+}
+.mk-settings .pp-actions .pp-hint {
+  flex: 1 1 220px;
+}
+@media (min-width: 600px) {
+  .mk-add {
+    flex: 0 0 auto;
+  }
+}
+/* Tablets and computers: the list and one post side by side. */
+@media (min-width: 1024px) {
+  .mk-page {
+    max-width: 72rem;
+  }
+  .mk-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .mk-split > .mk-list-pane {
+    max-width: var(--column);
+    width: 100%;
+    margin-inline: auto;
+  }
+  .mk-split.has-post {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: var(--gap-5);
+  }
+  .mk-split.has-post .mk-list-pane {
+    display: flex;
+    max-width: none;
+  }
+  /* The list is narrow beside a post: its tabs wrap rather than hide "My posts". */
+  .mk-split.has-post .mk-tabs {
+    flex-wrap: wrap;
+  }
+  /* Photos never push the post's words below the fold. */
+  .mk-gallery {
+    max-height: 26rem;
+  }
+  .mk-gallery.is-1 .mk-photo {
+    max-height: 26rem;
+  }
+  .mk-post-pane {
+    position: sticky;
+    top: var(--gap-3);
+  }
+}

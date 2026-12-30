@@ -18,6 +18,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LeadersRouteImport } from './routes/leaders'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManageRouteImport } from './routes/manage'
+import { Route as MarketRouteImport } from './routes/market'
 import { Route as MyDetailsRouteImport } from './routes/my-details'
 import { Route as PlatformRouteImport } from './routes/platform'
 import { Route as PorchAdminsRouteImport } from './routes/porch-admins'
@@ -39,6 +40,7 @@ import { Route as ApiEventFlyerRouteImport } from './routes/api/event-flyer'
 import { Route as ApiLineDeclineRouteImport } from './routes/api/line-decline'
 import { Route as ApiLineRelayRouteImport } from './routes/api/line-relay'
 import { Route as ApiLocalBlobRouteImport } from './routes/api/local-blob'
+import { Route as ApiMarketPhotoRouteImport } from './routes/api/market-photo'
 import { Route as ApiNotePictureRouteImport } from './routes/api/note-picture'
 import { Route as ApiOfficeDocRouteImport } from './routes/api/office-doc'
 import { Route as ApiPorchTestRouteImport } from './routes/api/porch-test'
@@ -116,6 +118,11 @@ const LoginRoute = LoginRouteImport.update({
 const ManageRoute = ManageRouteImport.update({
   id: '/manage',
   path: '/manage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketRoute = MarketRouteImport.update({
+  id: '/market',
+  path: '/market',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyDetailsRoute = MyDetailsRouteImport.update({
@@ -221,6 +228,11 @@ const ApiLineRelayRoute = ApiLineRelayRouteImport.update({
 const ApiLocalBlobRoute = ApiLocalBlobRouteImport.update({
   id: '/api/local-blob',
   path: '/api/local-blob',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMarketPhotoRoute = ApiMarketPhotoRouteImport.update({
+  id: '/api/market-photo',
+  path: '/api/market-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiNotePictureRoute = ApiNotePictureRouteImport.update({
@@ -399,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
+  '/market': typeof MarketRoute
   '/my-details': typeof MyDetailsRoute
   '/platform': typeof PlatformRoute
   '/porch-admins': typeof PorchAdminsRoute
@@ -420,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
   '/api/local-blob': typeof ApiLocalBlobRoute
+  '/api/market-photo': typeof ApiMarketPhotoRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/office-doc': typeof ApiOfficeDocRoute
   '/api/porch-test': typeof ApiPorchTestRoute
@@ -464,6 +478,7 @@ export interface FileRoutesByTo {
   '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
+  '/market': typeof MarketRoute
   '/my-details': typeof MyDetailsRoute
   '/platform': typeof PlatformRoute
   '/porch-admins': typeof PorchAdminsRoute
@@ -485,6 +500,7 @@ export interface FileRoutesByTo {
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
   '/api/local-blob': typeof ApiLocalBlobRoute
+  '/api/market-photo': typeof ApiMarketPhotoRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/office-doc': typeof ApiOfficeDocRoute
   '/api/porch-test': typeof ApiPorchTestRoute
@@ -530,6 +546,7 @@ export interface FileRoutesById {
   '/leaders': typeof LeadersRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
+  '/market': typeof MarketRoute
   '/my-details': typeof MyDetailsRoute
   '/platform': typeof PlatformRoute
   '/porch-admins': typeof PorchAdminsRoute
@@ -551,6 +568,7 @@ export interface FileRoutesById {
   '/api/line-decline': typeof ApiLineDeclineRoute
   '/api/line-relay': typeof ApiLineRelayRoute
   '/api/local-blob': typeof ApiLocalBlobRoute
+  '/api/market-photo': typeof ApiMarketPhotoRoute
   '/api/note-picture': typeof ApiNotePictureRoute
   '/api/office-doc': typeof ApiOfficeDocRoute
   '/api/porch-test': typeof ApiPorchTestRoute
@@ -597,6 +615,7 @@ export interface FileRouteTypes {
     | '/leaders'
     | '/login'
     | '/manage'
+    | '/market'
     | '/my-details'
     | '/platform'
     | '/porch-admins'
@@ -618,6 +637,7 @@ export interface FileRouteTypes {
     | '/api/line-decline'
     | '/api/line-relay'
     | '/api/local-blob'
+    | '/api/market-photo'
     | '/api/note-picture'
     | '/api/office-doc'
     | '/api/porch-test'
@@ -662,6 +682,7 @@ export interface FileRouteTypes {
     | '/leaders'
     | '/login'
     | '/manage'
+    | '/market'
     | '/my-details'
     | '/platform'
     | '/porch-admins'
@@ -683,6 +704,7 @@ export interface FileRouteTypes {
     | '/api/line-decline'
     | '/api/line-relay'
     | '/api/local-blob'
+    | '/api/market-photo'
     | '/api/note-picture'
     | '/api/office-doc'
     | '/api/porch-test'
@@ -727,6 +749,7 @@ export interface FileRouteTypes {
     | '/leaders'
     | '/login'
     | '/manage'
+    | '/market'
     | '/my-details'
     | '/platform'
     | '/porch-admins'
@@ -748,6 +771,7 @@ export interface FileRouteTypes {
     | '/api/line-decline'
     | '/api/line-relay'
     | '/api/local-blob'
+    | '/api/market-photo'
     | '/api/note-picture'
     | '/api/office-doc'
     | '/api/porch-test'
@@ -793,6 +817,7 @@ export interface RootRouteChildren {
   LeadersRoute: typeof LeadersRoute
   LoginRoute: typeof LoginRoute
   ManageRoute: typeof ManageRoute
+  MarketRoute: typeof MarketRoute
   MyDetailsRoute: typeof MyDetailsRoute
   PlatformRoute: typeof PlatformRoute
   PorchAdminsRoute: typeof PorchAdminsRoute
@@ -814,6 +839,7 @@ export interface RootRouteChildren {
   ApiLineDeclineRoute: typeof ApiLineDeclineRoute
   ApiLineRelayRoute: typeof ApiLineRelayRoute
   ApiLocalBlobRoute: typeof ApiLocalBlobRoute
+  ApiMarketPhotoRoute: typeof ApiMarketPhotoRoute
   ApiNotePictureRoute: typeof ApiNotePictureRoute
   ApiOfficeDocRoute: typeof ApiOfficeDocRoute
   ApiPorchTestRoute: typeof ApiPorchTestRoute
@@ -912,6 +938,13 @@ declare module '@tanstack/react-router' {
       path: '/manage'
       fullPath: '/manage'
       preLoaderRoute: typeof ManageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/market': {
+      id: '/market'
+      path: '/market'
+      fullPath: '/market'
+      preLoaderRoute: typeof MarketRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-details': {
@@ -1059,6 +1092,13 @@ declare module '@tanstack/react-router' {
       path: '/api/local-blob'
       fullPath: '/api/local-blob'
       preLoaderRoute: typeof ApiLocalBlobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/market-photo': {
+      id: '/api/market-photo'
+      path: '/api/market-photo'
+      fullPath: '/api/market-photo'
+      preLoaderRoute: typeof ApiMarketPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/note-picture': {
@@ -1305,6 +1345,7 @@ const rootRouteChildren: RootRouteChildren = {
   LeadersRoute: LeadersRoute,
   LoginRoute: LoginRoute,
   ManageRoute: ManageRoute,
+  MarketRoute: MarketRoute,
   MyDetailsRoute: MyDetailsRoute,
   PlatformRoute: PlatformRoute,
   PorchAdminsRoute: PorchAdminsRoute,
@@ -1326,6 +1367,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLineDeclineRoute: ApiLineDeclineRoute,
   ApiLineRelayRoute: ApiLineRelayRoute,
   ApiLocalBlobRoute: ApiLocalBlobRoute,
+  ApiMarketPhotoRoute: ApiMarketPhotoRoute,
   ApiNotePictureRoute: ApiNotePictureRoute,
   ApiOfficeDocRoute: ApiOfficeDocRoute,
   ApiPorchTestRoute: ApiPorchTestRoute,

@@ -32,6 +32,7 @@ export async function setupEverything(sql: Sql): Promise<void> {
     ["serve", async () => (await import("@/lib/porch/serve")).ensureServe(sql)],
     ["offices", async () => (await import("@/lib/porch/offices")).ensureOffices(sql, "")],
     ["office teams", async () => (await import("@/lib/porch/office-desk")).ensure(sql, "")],
+    ["porch market", async () => (await import("@/lib/porch/market")).ensureMarket(sql)],
     ["rhemaclip", async () => (await import("@/lib/porch/rhema")).ensureRhema(sql)],
     ["prayer music", async () => (await import("@/lib/porch/rhema")).ensurePrayer(sql)],
     ["button sound", async () => (await import("@/lib/porch/button-sound")).ensure(sql)],

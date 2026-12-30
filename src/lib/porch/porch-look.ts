@@ -25,6 +25,8 @@ export type PorchLook = {
   phaneroo: boolean;
   /** 10 Dec 2026: church or ministry, for wording ("our church" / "our ministry"). */
   kind?: "church" | "ministry";
+  /** 24 Dec 2026: Porch Market is switched on (with its office chosen) in this church (market.ts). */
+  market?: boolean;
 };
 
 /** The Tour doors a porch can switch on or off in Porch settings (Stage 4c). */
@@ -34,6 +36,8 @@ export const TOUR_DOORS = [
   { key: "groups", name: "Groups" },
   { key: "serve", name: "Serve" },
   { key: "feedback", name: "Feedback" },
+  // 24 Dec 2026: switched on in its own settings (an office must be chosen first), not with tour_off.
+  { key: "market", name: "Porch Market" },
 ] as const;
 const DOOR_KEYS = new Set<string>(TOUR_DOORS.map((door) => door.key));
 
@@ -65,6 +69,16 @@ export const myPorchLook = createServerFn({ method: "POST" })
     const theme = (THEMES.some((t) => t.id === row?.theme) ? row?.theme : DEFAULT_THEME) as ThemeId;
     const admin = row?.admin === true || row?.admin === "t";
     const phaneroo = Number(row?.id) === PHANEROO_PORCH_ID;
+    // Porch Market: on only with its office chosen (the table may not exist on a brand-new database).
+    const market = row && row.kind === "church"
+      ? await sql.query<{ on: unknown }>(
+          "select coalesce((select s.is_on and exists (select 1 from offices o where o.porch_id = s.porch_id and o.key = s.office_key and o.removed_at is null) from market_settings s where s.porch_id = $1), false) as on",
+          [row.id],
+        ).catch((error: unknown) => {
+          if (/market_settings/.test(String(error))) return [{ on: false }];
+          throw error;
+        })
+      : [{ on: false }];
     const owner = await sql.query<{ owner: unknown; mode: string | null }>(
       "select is_platform_owner($1) as owner, (select look_mode from profiles where user_id = $1) as mode",
       [context.userId],
@@ -85,6 +99,7 @@ export const myPorchLook = createServerFn({ method: "POST" })
       waiting: row?.status === "waiting",
       accent: isAccent(row?.accent) ? row.accent : DEFAULT_ACCENT,
       mode: owner[0]?.mode === "dark" ? "dark" : "light",
+      market: isTrue(market[0]?.on),
     };
   });
 
@@ -97,7 +112,7 @@ export const setTourDoors = createServerFn({ method: "POST" })
     const sql = await getSql();
     const me = await sql.query<{ admin: unknown }>("select is_porch_admin($1) as admin", [context.userId]);
     if (!isTrue(me[0]?.admin)) return { ok: false as const, error: "Only a porch admin can change the Tour." };
-    if (data.off.length >= TOUR_DOORS.length) return { ok: false as const, error: "Keep at least one door on the Tour." };
+    if (data.off.filter((key) => key !== "market").length >= TOUR_DOORS.length - 1) return { ok: false as const, error: "Keep at least one door on the Tour." };
     await sql.query(
       `insert into porch_settings (porch_id, tour_off, updated_at) values (my_porch($1), $2, now())
        on conflict (porch_id) do update set tour_off = excluded.tour_off, updated_at = now()`,

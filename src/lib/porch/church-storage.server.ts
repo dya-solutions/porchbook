@@ -19,7 +19,7 @@ export const FREE_PLAN_BYTES = 1024 * MB;
 /** 24 Dec 2026: Cloudflare R2's free plan (10 GB stored; downloads are free). */
 export const R2_FREE_BYTES = 10 * 1024 * MB;
 
-export type FileKind = "book" | "cover" | "prayer" | "photo" | "flyer" | "church" | "office" | "office-copy";
+export type FileKind = "book" | "cover" | "prayer" | "photo" | "flyer" | "church" | "office" | "office-copy" | "market";
 
 type Place = {
   kind: FileKind;
@@ -45,6 +45,8 @@ const PLACES: Place[] = [
   // page; the saved copy goes too when it is the very same file.
   { kind: "office", table: "office_pdfs", key: "office_key || '/' || part", column: "pdf", label: "'Office document (private to the team of ' || coalesce((select o.name from offices o where o.key = office_pdfs.office_key and o.porch_id = office_pdfs.porch_id), office_key) || ')'", clear: "update office_pdfs set hoo_pdf = case when hoo_pdf = pdf then null else hoo_pdf end, pdf = '', book = '' where porch_id = $1 and office_key || '/' || part = $2" },
   { kind: "office-copy", table: "office_pdfs", key: "office_key || '/' || part", column: "hoo_pdf", label: "'Office PDF (saved copy): ' || coalesce((select o.name from offices o where o.key = office_pdfs.office_key and o.porch_id = office_pdfs.porch_id), office_key) || ' · ' || part", where: "hoo_pdf is distinct from pdf", clear: "update office_pdfs set hoo_pdf = null where porch_id = $1 and office_key || '/' || part = $2 and hoo_pdf is distinct from pdf" },
+  // 24 Dec 2026: Porch Market photos (market.ts). Deleting one takes it off its post.
+  { kind: "market", table: "market_photos", key: "id", column: "data", label: "'Market photo: ' || coalesce((select p.title from market_posts p where p.id = market_photos.post_id), 'a post')", clear: "delete from market_photos where porch_id = $1 and id::text = $2" },
   { kind: "church", table: "porch_photos", key: "porch_id", column: "data", label: "'Church photo'", clear: "delete from porch_photos where porch_id = $1 and porch_id::text = $2" },
 ];
 

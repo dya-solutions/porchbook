@@ -39,8 +39,10 @@ export const DESK_ACTIONS = [
   { key: "calendar", name: "Weekly programme", hint: "What the office runs each week" },
 ] as const;
 const ACTIONS = new Set<string>(DESK_ACTIONS.map((a) => a.key));
-const REQUEST_ROOMS = ["chat", "appoint", "thanks", "letter"];
-export const deskActionName = (room: string) => DESK_ACTIONS.find((a) => a.key === room)?.name ?? "Message";
+// 24 Dec 2026: "market" holds Porch Market reports for the office the church chose (market.ts). It is
+// never an action a member picks on the office's page; a report starts it, and the member can follow up.
+const REQUEST_ROOMS = ["chat", "appoint", "thanks", "letter", "market"];
+export const deskActionName = (room: string) => (room === "market" ? "Market report" : DESK_ACTIONS.find((a) => a.key === room)?.name ?? "Message");
 
 export const TEMPLATES = [
   { key: "pastor", name: "Pastor's office", description: "Talk to the pastor, book a meeting or share a testimony", actions: ["chat", "appoint", "thanks", "letter", "calendar"] },
@@ -88,7 +90,7 @@ function soonEnough(value: string) {
 }
 /** What a request is called once it's been sent. */
 export function requestTitle(room: string) {
-  return room === "appoint" ? "Appointment request" : room === "letter" ? "Letter or document request" : room === "thanks" ? "Testimony" : "Message";
+  return room === "appoint" ? "Appointment request" : room === "letter" ? "Letter or document request" : room === "thanks" ? "Testimony" : room === "market" ? "Market report" : "Message";
 }
 
 // ---- small helpers ----------------------------------------------------------------------------
@@ -368,7 +370,8 @@ export const deskSend = createServerFn({ method: "POST" })
     await ensure(sql, context.userId);
     const me = await access(sql, context.userId, data.key);
     if (!me.office) return { ok: false as const, error: "That office isn't in your church." };
-    if (!data.room || !me.office.actions.includes(data.room)) return { ok: false as const, error: "This office doesn't offer that." };
+    const followUp = data.room === "market" && (await sql.query("select 1 from office_threads where porch_id = $1 and office_key = $2 and member_id = $3 and room = 'market'", [me.porch, data.key, context.userId])).length > 0;
+    if (!data.room || (!me.office.actions.includes(data.room) && !followUp)) return { ok: false as const, error: "This office doesn't offer that." };
     if (data.room === "appoint" && !isApptTime(data.prefTime)) return { ok: false as const, error: "Choose a preferred day and time." };
     if (data.room === "appoint" && !soonEnough(data.prefTime)) return { ok: false as const, error: "Choose a day and time that hasn't passed." };
     if ((data.room === "appoint" || data.room === "letter") && !data.subject && !data.body) return { ok: false as const, error: "Say what it's about." };
@@ -413,6 +416,40 @@ export const deskSend = createServerFn({ method: "POST" })
     await tell(sql, (assigned ?? team.map((t) => t.userId)).filter((id) => id !== context.userId), me.office.name, `${fresh ? "New" : "More on a"} ${deskActionName(data.room).toLowerCase()} from ${who}`, `/offices/${data.key}?request=${threadId}`);
     return { ok: true as const, id: threadId };
   });
+
+/**
+ * 24 Dec 2026: a Porch Market report lands in the chosen office's requests inbox as a "Market report"
+ * from the person who reported it (one conversation per person, opened again by each new report), and
+ * the office's team is told. Returns the request's id.
+ */
+export async function fileMarketReport(sql: Sql, porch: number, officeKey: string, memberId: string, subject: string, body: string): Promise<number> {
+  await ensure(sql, memberId);
+  const existing = await sql.query<{ id: number }>("select id from office_threads where porch_id = $1 and office_key = $2 and member_id = $3 and room = 'market'", [porch, officeKey, memberId]);
+  let threadId: number;
+  if (existing[0]) {
+    threadId = Number(existing[0].id);
+    await sql.query("update office_threads set status = 'open', seen_at = null, assigned_to = null, subject = $2 where id = $1", [threadId, subject]);
+  } else {
+    const made = await sql.query<{ id: number }>(
+      "insert into office_threads (porch_id, office_key, member_id, room, status, subject, pref_time) values ($1, $2, $3, 'market', 'open', $4, '') returning id",
+      [porch, officeKey, memberId, subject],
+    );
+    threadId = Number(made[0].id);
+  }
+  await sql.query("insert into office_messages (thread_id, author_id, body) values ($1, $2, $3)", [threadId, memberId, body.slice(0, 2000)]);
+  const offices = await sql.query<{ key: string; name: string; description: string; actions: unknown; head_user_id: string | null; positions: unknown }>(
+    "select key, name, description, actions, head_user_id, positions from offices where porch_id = $1 and key = $2 and removed_at is null",
+    [porch, officeKey],
+  );
+  const row = offices[0];
+  if (row) {
+    await syncHeads(sql, porch);
+    const office: Office = { key: row.key, name: row.name, description: row.description ?? "", actions: parseActions(row.actions), headUserId: row.head_user_id, positions: (row.positions && typeof row.positions === "object" ? row.positions : {}) as Office["positions"] };
+    const team = await teamOf(sql, porch, office);
+    await tell(sql, team.map((t) => t.userId).filter((id) => id !== memberId), office.name, "New Market report", `/offices/${officeKey}?request=${threadId}`);
+  }
+  return threadId;
+}
 
 type MessageRow = { id: number; author_id: string; author_name: string | null; body: string; internal: unknown; created_at: string };
 async function messagesOf(sql: Sql, threadId: number, withInternal: boolean) {

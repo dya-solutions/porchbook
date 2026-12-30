@@ -134,3 +134,4 @@ sign-in and owner check in R3; **their links become signed and short-lived in R4
 | Comments everywhere, compact porch page, ministry bell, usernames, Cloudflare R2 (switch ready, not yet on) | Done (24 Dec 2026) | `undo-24dec-r2` (CHANGES.md #65) |
 | Fix: R2's address was still on the outside-service blocked list | Done (25 Dec 2026) | `undo-25dec-r2-guard` (CHANGES.md #66) |
 | Clearer R2 connection errors (reason, and R2_ACCOUNT_ID's shape, never its value) | Done (30 Dec 2026) | `undo-30dec-r2-errors` (CHANGES.md #67) |
+| Porch Market (one church's services, for sale, looking for and jobs; reports to a chosen office) | Done (30 Dec 2026) | `undo-30dec-market` (CHANGES.md #68) |

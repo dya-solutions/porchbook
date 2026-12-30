@@ -2,7 +2,7 @@
 // a door off (nothing is deleted), move it up or down, and Edit what's behind it. Then Read → Manage books.
 
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
 import { setTourDoors, TOUR_DOORS } from "@/lib/porch/porch-look";
 import { setTourOrder } from "@/lib/porch/manage";
@@ -17,6 +17,7 @@ const DOOR_EDIT: Record<string, { to: string; search?: Record<string, string>; h
   groups: { to: "/groups", hint: "Groups and their leaders" },
   serve: { to: "/next/serve", hint: "The volunteer form and who sent it" },
   feedback: { to: "/manage", search: { s: "reports" }, hint: "Read what members sent" },
+  market: { to: "/manage", search: { s: "tour", f: "market" }, hint: "The office for problems, the rules, switch on or off" },
 };
 const DOOR_HINTS: Record<string, string> = {
   pray: "Let the porch know you're praying",
@@ -24,10 +25,12 @@ const DOOR_HINTS: Record<string, string> = {
   groups: "Fellowship and study groups",
   serve: "Volunteer in a department",
   feedback: "Tell your church what could be better",
+  market: "Services, things for sale, requests and jobs in your church",
 };
 
 export function TourDoors() {
   const look = usePorchLook();
+  const navigate = useNavigate();
   const [off, setOff] = useState<string[] | null>(null);
   const [order, setOrder] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +81,9 @@ export function TourDoors() {
         {keys.map((key, index) => {
           const door = TOUR_DOORS.find((item) => item.key === key);
           if (!door) return null;
-          const on = !off.includes(key);
+          // Porch Market has its own settings page: it can't be on without its office.
+          const market = key === "market";
+          const on = market ? look?.market === true : !off.includes(key);
           const edit = DOOR_EDIT[key];
           return (
             <li key={key} className={`ui-card mg-door${on ? "" : " is-off"}`}>
@@ -93,9 +98,9 @@ export function TourDoors() {
                 </span>
                 <span className="pp-menu-words">
                   <span className="pp-setting-name">{door.name}</span>
-                  <span className="pp-menu-hint">{on ? DOOR_HINTS[key] : "Switched off: members don't see it"}</span>
+                  <span className="pp-menu-hint">{on ? DOOR_HINTS[key] : market ? "Off: choose its office and switch it on" : "Switched off: members don't see it"}</span>
                 </span>
-                <button type="button" role="switch" aria-checked={on} aria-label={`${door.name} on the Tour`} className="pp-switch" disabled={busy} onClick={() => void toggle(key)} />
+                <button type="button" role="switch" aria-checked={on} aria-label={`${door.name} on the Tour`} className="pp-switch" disabled={busy} onClick={() => (market ? void navigate({ to: "/manage", search: { s: "tour", f: "market" } as never }) : void toggle(key))} />
               </div>
               {edit ? (
                 <Link to={edit.to as never} search={(edit.search ?? {}) as never} className="pp-menu-row mg-door-edit">

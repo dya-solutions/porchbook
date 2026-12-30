@@ -45,6 +45,11 @@ export const Route = createFileRoute("/api/porch-test")({
               ["officeNotes", "select body from office_messages"],
               ["serveForms", "select last_name, phone from serve_forms"],
               ["joinRequests", "select full_name, phone from join_requests"],
+              // 24 Dec 2026: Porch Market.
+              ["marketPosts", "select title, body from market_posts"],
+              ["marketReports", "select details from market_reports"],
+              ["marketPhotos", "select 'market-photo-' || id as id from market_photos"],
+              ["marketSettings", "select rules from market_settings"],
             ] as const) {
               out[name] = await sql.query(text).catch((error) => [`error: ${error instanceof Error ? error.message : String(error)}`]);
             }
@@ -140,6 +145,11 @@ export const Route = createFileRoute("/api/porch-test")({
                 [userId],
               );
               return json({ ok: true, userId, ...(rows[0] ?? {}) });
+            }
+            case "marketAge": {
+              // 24 Dec 2026: move a Porch Market post's end date (days from now; negative = already ended).
+              await sql.query("update market_posts set expires_at = now() + make_interval(days => $2::int), reminded_at = null where id = $1", [Number(body.postId), Number(body.days)]);
+              return json({ ok: true });
             }
             case "joinPorch": {
               const userId = await userIdOf(body.email);
