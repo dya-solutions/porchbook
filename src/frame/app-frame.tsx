@@ -30,7 +30,6 @@ import { ActAsSheet, MinistryShell } from "@/screens/sign-in/acting";
 import { BrandLoading } from "@/ui/brand-logo";
 import { WakingNote } from "@/ui/waking-note";
 import { useMyFace } from "@/screens/people/people-data";
-import { CallScreen } from "@/components/porch/call-screen";
 import { CallLayer } from "@/screens/calls/call-layer";
 import { FeedbackSheet } from "@/screens/tour/feedback";
 import { Welcome } from "@/screens/sign-in/welcome";
@@ -212,7 +211,7 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
   }, []);
 
   // ---- Calls (only where they're switched on) ----
-  // R7: the current calls or the new ones (lib/calls/choice.ts). Someone ringing reaches an open
+  // R7's calls (lib/calls/choice.ts). Someone ringing reaches an open
   // Porchbook at once through its phone alert, passed on by the service worker (sw.js).
   useEffect(() => {
     if (featureShown("calls") && user?.id) claimForCalls(user.id, user.displayName ?? "");
@@ -295,7 +294,6 @@ export function AppFrame({ children, rail }: { children: ReactNode; rail?: React
     <div className="fr-shell" style={{ ["--book-dock" as string]: showBars ? "calc(4.25rem + env(safe-area-inset-bottom))" : "0px" }}>
       {featureShown("calls") ? (
         <>
-          <CallScreen />
           <CallLayer />
         </>
       ) : null}

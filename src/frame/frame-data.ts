@@ -15,7 +15,7 @@ import { INBOX_EVENT } from "@/lib/porch/inbox-events";
 import { isDoNotDisturb, startPresence } from "@/lib/porch/presence-store";
 import { refreshMessageSound, ringForUnread } from "@/lib/porch/message-sound-play";
 import { alertsSupported, pushIsArmed } from "@/lib/porch/alerts";
-import { setEveryonesCalls, someoneRinging } from "@/lib/calls/choice";
+import { someoneRinging } from "@/lib/calls/choice";
 
 export type Seed = { displayName: string; email: string | null; imageUrl: string | null };
 
@@ -47,7 +47,6 @@ export function useUnread(user: AppUser | null, pathname: string, inCall: boolea
     const result = inbox.data;
     if (!result) return;
     if (result.ring) someoneRinging();
-    if ("calls" in result) setEveryonesCalls(result.calls === "new" ? "new" : "current");
     if (seen.current !== null && result.unread > seen.current && document.hidden && alertsSupported() && Notification.permission === "granted" && !pushIsArmed()) {
       const notice = new Notification("Porchbook", { body: "New private message", icon: "/icon-192.png?v=6", badge: "/badge-icon.png?v=6" });
       notice.onclick = () => {

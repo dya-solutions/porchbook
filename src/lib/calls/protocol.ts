@@ -1,6 +1,5 @@
 // R7 (18 Dec 2026): what two phones say to each other during a call, and how they check that nobody
-// sits in the middle. The new calls speak exactly the same language as the calls in use since Stage 8
-// (line-call.ts), so a phone on the new calls and a phone on the current calls can call each other.
+// sits in the middle. (It is the same language the Stage 8 calls spoke; those were removed on 30 Dec 2026.)
 //
 // The safety check: the caller's ring carries a "commit" (the SHA-256 of its connection certificate's
 // fingerprint). When the caller's connection details arrive, the person called checks that their

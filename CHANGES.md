@@ -2099,6 +2099,13 @@ JT: "The user experience still isn't right… Fix it properly across the WHOLE a
 - **After pictures:** `../after-market/`, `../after-market-report/` and `../after-market-2/` (phone, tablet and computer, Light and Dark).
 - **Undo point:** tag `undo-30dec-market`.
 
+### 69. The usual (Stage 8) calls removed (30 Dec 2026)
+- **Why:** everyone has used the new calls (R7) since 22 Dec 2026, and JT had no call problems, so the way back is no longer needed.
+- **Removed:** `src/lib/porch/line-call.ts` (the old call engine), `src/components/porch/call-screen.tsx`, `call-screen.css`, `call-tones.ts` and `call-icons.tsx` (its screen), the Platform page's **Calls** switch (Usual calls / New calls) with `src/lib/calls/choice-api.ts` and `choice.server.ts`, the switch in the message check, the `/calls?try=…` links (old links still open the Calls page; the word is ignored), and the "trying the new calls" note on the Calls page.
+- **Kept:** the new calls (`src/lib/calls/`, `src/screens/calls/`), the shared call line on the server (`line-server.server.ts`, `/api/line-relay`, `/api/line-decline`, `/api/ring`), call history, and every table (`platform_flags` is now made by `src/lib/porch/platform-flags.server.ts`, because it also holds the update stamp). Nothing removed from the database. The calls script line in `public/porchbook-state.md` is untouched.
+- **Tests:** two-church test **767 passed, 0 failed** (two old-calls checks retired, one added): a real call on the new calls connects and ending it closes both screens; a new check that the old calls code, the Platform switch and the message check's switch are gone; the mixed old/new call and the switch checks are retired. The Stage 8 call check now uses Ann's one tab, as on a phone (with two tabs open, a ring goes to whichever tab checks first). npm test 44 + 2; build and type check clean.
+- **Undo point:** tag `undo-30dec-old-calls`.
+
 ## Approved for the redesign stage
 
 These were approved by the owner on 2026-11-18. Both went against `public/porchbook-state.md` (BUILD-BRIEF.md now wins).

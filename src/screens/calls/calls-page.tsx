@@ -7,7 +7,6 @@ import { BellRing, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, Video } fr
 import { useData } from "@/lib/data/use-data";
 import { myCalls } from "@/lib/porch/call-history";
 import { alertPermission, enableAlerts } from "@/lib/porch/alerts";
-import { choosePhoneCalls, phoneChoice, useActiveCalls } from "@/lib/calls/choice";
 import { act } from "@/ui/act";
 import { CardShapes, EmptyNote, Face, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
@@ -168,21 +167,6 @@ function CallAlerts({ seed }: { seed: ReturnType<typeof useMe>["seed"] }) {
   );
 }
 
-/** Shown only on a phone trying the new calls on its own (/calls?try=new). */
-function TryingNewCalls() {
-  const active = useActiveCalls();
-  const own = phoneChoice();
-  if (own !== "new" || active !== "new") return null;
-  return (
-    <div className="ui-card cl-trying" role="note">
-      <p>This phone is trying the new calls (being tested).</p>
-      <button type="button" className="ui-btn is-quiet" onClick={() => choosePhoneCalls(null)}>
-        Use the usual calls
-      </button>
-    </div>
-  );
-}
-
 export function CallsPage() {
   const me = useMe();
   const history = useData(me.id ? `calls:history:${me.id}` : null, () => myCalls(), { what: "your calls" });
@@ -199,7 +183,6 @@ export function CallsPage() {
   return (
     <div className="pp-column cl-page">
       <h1 className="pp-h1">Calls</h1>
-      <TryingNewCalls />
       <DoNotDisturb />
       <CallAlerts seed={me.seed} />
       <label className="pp-search cl-search">

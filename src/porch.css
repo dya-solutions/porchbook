@@ -6758,10 +6758,8 @@ html.pb-dark .cl-bar { background: #3f4f22; }
 
 /* The Calls page */
 .cl-page { display: flex; flex-direction: column; gap: var(--gap-3); }
-.cl-quiet, .cl-alerts, .cl-trying { padding: var(--gap-3) var(--gap-4); display: flex; flex-direction: column; gap: var(--gap-2); }
+.cl-quiet, .cl-alerts { padding: var(--gap-3) var(--gap-4); display: flex; flex-direction: column; gap: var(--gap-2); }
 .cl-alerts-btn { align-self: flex-start; }
-.cl-trying { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; border-color: var(--pb-accent); }
-.cl-trying p { margin: 0; flex: 1 1 14rem; }
 .cl-search { margin: 0; }
 .cl-open { background: none; border: none; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .cl-count { color: var(--pb-quiet); font-weight: 400; }

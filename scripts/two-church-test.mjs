@@ -2295,7 +2295,9 @@ try {
   if (c8_verified?.ok !== true) console.log(`    Ann's email confirm: ${JSON.stringify(c8_verified).slice(0, 160)}`);
   // …and the app then asks for her church details (full name, phone, city).
   await ann.call("lib/porch/membership.ts", "saveMyDetails", { fullName: "Ann Admin", phone: "+256700000098", city: "Mbarara" });
-  const c8_annPage = await ann.context.newPage();
+  // 30 Dec 2026: Ann's own tab, as on one phone. (With only the new calls left, a ring goes to whichever
+  // of a person's open Porchbook tabs checks first; the old calls joined from an open Calls page.)
+  const c8_annPage = ann.page;
   const c8_abePage = await abe.context.newPage();
   let c8_connected = false;
   let c8_note = "";
@@ -2333,15 +2335,14 @@ try {
     }
   }
   record("sanity", "calls", `A real call from the Calls page connects (Abe to Ann, pretend microphone)${c8_note ? `: ${c8_note}` : ""}`, c8_connected);
-  await c8_annPage.close();
   await c8_abePage.close();
 
   // ---------------- R7 (18 Dec 2026): the new calls, beside the usual ones ----------------
   console.log("\nR7: the new calls");
   const r7_state = (p) => p.evaluate(() => document.querySelector("[data-call-state]")?.getAttribute("data-call-state") ?? "");
-  const r7_try = async (p, choice) => {
-    await p.goto(BASE + "/calls?try=" + choice, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
-    await p.waitForFunction(() => location.search === "" || !location.search.includes("try="), null, { timeout: 30000 }).catch(() => {});
+  // 30 Dec 2026: only the new calls are left, so each phone simply opens the Calls page.
+  const r7_try = async (p) => {
+    await p.goto(BASE + "/calls", { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
     await p.waitForTimeout(1500);
   };
   // One real call: Abe calls Ann; Ann answers; both screens say connected; Abe ends it.
@@ -2372,7 +2373,6 @@ try {
     record("sanity", "calls", label + (note ? ": " + note : ""), connected && after.every((st) => st === "" || st === "ended"), JSON.stringify(after));
   };
   await r7_call("new", "new", "R7: a real call on the new calls connects (Abe to Ann), and ending it closes both screens");
-  await r7_call("new", "current", "R7: a phone on the new calls and a phone on the usual calls can call each other (they connect)");
 
   // Someone ringing reaches an open Porchbook at once: the phone alert is passed on by the service worker
   // (here the same signal is given by hand); Ann is on the Tour, so the call shows as a banner.
@@ -2416,15 +2416,12 @@ try {
     record("sanity", "calls", "R7: an open Calls page asks the call line nothing while nobody calls (the database can sleep)", asked.length === 0, asked.slice(0, 3).join(" "));
     await r7_try(p, "everyone");
   }
-  await r7_try(ann.page, "everyone");
-
-  // The Platform page's switch: owners only; phones learn it with their message check.
-  const r7_annSwitch = await ann.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "new" });
-  const r7_oliveNew = await olive.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "new" });
-  const r7_abeSees = await abe.call("lib/porch/api.ts", "inboxUnread");
-  const r7_oliveBack = await olive.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "current" });
-  const r7_abeBack = await abe.call("lib/porch/api.ts", "inboxUnread");
-  record("sanity", "calls", "R7: only a platform owner switches everyone's calls; phones learn it with their message check, and switching back works", r7_annSwitch?.ok !== true && r7_oliveNew?.ok === true && r7_abeSees?.calls === "new" && r7_oliveBack?.ok === true && r7_abeBack?.calls === "current", JSON.stringify({ ann: r7_annSwitch?.ok, olive: r7_oliveNew?.ok, sees: r7_abeSees?.calls, back: r7_abeBack?.calls }));
+  // 30 Dec 2026 (JT): the usual calls (Stage 8) are removed; only the new calls are left.
+  const r7_fs = await import("node:fs");
+  const r7_oldFiles = ["src/lib/porch/line-call.ts", "src/components/porch/call-screen.tsx", "src/lib/calls/choice-api.ts", "src/lib/calls/choice.server.ts"].filter((f) => r7_fs.existsSync(join(ROOT, f)));
+  const r7_abeInbox = await abe.call("lib/porch/api.ts", "inboxUnread");
+  const r7_oliveOld = await olive.call("lib/calls/choice-api.ts", "chooseCalls", { engine: "current" }).catch(() => null);
+  record("sanity", "calls", "The usual calls are gone: their code, the Platform switch and the message check's switch (only the new calls are left)", r7_oldFiles.length === 0 && r7_abeInbox && !("calls" in r7_abeInbox) && r7_oliveOld?.ok !== true, JSON.stringify({ files: r7_oldFiles, inbox: r7_abeInbox, old: r7_oliveOld?.ok }));
   const r7_sw = readFileSync(join(ROOT, "public", "sw.js"), "utf8");
   record("sanity", "calls", "R7: the service worker passes a call alert straight to an open Porchbook", r7_sw.includes("porch-ring") && r7_sw.includes("postMessage"));
 
@@ -2473,7 +2470,7 @@ try {
     : ["no build"];
   record("sanity", "outside", `The built app's code holds no build details (Git name, login, commit messages) (${o8EnvHits.join(", ") || "none found"})`, o8EnvHits.length === 0);
   // The app's own source: no creator address written in as a default.
-  const o8Source = ["src/lib/porch/line-call.ts", "src/routes/api/line-relay.ts", "src/lib/porch/guard.server.ts", "src/lib/porch/trouble.ts"].map((f) => readFileSync(join(ROOT, f), "utf8"));
+  const o8Source = ["src/lib/calls/engine.ts", "src/lib/calls/line.ts", "src/routes/api/line-relay.ts", "src/lib/porch/guard.server.ts", "src/lib/porch/trouble.ts"].map((f) => readFileSync(join(ROOT, f), "utf8"));
   record("sanity", "outside", "No creator address is written into the calls, sound, blocked-attempts or Feedback code", o8Source.every((text) => !/(?:https?|wss?):\/\/[^"'`\s]*(onrender\.com|formsubmit\.co)/.test(text)));
 
   // ---------------- 8 Dec 2026: brand sweep ----------------

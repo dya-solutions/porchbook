@@ -1200,9 +1200,7 @@ export const inboxUnread = createServerFn({ method: "POST" })
     // Stage 8: is someone ringing this person? Then the app joins the call line to show the call.
     const { shown } = await import("@/lib/porch/on-hold");
     const ring = shown("calls") ? await (await import("@/lib/porch/line-server.server")).ringingFor(sql, context.userId) : false;
-    // R7: which calls this phone uses (the Platform page's switch; read at most once a minute).
-    const calls = shown("calls") ? await (await import("@/lib/calls/choice.server")).callsEngine(sql).catch(() => "current" as const) : ("current" as const);
-    return { unread: num(rows[0]?.n), ring, calls };
+    return { unread: num(rows[0]?.n), ring };
   });
 
 export const getThread = createServerFn({ method: "POST" })
