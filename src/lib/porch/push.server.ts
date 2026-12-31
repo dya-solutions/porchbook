@@ -251,6 +251,19 @@ export async function notifyPeople(
  * where the caller's ring arrives once their phone joins the line.
  * Returns how many of their devices were reached.
  */
+/**
+ * 31 Dec 2026: the call was answered or declined on another screen, or the caller stopped. Any call
+ * alert still showing on this person's other phones and computers is replaced by a quiet one.
+ */
+export async function notifyCallOver(sql: Sql, recipientId: string, callerId: string, word: "answered" | "declined" | "missed"): Promise<void> {
+  if (!recipientId || recipientId === callerId) return;
+  const rows = await subscriptions(sql, recipientId, true);
+  if (!rows.length) return;
+  const name = await personName(sql, callerId);
+  const body = word === "missed" ? "Missed call" : word === "answered" ? "Call answered" : "Call declined";
+  await deliver(sql, rows, JSON.stringify({ title: name, body, url: "/calls", tag: "porch-line-call", callOver: true }));
+}
+
 export async function notifyLineCall(sql: Sql, recipientId: string, senderId: string, video = false): Promise<number> {
   if (!recipientId || recipientId === senderId) return 0;
   const name = await personName(sql, senderId);

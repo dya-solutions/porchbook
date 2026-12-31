@@ -109,6 +109,10 @@ export function PrivacyPage() {
           <li>So your church knows who its members are and how to reach them.</li>
           <li>To show what you share to the people you shared it with.</li>
           <li>To stop misuse, such as someone sending floods of emails or trying to see another church's information.</li>
+          <li>
+            To count how Porchbook is used: <strong>numbers only</strong>, per day and per church (for example how many people were active
+            or how many posts, messages and calls there were). Never what anyone wrote or said, and no outside analytics companies.
+          </li>
         </ul>
       </Section>
 

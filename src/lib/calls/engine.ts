@@ -10,7 +10,7 @@
 // - The screens (screens/calls/) only read `useCalls()` and call the actions below.
 import { useSyncExternalStore } from "react";
 import { after, every } from "@/lib/data/live";
-import { phoneGet, phoneSet } from "@/lib/data/phone";
+import { phoneSet } from "@/lib/data/phone";
 import { reportProblem } from "@/lib/data/problems";
 import { refreshData } from "@/lib/data/store";
 import { Line } from "./line";
@@ -176,15 +176,11 @@ function sendPeer(s: Slot, type: string, extra: Partial<LineMessage> = {}) {
 
 /**
  * Someone is ringing this person (a phone alert passed on by the service worker, or the message check):
- * join the line here, where the ring is waiting. Another open Porchbook of this person that is already
- * on the line keeps it (so it isn't pushed off), unless this one is the one on screen.
+ * join the line here, where the ring is waiting. 31 Dec 2026: every open Porchbook of this person joins
+ * and rings (phone, computer, a second tab); answering or declining on one stops the others ("taken").
  */
 export function ringNow() {
   if (!me || slot || line?.isOpen || opening) return;
-  // The Porchbook the person is looking at rings; another open one waits if one is already on the line.
-  const looking = typeof document !== "undefined" && document.visibilityState === "visible" && document.hasFocus();
-  const alive = phoneGet<number>("calls:alive") ?? 0;
-  if (!looking && Date.now() - alive < 20_000) return;
   void openLine();
 }
 
@@ -386,11 +382,20 @@ async function onMessage(m: LineMessage) {
 async function handle(m: LineMessage) {
   if (m.type === "presence") return rerangIfBack(m);
   if (m.type === "ring") {
+    // The same call ringing again (the caller saw this person come back): this screen already has it.
+    if (slot?.id === m.callId) return;
     if (slot) {
       line?.send({ type: "busy", to: m.from, callId: m.callId });
       return;
     }
     return incoming(m);
+  }
+  if (m.type === "taken") {
+    // Answered or declined on another screen of this person (or that screen answered a moment
+    // sooner, "lost"): stop ringing here, quietly.
+    const ringing = slot;
+    if (ringing && ringing.role === "callee" && ringing.id === m.callId && (!ringing.accepted || m.lost === true)) finish(ringing, "replaced");
+    return;
   }
   const s = slot;
   if (!s || m.callId !== s.id || m.from !== s.peer) return;

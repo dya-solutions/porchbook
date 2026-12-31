@@ -44,6 +44,7 @@ export async function setupEverything(sql: Sql): Promise<void> {
     ["password codes", async () => (await import("@/lib/porch/forgot-password")).ensure(sql)],
     ["call line", async () => (await import("@/lib/porch/line-server.server")).ensureLine(sql)],
     ["old call rings", async () => (await import("@/lib/porch/call-ask")).ensureCallRing(sql)],
+    ["activity counts", async () => (await import("@/lib/porch/activity.server")).ensureActivity(sql)],
     ["platform flags", async () => (await import("@/lib/porch/platform-flags.server")).ensurePlatformFlags(sql)],
   ];
   for (const [name, run] of steps) {

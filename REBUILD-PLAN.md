@@ -136,3 +136,4 @@ sign-in and owner check in R3; **their links become signed and short-lived in R4
 | Clearer R2 connection errors (reason, and R2_ACCOUNT_ID's shape, never its value) | Done (30 Dec 2026) | `undo-30dec-r2-errors` (CHANGES.md #67) |
 | Porch Market (one church's services, for sale, looking for and jobs; reports to a chosen office) | Done (30 Dec 2026) | `undo-30dec-market` (CHANGES.md #68) |
 | The usual (Stage 8) calls removed; only the new calls are left | Done (30 Dec 2026) | `undo-30dec-old-calls` (CHANGES.md #69) |
+| Platform dashboard, a Lead admin's church numbers, daily activity counting; calls ring in every open place | Done (31 Dec 2026) | `undo-31dec-dashboard` (CHANGES.md #70) |

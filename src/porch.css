@@ -8431,3 +8431,226 @@ html.pb-dark .mk-pick.is-add {
     top: var(--gap-3);
   }
 }
+
+/* ===================== Dashboards (31 Dec 2026: screens/platform/dashboard.tsx, manage/church-numbers.tsx, ui/chart.tsx) ===================== */
+.pf-tabs {
+  margin-bottom: var(--gap-2);
+}
+.pd-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.pd-board .pp-h2 {
+  margin-top: var(--gap-3);
+}
+.mg-numbers {
+  margin-top: var(--gap-3);
+}
+.pd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+}
+.pd-head .pp-hint {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+.pd-warn {
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* Bars per day: a fixed-height drawing area (no words inside it), words below. */
+.gr-chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+}
+.gr-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--pb-border);
+}
+.gr-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+.gr-bar {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--pb-main);
+}
+.gr-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+
+/* How much of a free limit is used. */
+.gr-meter {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--pb-olive-tint);
+  overflow: hidden;
+}
+.gr-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--pb-main);
+}
+.gr-meter.is-warn > span {
+  background: var(--danger);
+}
+
+/* Named numbers with a bar each. */
+.gr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.gr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name n" "bar bar";
+  align-items: center;
+  column-gap: var(--gap-3);
+  row-gap: 4px;
+}
+.gr-row-name {
+  grid-area: name;
+  color: var(--pb-text);
+  font-size: 15px;
+}
+.gr-row-n {
+  grid-area: n;
+  color: var(--pb-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gr-row-note {
+  color: var(--pb-quiet);
+  font-weight: 400;
+}
+.gr-row-bar {
+  grid-area: bar;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pb-olive-tint);
+  overflow: hidden;
+}
+.gr-row-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--pb-main);
+}
+
+/* Free limits. */
+.pd-limits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
+.pd-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Every porch: each porch a small card on a phone, a table from tablet size up. */
+.pd-table-card {
+  padding: var(--gap-2) var(--gap-4);
+}
+.pd-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--pb-text);
+  font-size: 15px;
+}
+.pd-table thead {
+  display: none;
+}
+.pd-table tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px var(--gap-3);
+  padding: var(--gap-3) 0;
+  border-bottom: 1px solid var(--pb-border);
+}
+.pd-table tbody tr:last-child {
+  border-bottom: 0;
+}
+.pd-table th[scope="row"] {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-weight: 400;
+}
+.pd-table td {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+.pd-table td::before {
+  content: attr(data-label);
+  color: var(--pb-quiet);
+  font-size: 13px;
+}
+@media (min-width: 768px) {
+  .pd-table thead {
+    display: table-header-group;
+  }
+  .pd-table tr {
+    display: table-row;
+  }
+  .pd-table th,
+  .pd-table td {
+    display: table-cell;
+    padding: var(--gap-2) var(--gap-2);
+    border-bottom: 1px solid var(--pb-border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .pd-table thead th {
+    color: var(--pb-quiet);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .pd-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  .pd-table td::before {
+    content: none;
+  }
+  .pd-table th[scope="row"] .pp-row-name,
+  .pd-table th[scope="row"] .pp-row-sub {
+    display: block;
+  }
+}
+@media (min-width: 768px) {
+  .pd-board .mg-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

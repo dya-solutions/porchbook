@@ -47,7 +47,7 @@ export type ManageAccess = {
 };
 
 /** Who you are managing as, and what you may see. Nobody without a level or an office sees anything. */
-async function accessOf(sql: Sql, userId: string): Promise<ManageAccess> {
+export async function accessOf(sql: Sql, userId: string): Promise<ManageAccess> {
   const none: ManageAccess = { ok: false, porch: null, acting: false, level: null, offices: [], sections: [] };
   const acting = await sql.query<{ id: number | null }>(
     "select acting_porch_id as id from profiles where user_id = $1 and acting_porch_id is not null and can_act_as($1, acting_porch_id)",

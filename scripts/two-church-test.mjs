@@ -27,7 +27,7 @@ const require = createRequire(join(ROOT, "package.json"));
 const { chromium } = require("playwright");
 
 /** Areas already made private (Stage 3 adds to this list, one area at a time). */
-const AREAS_DONE = ["market", "branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional"];
+const AREAS_DONE = ["dashboard", "market", "branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional"];
 
 const PORT = 8090;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -2282,6 +2282,39 @@ try {
   const c8_first = (c8_abeHist?.calls ?? []).find((c) => c.id === c8_id1);
   record("sanity", "calls", "Abe's call history shows his call with Ann (answered, then ended) and the Do-not-disturb one", c8_first?.status === "ended" && c8_first?.withName === "Ann Admin" && (c8_abeHist?.calls ?? []).some((c) => c.id === c8_id3 && c.status === "dnd"));
   record("isolation", "calls", "Ben's call history shows none of Abe and Ann's calls", !JSON.stringify(c8_benHist ?? {}).match(/Ann Admin|Abe Member|t8-.*-1/));
+  // 31 Dec 2026: Porchbook open in two places rings in both; the first to answer takes the call, and
+  // the other stops. Declining on one stops the other too.
+  const c8_ann2 = await line(ann, { op: "register" });
+  const c8_id4 = `t8-${Date.now()}-4`;
+  await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "ring", to: ann.userId, callId: c8_id4, video: false, commit: "x" }] });
+  const c8_one = await line(ann, { op: "poll", session: c8_ann.session });
+  const c8_two = await line(ann, { op: "poll", session: c8_ann2.session });
+  const c8_rings = (reply) => (reply?.messages ?? []).some((m) => m.type === "ring" && m.callId === c8_id4);
+  record("sanity", "calls", "Ann has Porchbook open in two places: both still on the line, and the call rings in both", Boolean(c8_ann2.session) && c8_rings(c8_one) && c8_rings(c8_two), JSON.stringify([types(c8_one), types(c8_two)]));
+  await line(ann, { op: "send", session: c8_ann2.session, message: [{ type: "accept", to: abe.userId, callId: c8_id4, fp: "BB" }] });
+  const c8_late = await line(ann, { op: "send", session: c8_ann.session, message: [{ type: "accept", to: abe.userId, callId: c8_id4, fp: "CC" }] });
+  const c8_abeAccepts = await line(abe, { op: "poll", session: c8_abe.session });
+  const c8_lateTaken = (c8_late?.messages ?? []).filter((m) => m.type === "taken" && m.callId === c8_id4);
+  record("sanity", "calls", "Answering in one place stops the other: it's told the call was taken (and a late answer there changes nothing)", c8_lateTaken.length >= 1 && c8_lateTaken.some((m) => m.lost === true), JSON.stringify(c8_late).slice(0, 200));
+  const c8_accepts = (c8_abeAccepts?.messages ?? []).filter((m) => m.type === "accept" && m.callId === c8_id4);
+  record("sanity", "calls", "Abe gets exactly one answer, from the place that answered first", c8_accepts.length === 1 && c8_accepts[0].fp === "BB", JSON.stringify(c8_accepts));
+  await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "offer", to: ann.userId, callId: c8_id4, sdp: "v=0 for the answering screen" }] });
+  const c8_oneAfter = await line(ann, { op: "poll", session: c8_ann.session });
+  const c8_twoAfter = await line(ann, { op: "poll", session: c8_ann2.session });
+  record("sanity", "calls", "After answering, the call talks only to the place that answered", JSON.stringify(c8_twoAfter).includes("for the answering screen") && !JSON.stringify(c8_oneAfter).includes("for the answering screen"));
+  const c8_noRing = await ann.call("lib/porch/api.ts", "inboxUnread");
+  record("sanity", "calls", "Once answered, Ann's other places stop being told someone is ringing", c8_noRing?.ring !== true);
+  await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "hangup", to: ann.userId, callId: c8_id4 }] });
+  await line(ann, { op: "poll", session: c8_ann2.session });
+  const c8_id5 = `t8-${Date.now()}-5`;
+  await line(abe, { op: "send", session: c8_abe.session, message: [{ type: "ring", to: ann.userId, callId: c8_id5, video: false, commit: "x" }] });
+  await line(ann, { op: "poll", session: c8_ann2.session });
+  await line(ann, { op: "send", session: c8_ann.session, message: [{ type: "decline", to: abe.userId, callId: c8_id5 }] });
+  const c8_twoDeclined = await line(ann, { op: "poll", session: c8_ann2.session });
+  const c8_abeDeclined = await line(abe, { op: "poll", session: c8_abe.session });
+  const c8_stillRing = await ann.call("lib/porch/api.ts", "inboxUnread");
+  record("sanity", "calls", "Declining in one place stops the ringing in the other, and the caller is told once", (c8_twoDeclined?.messages ?? []).some((m) => m.type === "taken" && m.callId === c8_id5) && (c8_abeDeclined?.messages ?? []).filter((m) => m.type === "decline" && m.callId === c8_id5).length === 1 && c8_stillRing?.ring !== true);
+  await line(ann, { op: "leave", session: c8_ann2.session });
   for (const [who, reg] of [[abe, c8_abe], [ann, c8_ann], [ben, c8_ben]]) await line(who, { op: "leave", session: reg.session });
 
   // A real call through the app: Abe calls Ann from the Calls page; Ann answers; they connect.
@@ -2336,6 +2369,48 @@ try {
   }
   record("sanity", "calls", `A real call from the Calls page connects (Abe to Ann, pretend microphone)${c8_note ? `: ${c8_note}` : ""}`, c8_connected);
   await c8_abePage.close();
+
+  // 31 Dec 2026 (JT): Ann has Porchbook open in two tabs. Abe calls: both ring; Ann answers in one;
+  // the other stops ringing.
+  {
+    const tabOne = ann.page;
+    const tabTwo = await ann.context.newPage();
+    const caller = await abe.context.newPage();
+    let note = "";
+    let bothRang = false;
+    let otherStopped = false;
+    let connected = false;
+    const callState = (p) => p.evaluate(() => document.querySelector("[data-call-state]")?.getAttribute("data-call-state") ?? "").catch(() => "?");
+    const ringing = (p) => p.getByRole("button", { name: /^Accept|Answer/ }).first();
+    try {
+      await new Promise((r) => setTimeout(r, 32000)); // the last call's line closes 30 seconds after it
+      await tabOne.goto(`${BASE}/calls`, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await tabTwo.goto(`${BASE}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await tabTwo.waitForTimeout(5000);
+      await caller.goto(`${BASE}/calls?to=${encodeURIComponent(ann.userId)}&name=Ann%20Admin`, { waitUntil: "domcontentloaded", timeout: 120000 });
+      await ringing(tabOne).waitFor({ timeout: 45000 });
+      await ringing(tabTwo).waitFor({ timeout: 45000 });
+      bothRang = true;
+      await ringing(tabOne).click({ timeout: 8000, force: true });
+      for (let i = 0; i < 30 && !(otherStopped && connected); i += 1) {
+        await tabTwo.waitForTimeout(1000);
+        otherStopped = (await ringing(tabTwo).count()) === 0 && (await callState(tabTwo)) === "";
+        connected = (await callState(tabOne)) === "connected" && (await callState(caller)) === "connected";
+      }
+      const end = caller.getByRole("button", { name: /^End/ }).first();
+      if (await end.count()) await end.click({ timeout: 8000, force: true }).catch(() => {});
+    } catch (error) {
+      note = String(error).slice(0, 160);
+      for (const [label, p] of [["ANN 1", tabOne], ["ANN 2", tabTwo], ["ABE", caller]]) {
+        const text = await p.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)).catch(() => "?");
+        console.log(`    ${label}: ${text}`);
+      }
+    }
+    record("sanity", "calls", `Porchbook open in two tabs: the call rings in both${note ? `: ${note}` : ""}`, bothRang);
+    record("sanity", "calls", "Answering in one tab stops the ringing in the other, and the call connects in the tab that answered", bothRang && otherStopped && connected, JSON.stringify({ otherStopped, connected }));
+    await tabTwo.close();
+    await caller.close();
+  }
 
   // ---------------- R7 (18 Dec 2026): the new calls, beside the usual ones ----------------
   console.log("\nR7: the new calls");
@@ -3334,6 +3409,10 @@ try {
     await rep.pg.close().catch(() => {});
     // Platform: the owner's page; anyone else is refused (by the server, and the page says so).
     const oliveP = await open(olive, "/platform", ".pf-page .pp-h2");
+    // 31 Dec: Platform opens on the Dashboard; the porches and tools are behind the second tab.
+    await oliveP.pg.getByRole("button", { name: /Porches and tools/ }).first().click().catch(() => {});
+    await oliveP.pg.waitForFunction(() => ["Waiting for approval", "All porches", "Assign a Lead admin", "Blocked attempts", "Storage"].every((w) => document.body.innerText.includes(w)), null, { timeout: 45000 }).catch(() => {});
+    oliveP.text = await oliveP.pg.evaluate(() => document.body.innerText).catch(() => oliveP.text);
     record("sanity", "approval", "R6 Platform: the owner sees Waiting for approval, All porches, Assign a Lead admin, Blocked attempts and Storage", ["Waiting for approval", "All porches", "Assign a Lead admin", "Blocked attempts", "Storage"].every((w) => oliveP.text.includes(w)), oliveP.text.slice(0, 200));
     await oliveP.pg.close().catch(() => {});
     const annP = await open(ann, "/platform", ".ui-empty-card, .pf-page .pp-h2");
@@ -4327,6 +4406,105 @@ try {
   }
 
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------
+  // ---------------- 31 Dec 2026: daily activity counting and the dashboards ----------------
+  console.log("\nDashboards (31 Dec 2026)");
+  {
+    const AC = "lib/porch/activity.ts";
+    // A call that the test copy's page loses (a passing loading glitch) is tried once more on a fresh page.
+    const callAC = async (p, fn, data) => {
+      try {
+        return await p.call(AC, fn, data);
+      } catch (error) {
+        if (!/Failed to fetch|process is not defined|Execution context/.test(String(error?.message))) throw error;
+        console.log(`    (${p.name}: ${fn} lost by the page, tried again on a fresh page)`);
+        await p.page.goto(`${BASE}/privacy`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
+        await wait(4000);
+        return p.call(AC, fn, data);
+      }
+    };
+    // (A run lost a call here with "Failed to fetch": each person's page is opened afresh first, and
+    // the app is given time to start before its modules are used.)
+    for (const p of [ann, abe, ben, olive]) {
+      await p.page.goto(`${BASE}/privacy`, { waitUntil: "load", timeout: 120000 }).catch(() => {});
+    }
+    await wait(5000);
+    for (const p of [ann, abe, ben, olive]) await p.call("lib/porch/api.ts", "inboxUnread");
+    const useOk = await callAC(abe, "countUse", { what: "door:market" });
+    const useBad = await callAC(abe, "countUse", { what: "door:secret" });
+    record("sanity", "dashboard", "Opening a Tour door is counted; anything else a phone sends is ignored", useOk?.ok === true && useBad?.ok === false);
+    const dash = await callAC(olive, "platformDashboard");
+    const rowA = (dash?.porches ?? []).find((p) => p.name === "Porch A");
+    const rowB = (dash?.porches ?? []).find((p) => p.name === "Porch B");
+    const f = dash?.funnel?.all ?? {};
+    record(
+      "sanity",
+      "dashboard",
+      "The platform owner's dashboard: growth, activity, the sign-up funnel, every porch, what gets used and the four free limits",
+      dash?.ok === true &&
+        dash.totals.accounts > 3 &&
+        dash.totals.churches >= 2 &&
+        dash.active.today >= 4 &&
+        dash.active.days.length === 30 &&
+        dash.signups.days.length === 30 &&
+        dash.signups.weeks.length === 12 &&
+        f.created >= f.confirmed &&
+        f.confirmed >= 1 &&
+        f.joined >= 2 &&
+        f.posted >= 1 &&
+        Boolean(rowA && rowB) &&
+        rowA.members >= 2 &&
+        rowA.activeWeek >= 2 &&
+        dash.use.doors.some((d) => d.key === "door:market" && d.n >= 1) &&
+        dash.use.market >= 1 &&
+        dash.limits.map((l) => l.key).join(",") === "emails,database,r2,relay" &&
+        dash.limits.find((l) => l.key === "database")?.used > 0,
+      JSON.stringify({ totals: dash?.totals, active: dash?.active?.today, f, rowA, limits: dash?.limits?.map((l) => [l.key, l.known, Math.round(l.used)]) }).slice(0, 400),
+    );
+    const annDash = await callAC(ann, "platformDashboard");
+    const benDash = await callAC(ben, "platformDashboard");
+    const abeDash = await callAC(abe, "platformDashboard");
+    record("isolation", "dashboard", "Only the platform owner can open the platform dashboard (not a Lead admin, not a member)", annDash?.ok === false && benDash?.ok === false && abeDash?.ok === false && !annDash?.porches);
+    record("isolation", "dashboard", "The dashboard is numbers only: no messages, posts or emails in it", !/Hello from Porch B|A private post in Porch|two-church\.test|@/.test(JSON.stringify(dash ?? {})));
+    const annBefore = await callAC(ann, "churchNumbers");
+    const benBefore = await callAC(ben, "churchNumbers");
+    const abeNums = await callAC(abe, "churchNumbers");
+    record("isolation", "dashboard", "A church's numbers are for its Lead admin only (a plain member gets none)", annBefore?.ok === true && benBefore?.ok === true && abeNums?.ok === false && !abeNums?.use);
+    record(
+      "isolation",
+      "dashboard",
+      "Each Lead admin sees their own church's numbers: Ann's are Porch A's, Ben's are Porch B's",
+      annBefore?.name === "Porch A" && benBefore?.name === "Porch B" && annBefore.members === rowA?.members && benBefore.members === rowB?.members,
+      JSON.stringify([annBefore?.members, rowA?.members, benBefore?.members, rowB?.members]),
+    );
+    await ben.call("lib/porch/api.ts", "createPost", { room: "proclaim", body: "Counted, never shown 1" });
+    await ben.call("lib/porch/api.ts", "createPost", { room: "proclaim", body: "Counted, never shown 2" });
+    await callAC(ben, "countUse", { what: "door:groups" });
+    const annAfter = await callAC(ann, "churchNumbers");
+    const benAfter = await callAC(ben, "churchNumbers");
+    const groupsOf = (n) => n?.use?.doors?.find((d) => d.key === "door:groups")?.n ?? -1;
+    record(
+      "isolation",
+      "dashboard",
+      "Posts and Tour doors in Porch B count for Porch B only: Ann's numbers don't change",
+      annAfter?.use?.posts === annBefore?.use?.posts && groupsOf(annAfter) === groupsOf(annBefore) && benAfter?.use?.posts === benBefore?.use?.posts + 2 && groupsOf(benAfter) >= 1,
+      JSON.stringify([annBefore?.use?.posts, annAfter?.use?.posts, benBefore?.use?.posts, benAfter?.use?.posts, groupsOf(annAfter), groupsOf(benAfter)]),
+    );
+    record("isolation", "dashboard", "A church's numbers hold no words: never what anyone wrote", !/Counted, never shown|Hello from|private post/.test(JSON.stringify([annAfter, benAfter])));
+    await helper("activityBackdate", { email: ben.email, days: 3 });
+    const benRolled = await callAC(ben, "churchNumbers");
+    const stored = await helper("activityRows", { porchId: porchB, what: "posts" });
+    const threeAgo = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+    record(
+      "sanity",
+      "dashboard",
+      "Finished days are stored once a day after they end (a post from 3 days ago counts on its day); today's numbers stay live",
+      (stored?.rows ?? []).some((r) => r.day === threeAgo && r.n >= 1) && benRolled?.use?.posts === benAfter?.use?.posts && benRolled?.active?.today >= 1,
+      JSON.stringify(stored?.rows ?? []).slice(0, 200),
+    );
+    const manageHtml = await ann.get("/manage");
+    record("sanity", "dashboard", "Manage opens for Ann with her church's numbers built in", manageHtml.status === 200);
+  }
+
   console.log("\nWithout Phaneroo (a fresh copy set up like the live site)");
   await browser.close().catch(() => {});
   if (process.platform === "win32") spawn("taskkill", ["/pid", String(server.pid), "/t", "/f"], { stdio: "ignore" });

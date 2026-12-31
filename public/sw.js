@@ -92,7 +92,7 @@ const ICON = new URL("/icon-192.png?v=6", self.location.origin).href;
 const BADGE = new URL("/badge-icon.png?v=6", self.location.origin).href;
 
 self.addEventListener("push", (event) => {
-  let payload = { title: "Porchbook", body: "New private message", url: "/messages", call: false, tag: "", renotify: false, from: "", video: false };
+  let payload = { title: "Porchbook", body: "New private message", url: "/messages", call: false, tag: "", renotify: false, from: "", video: false, callOver: false };
   try {
     const data = event.data ? event.data.json() : null;
     if (data && typeof data.title === "string") payload.title = data.title.slice(0, 80);
@@ -103,6 +103,7 @@ self.addEventListener("push", (event) => {
     if (data && data.renotify === true) payload.renotify = true;
     if (data && typeof data.from === "string") payload.from = data.from.slice(0, 120);
     if (data && data.video === true) payload.video = true;
+    if (data && data.callOver === true) payload.callOver = true;
   } catch {
     // Keep the default alert.
   }
@@ -127,6 +128,29 @@ self.addEventListener("push", (event) => {
   // rings on screen within a second or two. The alert still shows when Porchbook isn't on screen (closed,
   // locked, another app in front), and always on iPhones and Macs (Safari stops alerts for a site that
   // receives them without showing them).
+  // 31 Dec 2026: the call was answered or declined on another screen (or the caller stopped): the call
+  // alert goes, and a quiet one takes its place only where Porchbook isn't on screen.
+  if (payload.callOver) {
+    options.silent = true;
+    options.renotify = false;
+    options.requireInteraction = false;
+    delete options.vibrate;
+    event.waitUntil(
+      self.registration
+        .getNotifications({ tag: payload.tag })
+        .then((old) => old.forEach((note) => note.close()))
+        .catch(() => undefined)
+        .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+        .then((list) => {
+          const watching = list.some((client) => client.visibilityState === "visible" && client.focused);
+          const appleHere = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent || "") && !/Chrome|Android/.test(self.navigator.userAgent || "");
+          if (watching && !appleHere) return undefined;
+          return self.registration.showNotification(payload.title, options);
+        })
+        .catch(() => undefined),
+    );
+    return;
+  }
   const apple = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent || "") && !/Chrome|Android/.test(self.navigator.userAgent || "");
   event.waitUntil(
     self.clients

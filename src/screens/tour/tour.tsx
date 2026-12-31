@@ -9,6 +9,8 @@ import { CalendarDays, HandHeart, HandHelping, MessageSquareText, Music, Store, 
 import { W } from "@/ui/words";
 import { playButtonSound } from "@/lib/porch/button-sound-play";
 import { usePorchLook } from "@/frame/look";
+import { noteUse } from "@/lib/porch/activity";
+import type { UseKey } from "@/lib/porch/activity-keys";
 import { openFeedback } from "./feedback";
 import { pressPray, usePrayerInfo, usePrayerOn } from "./prayer";
 
@@ -29,15 +31,15 @@ export function TourScreen() {
           key === "pray" ? (
             <PrayDoor key={key} />
           ) : key === "events" ? (
-            <Door key={key} to="/next/events" icon={<CalendarDays />} name={<W k="tour.events">Events</W>} hint="What's coming up and who's going" />
+            <Door key={key} use="door:events" to="/next/events" icon={<CalendarDays />} name={<W k="tour.events">Events</W>} hint="What's coming up and who's going" />
           ) : key === "groups" ? (
-            <Door key={key} to="/groups" icon={<UsersRound />} name={<W k="tour.groups">Groups</W>} hint="Your fellowship and study groups" />
+            <Door key={key} use="door:groups" to="/groups" icon={<UsersRound />} name={<W k="tour.groups">Groups</W>} hint="Your fellowship and study groups" />
           ) : key === "serve" ? (
-            <Door key={key} to="/next/serve" icon={<HandHelping />} name={<W k="tour.serve">Serve</W>} hint="Volunteer in a department" />
+            <Door key={key} use="door:serve" to="/next/serve" icon={<HandHelping />} name={<W k="tour.serve">Serve</W>} hint="Volunteer in a department" />
           ) : key === "market" ? (
-            <Door key={key} to="/market" icon={<Store />} name="Porch Market" hint="Services, things for sale, requests and jobs in your church" />
+            <Door key={key} use="door:market" to="/market" icon={<Store />} name="Porch Market" hint="Services, things for sale, requests and jobs in your church" />
           ) : key === "feedback" ? (
-            <button key={key} type="button" className="ui-card tr-door is-wide" onClick={() => (playButtonSound(), openFeedback("choose"))}>
+            <button key={key} type="button" className="ui-card tr-door is-wide" onClick={() => (playButtonSound(), noteUse("door:feedback"), openFeedback("choose"))}>
               <Face icon={<MessageSquareText />} name={<W k="tour.feedback">Feedback</W>} hint="Tell your church what could be better" />
             </button>
           ) : null,
@@ -61,9 +63,10 @@ function Face({ icon, name, hint }: { icon: ReactNode; name: ReactNode; hint: Re
   );
 }
 
-function Door({ to, icon, name, hint }: { to: string; icon: ReactNode; name: ReactNode; hint: string }) {
+/** A door to its own page. Opening it is counted (once a day per phone, numbers only). */
+function Door({ to, use, icon, name, hint }: { to: string; use: UseKey; icon: ReactNode; name: ReactNode; hint: string }) {
   return (
-    <Link to={to as never} className="ui-card tr-door" onClick={() => playButtonSound()}>
+    <Link to={to as never} className="ui-card tr-door" onClick={() => (playButtonSound(), noteUse(use))}>
       <Face icon={icon} name={name} hint={hint} />
     </Link>
   );
@@ -75,7 +78,7 @@ function PrayDoor() {
   const admin = usePrayerInfo().admin;
   return (
     <div className={`pray-cell tr-pray${on ? " is-on" : ""}`}>
-      <button type="button" className="ui-card tr-door" aria-pressed={on} onPointerDown={() => playButtonSound()} onClick={() => pressPray()}>
+      <button type="button" className="ui-card tr-door" aria-pressed={on} onPointerDown={() => playButtonSound()} onClick={() => (noteUse("door:pray"), pressPray())}>
         <Face
           icon={<HandHeart />}
           name={on ? <W k="tour.praying">Praying</W> : <W k="tour.pray">Pray</W>}

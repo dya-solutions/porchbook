@@ -1197,6 +1197,9 @@ export const inboxUnread = createServerFn({ method: "POST" })
          and m.created_at > coalesce(r.read_at, '1970-01-01'::timestamptz)`,
       [context.userId],
     );
+    // 31 Dec 2026: counted as active today, once a day (numbers only; activity.server.ts).
+    const { markActive } = await import("@/lib/porch/activity.server");
+    await markActive(sql, context.userId).catch((error) => console.error("[activity] couldn't count an active person:", error instanceof Error ? error.message : String(error)));
     // Stage 8: is someone ringing this person? Then the app joins the call line to show the call.
     const { shown } = await import("@/lib/porch/on-hold");
     const ring = shown("calls") ? await (await import("@/lib/porch/line-server.server")).ringingFor(sql, context.userId) : false;

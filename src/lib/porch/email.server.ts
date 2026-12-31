@@ -57,6 +57,9 @@ export async function sendCodeEmail(to: string, name: string, code: string, purp
       }),
     });
     if (!response.ok) return { ok: false, error: "The email didn't go. Try again in a minute." };
+    // 31 Dec 2026: counted for the Platform's free-limit card (Brevo's free plan: 300 a day).
+    const { countEmail } = await import("@/lib/porch/activity.server");
+    await countEmail();
     return { ok: true, how: "sent" };
   } catch {
     return { ok: false, error: "The email didn't go. Check the connection and try again." };
@@ -90,7 +93,10 @@ export async function sendNoticeEmail(
         htmlContent: noticeEmailHtml({ title, name, paragraphs, button, base: "https://porchbook.app" }),
       }),
     });
-    return response.ok ? { ok: true, how: "sent" } : { ok: false, error: "The email didn't go." };
+    if (!response.ok) return { ok: false, error: "The email didn't go." };
+    const { countEmail } = await import("@/lib/porch/activity.server");
+    await countEmail();
+    return { ok: true, how: "sent" };
   } catch {
     return { ok: false, error: "The email didn't go." };
   }

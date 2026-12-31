@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { PorchLook } from "@/lib/porch/porch-look";
 import { Icon } from "@/ui/icons";
 import { initials } from "@/ui/parts";
+import { noteUse } from "@/lib/porch/activity";
 import { MAIN_TABS } from "./nav";
 
 type Me = { id: string; name: string; imageUrl: string | null };
@@ -93,7 +94,7 @@ export function MenuBar({
   platformWaiting: number;
 }) {
   const tab = (to: string, label: string, icon: string, on: boolean, count: number, search?: object) => (
-    <Link key={to} to={to as never} search={search as never} aria-current={on ? "page" : undefined} className={on ? "is-on" : undefined}>
+    <Link key={to} to={to as never} search={search as never} aria-current={on ? "page" : undefined} className={on ? "is-on" : undefined} onClick={to === "/read" ? () => noteUse("read") : undefined}>
       <span className="fr-tab-icon">
         <Icon name={icon} />
         <Count n={count} />

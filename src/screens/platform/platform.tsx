@@ -10,10 +10,11 @@ import { kindName } from "@/lib/porch/porch-kinds";
 import { checkR2Sample, copyBlobToR2, fileStorageStatus, moveFilesToBlob, r2CopyStatus, r2UploadTest } from "@/lib/porch/file-move";
 import { assignLeadAdmin, platformPorches } from "@/lib/porch/platform";
 import { act } from "@/ui/act";
-import { CardShapes, EmptyNote, Loaded, Said } from "@/ui/parts";
+import { CardShapes, Chip, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { PlatformStorage } from "@/screens/manage/storage";
 import { BlockedCommenters, CommentReports } from "@/screens/manage/comment-reports";
+import { PlatformDashboard } from "./dashboard";
 
 const statusName = (status: string) => (status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused");
 
@@ -25,6 +26,8 @@ export function PlatformScreen() {
   const waiting = useData(me.id ? `platform:waiting:${me.id}` : null, () => waitingPorches(), { live: 120_000, liveHidden: 0, what: "the porches waiting" });
   const [busy, setBusy] = useState(0);
   const [said, setSaid] = useState({ text: "", bad: false });
+  // 31 Dec 2026: the dashboard (numbers) first; approvals, porches and tools on the second tab.
+  const [tab, setTab] = useState<"dashboard" | "porches">("dashboard");
 
   async function decide(porch: Waiting, approve: boolean) {
     setBusy(porch.id);
@@ -46,53 +49,71 @@ export function PlatformScreen() {
           ) : (
             <>
               <p className="pp-lead">Only you see this. New porches work privately until you approve them; only approved porches can post publicly.</p>
-              <h2 className="pp-h2">Waiting for approval{data.porches.length ? ` (${data.porches.length})` : ""}</h2>
-              <Said text={said.text} bad={said.bad} />
-              {data.porches.length ? (
-                data.porches.map((porch) => (
-                  <div key={porch.id} className="ui-card pp-card">
-                    <span className="pp-row-words">
-                      <span className="pp-row-name">{porch.name}</span>
-                      <span className="pp-row-sub">
-                        {kindName(porch.kind)}
-                        {porch.ministryType ? ` · ${porch.ministryType}` : ""}
-                        {porch.place ? ` · ${porch.place}` : ""}
-                        {porch.starter ? ` · started by ${porch.starter}` : ""}
-                      </span>
-                    </span>
-                    {porch.description ? (
-                      <p className="pp-words pf-about">
-                        <span className="ui-label">What it does</span>
-                        {porch.description}
-                      </p>
-                    ) : null}
-                    {porch.mainName ? <p className="pp-hint">Asks to be a branch of {porch.mainName} ({porch.mainName}&apos;s Lead admin decides that)</p> : null}
-                    <span className="tr-actions">
-                      <button type="button" className="ui-btn" disabled={busy === porch.id} onClick={() => void decide(porch, true)}>
-                        Approve
-                      </button>
-                      <button type="button" className="ui-btn is-quiet" disabled={busy === porch.id} onClick={() => void decide(porch, false)}>
-                        Decline
-                      </button>
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <EmptyNote title="Nothing waiting">New porches will show here.</EmptyNote>
-              )}
-              <AllPorches />
-              <h2 className="pp-h2">Public comments</h2>
-              <CommentReports scope="platform" filter="new" />
-              <BlockedCommenters />
-              <BlockedAttempts />
-              <FileStorage />
-              <CopyToR2 />
-              <PlatformStorage />
+              <div className="ui-chips pf-tabs" role="group" aria-label="Show">
+                <Chip on={tab === "dashboard"} onClick={() => setTab("dashboard")}>
+                  Dashboard
+                </Chip>
+                <Chip on={tab === "porches"} onClick={() => setTab("porches")}>
+                  Porches and tools{data.porches.length ? ` (${data.porches.length} waiting)` : ""}
+                </Chip>
+              </div>
+              {tab === "dashboard" ? <PlatformDashboard /> : <PorchesAndTools waiting={data.porches} busy={busy} said={said} decide={decide} />}
             </>
           )
         }
       </Loaded>
     </div>
+  );
+}
+
+/** Porches waiting for approval, every porch, comments, blocked attempts and where files are kept. */
+function PorchesAndTools({ waiting, busy, said, decide }: { waiting: Waiting[]; busy: number; said: { text: string; bad: boolean }; decide: (porch: Waiting, approve: boolean) => Promise<void> }) {
+  const data = { porches: waiting };
+  return (
+    <>
+      <h2 className="pp-h2">Waiting for approval{data.porches.length ? ` (${data.porches.length})` : ""}</h2>
+      <Said text={said.text} bad={said.bad} />
+      {data.porches.length ? (
+        data.porches.map((porch) => (
+          <div key={porch.id} className="ui-card pp-card">
+            <span className="pp-row-words">
+              <span className="pp-row-name">{porch.name}</span>
+              <span className="pp-row-sub">
+                {kindName(porch.kind)}
+                {porch.ministryType ? ` · ${porch.ministryType}` : ""}
+                {porch.place ? ` · ${porch.place}` : ""}
+                {porch.starter ? ` · started by ${porch.starter}` : ""}
+              </span>
+            </span>
+            {porch.description ? (
+              <p className="pp-words pf-about">
+                <span className="ui-label">What it does</span>
+                {porch.description}
+              </p>
+            ) : null}
+            {porch.mainName ? <p className="pp-hint">Asks to be a branch of {porch.mainName} ({porch.mainName}&apos;s Lead admin decides that)</p> : null}
+            <span className="tr-actions">
+              <button type="button" className="ui-btn" disabled={busy === porch.id} onClick={() => void decide(porch, true)}>
+                Approve
+              </button>
+              <button type="button" className="ui-btn is-quiet" disabled={busy === porch.id} onClick={() => void decide(porch, false)}>
+                Decline
+              </button>
+            </span>
+          </div>
+        ))
+      ) : (
+        <EmptyNote title="Nothing waiting">New porches will show here.</EmptyNote>
+      )}
+      <AllPorches />
+      <h2 className="pp-h2">Public comments</h2>
+      <CommentReports scope="platform" filter="new" />
+      <BlockedCommenters />
+      <BlockedAttempts />
+      <FileStorage />
+      <CopyToR2 />
+      <PlatformStorage />
+    </>
   );
 }
 

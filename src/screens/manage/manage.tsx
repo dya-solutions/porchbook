@@ -27,6 +27,7 @@ import { TourDoors } from "./tour-doors";
 import { MarketSettingsPanel } from "./market-settings";
 import { MarketStat } from "./market-settings";
 import { ReportsList as MarketReportsList } from "@/screens/tour/market";
+import { ChurchNumbers } from "./church-numbers";
 
 export const SECTION_NAMES: Record<ManageSection, string> = {
   overview: "Overview",
@@ -196,6 +197,7 @@ function Overview({ access }: { access: ManageAccess }) {
             </ToSection>
           ))}
       </div>
+      {lead ? <ChurchNumbers /> : null}
     </>
   );
 }

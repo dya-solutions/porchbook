@@ -1,4 +1,4 @@
-# Phone checklist (31 checks, about 20 minutes, after every update)
+# Phone checklist (34 checks, about 20 minutes, after every update)
 
 Run this on your own Android phone, in Chrome, on the live site, after each update. The automatic tests
 can't feel these things. Write down the number of anything that goes wrong (a screen recording helps most:
@@ -64,6 +64,16 @@ git history if ever needed.)
     Manage → Reports, and gets a bell line; nobody else does.
 31. **Files on Cloudflare R2:** after posting a photo (29), Platform → Cloudflare R2 → Refresh: R2 shows more files
     than Blob and "still to copy" stays 0 (new files go only to R2). Old photos, books and prayer music still open.
+
+## Dashboards and calls in two places (added 31 Dec 2026)
+32. **Platform → Dashboard** (platform owner): the numbers, the sign-ups chart (Per day / Per week), the funnel,
+    the porch table and the four free limits show, in Light and Dark, on the phone and on a computer. No names of
+    members, messages or posts anywhere. "Porches and tools" still holds the old Platform page.
+33. **Manage → Overview** (a church's Lead admin): "Your church's numbers" shows only your own church. A member
+    who isn't the Lead admin doesn't see it.
+34. **A call in two places:** open Porchbook on the phone AND on a computer (or two tabs) as B. A calls B: both ring.
+    Answer on one: the other stops ringing within a few seconds. Call again and Decline on one: both stop, and A is
+    told once.
 
 ## Manage (admins)
 19. **Manage:** each tab opens. Settings lists its 9 items and Back always returns to the list.

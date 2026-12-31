@@ -146,6 +146,21 @@ export const Route = createFileRoute("/api/porch-test")({
               );
               return json({ ok: true, userId, ...(rows[0] ?? {}) });
             }
+            case "activityBackdate": {
+              // 31 Dec 2026: move this person's newest post some days back, and let the counting store
+              // finished days again (the dashboard's "rolled up" numbers).
+              const userId = await userIdOf(body.email);
+              await sql.query(
+                "update posts set created_at = now() - make_interval(days => $2::int) where id = (select max(id) from posts where author_id = $1)",
+                [userId, Number(body.days)],
+              );
+              await sql.query("delete from activity_rollup");
+              return json({ ok: true });
+            }
+            case "activityRows": {
+              const rows = await sql.query("select day::text as day, what, n::int as n from activity_days where porch_id = $1 and what = $2 order by day", [Number(body.porchId), String(body.what ?? "")]);
+              return json({ ok: true, rows });
+            }
             case "marketAge": {
               // 24 Dec 2026: move a Porch Market post's end date (days from now; negative = already ended).
               await sql.query("update market_posts set expires_at = now() + make_interval(days => $2::int), reminded_at = null where id = $1", [Number(body.postId), Number(body.days)]);
