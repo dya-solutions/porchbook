@@ -5,6 +5,7 @@
 // - Writers edit or delete their own. The porch's admins hide or delete any, and turn comments off.
 // - Every comment can be reported (to the porch's moderators and Porchbook).
 
+import { NameLink } from "@/screens/connections/name-link";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { refreshData } from "@/lib/data/store";
@@ -60,7 +61,9 @@ export function CommentPreview({ post, onOpen }: { post: PublicPost; onOpen: () 
         {post.latest.map((comment) => (
           <li key={comment.id}>
             <p className="pc-preview-who">
-              <b>{comment.name}</b>
+              <b>
+                <NameLink name={comment.name} />
+              </b>
               <small>
                 {comment.church ? `${comment.church} · ` : ""}
                 <time dateTime={comment.at}>{formatWhen(comment.at)}</time>
@@ -270,7 +273,9 @@ function CommentRow({
       <Face name={comment.name} size={reply ? 28 : 32} />
       <div className="po-reply-in">
         <p className="po-reply-who">
-          <b>{name}</b>
+          <b>
+            <NameLink name={name} />
+          </b>
           <small>
             {comment.church ? `${comment.church} · ` : ""}
             <time dateTime={comment.at}>{formatWhen(comment.at)}</time>

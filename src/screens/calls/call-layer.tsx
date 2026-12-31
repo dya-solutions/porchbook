@@ -78,7 +78,7 @@ const ENDED_LINE: Record<string, (first: string) => string> = {
   "signaling-lost": () => "The call dropped.",
   "security-check-failed": () => "The call stopped to keep it safe.",
   error: () => "The call couldn't start.",
-  "not-allowed": () => "You can only call people in your own church.",
+  "not-allowed": () => "You can call people in your own church, and connections once you've both sent a message (video only if both allow it).",
 };
 /** Endings that just close by themselves after two seconds. */
 const QUIET_END = new Set(["hangup", "remote-hangup", "missed"]);

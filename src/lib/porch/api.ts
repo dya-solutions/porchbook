@@ -1203,7 +1203,13 @@ export const inboxUnread = createServerFn({ method: "POST" })
     // Stage 8: is someone ringing this person? Then the app joins the call line to show the call.
     const { shown } = await import("@/lib/porch/on-hold");
     const ring = shown("calls") ? await (await import("@/lib/porch/line-server.server")).ringingFor(sql, context.userId) : false;
-    return { unread: num(rows[0]?.n), ring };
+    // 31 Dec 2026: Connections' unread messages and waiting requests count on the Chat tab too.
+    const { connectWaiting } = await import("@/lib/porch/connections");
+    const connect = await connectWaiting(sql, context.userId).catch((error) => {
+      console.error("[connections] couldn't count waiting messages:", error instanceof Error ? error.message : String(error));
+      return 0;
+    });
+    return { unread: num(rows[0]?.n) + connect, ring };
   });
 
 export const getThread = createServerFn({ method: "POST" })

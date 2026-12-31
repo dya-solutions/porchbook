@@ -137,3 +137,4 @@ sign-in and owner check in R3; **their links become signed and short-lived in R4
 | Porch Market (one church's services, for sale, looking for and jobs; reports to a chosen office) | Done (30 Dec 2026) | `undo-30dec-market` (CHANGES.md #68) |
 | The usual (Stage 8) calls removed; only the new calls are left | Done (30 Dec 2026) | `undo-30dec-old-calls` (CHANGES.md #69) |
 | Platform dashboard, a Lead admin's church numbers, daily activity counting; calls ring in every open place | Done (31 Dec 2026) | `undo-31dec-dashboard` (CHANGES.md #70) |
+| Connections: contacting Porchbook members in other churches (church members 18+, requests, Chat → Connections, calls after both write, block and report to the owner) | Done (31 Dec 2026) | `undo-31dec-connections` (CHANGES.md #71) |

@@ -14,6 +14,7 @@ import { CardShapes, Chip, EmptyNote, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { PlatformStorage } from "@/screens/manage/storage";
 import { BlockedCommenters, CommentReports } from "@/screens/manage/comment-reports";
+import { ConnectReports } from "./connect-reports";
 import { PlatformDashboard } from "./dashboard";
 
 const statusName = (status: string) => (status === "waiting" ? "Waiting for approval" : status === "approved" ? "Approved" : status === "declined" ? "Declined" : "Paused");
@@ -109,6 +110,7 @@ function PorchesAndTools({ waiting, busy, said, decide }: { waiting: Waiting[]; 
       <h2 className="pp-h2">Public comments</h2>
       <CommentReports scope="platform" filter="new" />
       <BlockedCommenters />
+      <ConnectReports />
       <BlockedAttempts />
       <FileStorage />
       <CopyToR2 />

@@ -6,6 +6,7 @@
 // - one public post (from a shared link);
 // - the posting desk an admin uses for their porch (Manage → Public page, or while acting as it).
 
+import { NameLink } from "@/screens/connections/name-link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Icon } from "@/ui/icons";
@@ -94,9 +95,19 @@ export function PublicPostCard({
     setSaid(result.ok ? { text: "Shared in your church's porch (Inform).", bad: false } : { text: result.error, bad: true });
   }
 
-  const reactors = post.reactors.length
-    ? `${post.reactors.map((r) => `@${r.name}${r.church ? ` (${r.church})` : ""}`).join(", ")}${post.reactorCount > post.reactors.length ? ` and ${post.reactorCount - post.reactors.length} more` : ""}`
-    : "";
+  // 31 Dec 2026: each @username opens that person in Connections.
+  const reactors = post.reactors.length ? (
+    <>
+      {post.reactors.map((r, index) => (
+        <span key={`${r.name}-${index}`}>
+          {index ? ", " : ""}
+          <NameLink name={`@${r.name}`} />
+          {r.church ? ` (${r.church})` : ""}
+        </span>
+      ))}
+      {post.reactorCount > post.reactors.length ? ` and ${post.reactorCount - post.reactors.length} more` : ""}
+    </>
+  ) : null;
 
   return (
     <article className="ui-card po-post" aria-label={`Public post from ${post.porchName}`}>

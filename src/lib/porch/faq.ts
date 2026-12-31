@@ -133,6 +133,22 @@ const MARKET_FAQ: [question: string, answer: string][] = [
   ],
 ];
 
+/** 31 Dec 2026: Connections. */
+const CONNECT_FAQ: [question: string, answer: string][] = [
+  [
+    "What are Connections?",
+    "Connections let you contact Porchbook members in other churches. Only approved members of a church who are 18 or over can use them: people without a church can't send or receive requests and can't be found. Find someone by their username (Your account → Connections → Find people), or tap a @username on the Public porch, and tap Connect with an optional short note. Once they accept, you can message each other in Chat (under Connections), and call once you've both sent a message. Connections see only your username and church (and your full name if you choose to share it), never your phone or city, and never anything inside your church: its posts, offices, members, groups or Market. If you leave your church, your connections pause until you join a church again.",
+  ],
+  [
+    "Who can send me connection requests?",
+    "You choose, in Your account → Privacy: everyone in a church, only people in churches you follow (the usual choice), or nobody. Anyone under 18 is always set to nobody and can't be found. Declining a request is silent: the other person only sees \"Request sent\". Each person can send at most 10 requests a day, and have at most 3 waiting for an answer.",
+  ],
+  [
+    "How do I block or report someone in Connections?",
+    "Open the person (in Chat → Connections, or Your account → Connections) and tap ⋯. Block ends the connection and stops all contact: they can't find you, message you, call you or send you requests, and they aren't told. Report sends your reason (for example a scam or asking for money, unwanted romantic contact, harassment or a fake account) to Porchbook's owners only, who can hide the person, warn them, or block them from Connections. You can also remove a connection at any time; the other person isn't told.",
+  ],
+];
+
 let ready: Promise<void> | null = null;
 export function ensure(sql: Sql) {
   if (setupDone()) return Promise.resolve(); // 22 Dec 2026: already done at this update (setup-all.server.ts)
@@ -228,6 +244,15 @@ export function ensure(sql: Sql) {
       for (const [question, answer] of MARKET_FAQ) {
         const there = await sql.query("select 1 from faq_items where question = $1", [question]);
         if (!there.length) await sql.query("insert into faq_items (section, question, answer, sort, needs_check) values ('Porch Market', $1, $2, $3, false)", [question, answer, ++sort]);
+      }
+    }
+    const connect = await sql.query<{ step: string }>("insert into porch_steps (step) values ('faq-connections-v1') on conflict do nothing returning step");
+    if (connect.length) {
+      const last = await sql.query<{ sort: number | null }>("select max(sort) as sort from faq_items");
+      let sort = Number(last[0]?.sort ?? 1000);
+      for (const [question, answer] of CONNECT_FAQ) {
+        const there = await sql.query("select 1 from faq_items where question = $1", [question]);
+        if (!there.length) await sql.query("insert into faq_items (section, question, answer, sort, needs_check) values ('Connections', $1, $2, $3, false)", [question, answer, ++sort]);
       }
     }
   })().catch((error) => {

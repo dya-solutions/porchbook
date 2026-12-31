@@ -1,4 +1,4 @@
-# Phone checklist (34 checks, about 20 minutes, after every update)
+# Phone checklist (38 checks, about 20 minutes, after every update)
 
 Run this on your own Android phone, in Chrome, on the live site, after each update. The automatic tests
 can't feel these things. Write down the number of anything that goes wrong (a screen recording helps most:
@@ -74,6 +74,20 @@ git history if ever needed.)
 34. **A call in two places:** open Porchbook on the phone AND on a computer (or two tabs) as B. A calls B: both ring.
     Answer on one: the other stops ringing within a few seconds. Call again and Decline on one: both stop, and A is
     told once.
+
+## Connections (two people in different churches; added 31 Dec 2026)
+35. **Start:** as A (a member of church 1 with a username), Your account → Connections. The first time it asks for
+    a date of birth (once). Privacy shows "People in churches I follow" chosen. Someone with no church sees "Join a
+    church to connect with others" and a Find porches button.
+36. **Request:** B (church 2, with "Everyone in a church" chosen in Privacy) is found under Find people by the first
+    letters of their username. A taps Connect with a short note. B sees it in Requests (and on Chat → Connections)
+    with Accept / Decline / Block, and sees only A's @username and church. B taps Accept.
+37. **Message and call:** in Chat → Connections, A and B each send a message. Only then does the call button show;
+    a voice call works. Turn "Video calls with connections" off for B: A has voice only.
+38. **Block and report:** on A's page B taps ⋯ → Report, picks a reason (Also block stays ticked) and sends. A no
+    longer finds B, and B is gone from A's Chat. Platform → Porches and tools → Connections reports (platform owner)
+    shows the report, with Hide, Warn, Block from Connections and Dismiss. On B's account → Connections → Privacy,
+    Unblock A to tidy up.
 
 ## Manage (admins)
 19. **Manage:** each tab opens. Settings lists its 9 items and Back always returns to the list.

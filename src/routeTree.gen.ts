@@ -49,6 +49,8 @@ import { Route as ApiPrayerMusicRouteImport } from './routes/api/prayer-music'
 import { Route as ApiReadCoverRouteImport } from './routes/api/read-cover'
 import { Route as ApiReadPdfRouteImport } from './routes/api/read-pdf'
 import { Route as ApiRingRouteImport } from './routes/api/ring'
+import { Route as ConnectionsIndexRouteImport } from './routes/connections/index'
+import { Route as ConnectionsUsernameRouteImport } from './routes/connections/$username'
 import { Route as GroupsIndexRouteImport } from './routes/groups/index'
 import { Route as GroupsGroupIdRouteImport } from './routes/groups/$groupId'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
@@ -275,6 +277,16 @@ const ApiRingRoute = ApiRingRouteImport.update({
   path: '/api/ring',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectionsIndexRoute = ConnectionsIndexRouteImport.update({
+  id: '/connections/',
+  path: '/connections/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectionsUsernameRoute = ConnectionsUsernameRouteImport.update({
+  id: '/connections/$username',
+  path: '/connections/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GroupsIndexRoute = GroupsIndexRouteImport.update({
   id: '/groups/',
   path: '/groups/',
@@ -442,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
+  '/connections/$username': typeof ConnectionsUsernameRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
@@ -452,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/public/$postId': typeof PublicPostIdRoute
   '/read/bible': typeof ReadBibleRoute
   '/read/devotional': typeof ReadDevotionalRoute
+  '/connections/': typeof ConnectionsIndexRoute
   '/groups/': typeof GroupsIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/next/': typeof NextIndexRoute
@@ -509,6 +523,7 @@ export interface FileRoutesByTo {
   '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
+  '/connections/$username': typeof ConnectionsUsernameRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
@@ -519,6 +534,7 @@ export interface FileRoutesByTo {
   '/public/$postId': typeof PublicPostIdRoute
   '/read/bible': typeof ReadBibleRoute
   '/read/devotional': typeof ReadDevotionalRoute
+  '/connections': typeof ConnectionsIndexRoute
   '/groups': typeof GroupsIndexRoute
   '/messages': typeof MessagesIndexRoute
   '/next': typeof NextIndexRoute
@@ -577,6 +593,7 @@ export interface FileRoutesById {
   '/api/read-cover': typeof ApiReadCoverRoute
   '/api/read-pdf': typeof ApiReadPdfRoute
   '/api/ring': typeof ApiRingRoute
+  '/connections/$username': typeof ConnectionsUsernameRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/join/$code': typeof JoinCodeRoute
   '/messages/$userId': typeof MessagesUserIdRoute
@@ -587,6 +604,7 @@ export interface FileRoutesById {
   '/public/$postId': typeof PublicPostIdRoute
   '/read/bible': typeof ReadBibleRoute
   '/read/devotional': typeof ReadDevotionalRoute
+  '/connections/': typeof ConnectionsIndexRoute
   '/groups/': typeof GroupsIndexRoute
   '/messages/': typeof MessagesIndexRoute
   '/next/': typeof NextIndexRoute
@@ -646,6 +664,7 @@ export interface FileRouteTypes {
     | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
+    | '/connections/$username'
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
@@ -656,6 +675,7 @@ export interface FileRouteTypes {
     | '/public/$postId'
     | '/read/bible'
     | '/read/devotional'
+    | '/connections/'
     | '/groups/'
     | '/messages/'
     | '/next/'
@@ -713,6 +733,7 @@ export interface FileRouteTypes {
     | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
+    | '/connections/$username'
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
@@ -723,6 +744,7 @@ export interface FileRouteTypes {
     | '/public/$postId'
     | '/read/bible'
     | '/read/devotional'
+    | '/connections'
     | '/groups'
     | '/messages'
     | '/next'
@@ -780,6 +802,7 @@ export interface FileRouteTypes {
     | '/api/read-cover'
     | '/api/read-pdf'
     | '/api/ring'
+    | '/connections/$username'
     | '/groups/$groupId'
     | '/join/$code'
     | '/messages/$userId'
@@ -790,6 +813,7 @@ export interface FileRouteTypes {
     | '/public/$postId'
     | '/read/bible'
     | '/read/devotional'
+    | '/connections/'
     | '/groups/'
     | '/messages/'
     | '/next/'
@@ -848,6 +872,7 @@ export interface RootRouteChildren {
   ApiReadCoverRoute: typeof ApiReadCoverRoute
   ApiReadPdfRoute: typeof ApiReadPdfRoute
   ApiRingRoute: typeof ApiRingRoute
+  ConnectionsUsernameRoute: typeof ConnectionsUsernameRoute
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
   JoinCodeRoute: typeof JoinCodeRoute
   MessagesUserIdRoute: typeof MessagesUserIdRoute
@@ -858,6 +883,7 @@ export interface RootRouteChildren {
   PublicPostIdRoute: typeof PublicPostIdRoute
   ReadBibleRoute: typeof ReadBibleRoute
   ReadDevotionalRoute: typeof ReadDevotionalRoute
+  ConnectionsIndexRoute: typeof ConnectionsIndexRoute
   GroupsIndexRoute: typeof GroupsIndexRoute
   MessagesIndexRoute: typeof MessagesIndexRoute
   NextIndexRoute: typeof NextIndexRoute
@@ -1157,6 +1183,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connections/': {
+      id: '/connections/'
+      path: '/connections'
+      fullPath: '/connections/'
+      preLoaderRoute: typeof ConnectionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connections/$username': {
+      id: '/connections/$username'
+      path: '/connections/$username'
+      fullPath: '/connections/$username'
+      preLoaderRoute: typeof ConnectionsUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/groups/': {
       id: '/groups/'
       path: '/groups'
@@ -1376,6 +1416,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReadCoverRoute: ApiReadCoverRoute,
   ApiReadPdfRoute: ApiReadPdfRoute,
   ApiRingRoute: ApiRingRoute,
+  ConnectionsUsernameRoute: ConnectionsUsernameRoute,
   GroupsGroupIdRoute: GroupsGroupIdRoute,
   JoinCodeRoute: JoinCodeRoute,
   MessagesUserIdRoute: MessagesUserIdRoute,
@@ -1386,6 +1427,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicPostIdRoute: PublicPostIdRoute,
   ReadBibleRoute: ReadBibleRoute,
   ReadDevotionalRoute: ReadDevotionalRoute,
+  ConnectionsIndexRoute: ConnectionsIndexRoute,
   GroupsIndexRoute: GroupsIndexRoute,
   MessagesIndexRoute: MessagesIndexRoute,
   NextIndexRoute: NextIndexRoute,

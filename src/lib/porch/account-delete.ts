@@ -77,6 +77,16 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       }
       await sql.query("delete from fm_requests where to_user_id = $1", [userId]).catch(() => undefined);
       await sql.query("delete from removed_members where user_id = $1", [userId]).catch(() => undefined);
+      // 31 Dec 2026: their Connections (connections, conversations, requests, blocks) go with the account.
+      for (const statement of [
+        "delete from connections where low_id = $1 or high_id = $1",
+        "delete from connect_messages where low_id = $1 or high_id = $1",
+        "delete from connect_requests where from_id = $1 or to_id = $1",
+        "delete from connect_blocks where blocker_id = $1 or blocked_id = $1",
+        "delete from connect_reads where other_id = $1",
+      ]) {
+        await sql.query(statement, [userId]).catch((error) => console.error("[account] Connections data not deleted:", error instanceof Error ? error.message : String(error)));
+      }
       // What stays (their old posts, comments and messages) now shows as "A former member".
       await sql.query(
         `update profiles set display_name = 'A former member', username = null, email = null, image_url = null, bio = '', role = '', team = '',

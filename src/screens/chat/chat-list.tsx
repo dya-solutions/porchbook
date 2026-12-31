@@ -17,13 +17,17 @@ import { act } from "@/ui/act";
 import { CardShapes, Chip, Face, Loaded, Said } from "@/ui/parts";
 import { useMe } from "@/screens/porch/porch-data";
 import { alertsCard, useChatLists, usePeople } from "./chat-data";
+import { useConnectHome } from "@/screens/connections/connect-data";
+import type { ConnectionRow } from "@/lib/porch/connections";
 
-type Filter = "all" | "people" | "groups" | "offices";
+type Filter = "all" | "people" | "groups" | "offices" | "connections";
 const FILTERS: [Filter, string][] = [
   ["all", "All"],
   ["people", "People"],
   ["groups", "Groups"],
   ["offices", "Offices"],
+  // 31 Dec 2026: members of other churches (Connections).
+  ["connections", "Connections"],
 ];
 const DESK_STATUS = { sent: "Sent", seen: "Seen", confirmed: "Confirmed", answered: "Answered" } as const;
 
@@ -31,7 +35,8 @@ type Row =
   | { kind: "person"; key: string; at: string; thread: ThreadSummary }
   | { kind: "office"; key: string; at: string; chat: OfficeChat }
   | { kind: "group"; key: string; at: string; group: PlainGroup }
-  | { kind: "leaders"; key: string; at: string; leaders: LeadersRow };
+  | { kind: "leaders"; key: string; at: string; leaders: LeadersRow }
+  | { kind: "connection"; key: string; at: string; link: ConnectionRow };
 
 /** "Office of the Pastor" → "Office Pastor" → "OP" on its face. */
 const officeFaceName = (name: string) => name.replace(/^(the )?office of (the )?/i, "Office ");
@@ -126,6 +131,7 @@ export function ChatList({ openKey = "" }: { openKey?: string }) {
   const needle = query.trim().toLowerCase();
   const wantPeople = Boolean(needle) || filter === "people";
   const people = usePeople(me.id, me.seed, wantPeople);
+  const connect = useConnectHome(me.id);
 
   const matches = (value: string) => !needle || value.toLowerCase().includes(needle);
 
@@ -153,10 +159,18 @@ export function ChatList({ openKey = "" }: { openKey?: string }) {
       }
       if (data.leaders && matches(`Church leaders Leaders ${data.leaders.lastBody}`)) list.push({ kind: "leaders", key: "leaders", at: data.leaders.lastAt, leaders: data.leaders });
     }
+    // Connections: in their own filter, and in All once there's a conversation.
+    if (filter === "all" || filter === "connections") {
+      for (const link of connect.data?.connections ?? []) {
+        if (filter === "all" && !link.lastAt) continue;
+        if (!matches(`${link.name} ${link.username} ${link.church} ${link.lastBody}`)) continue;
+        list.push({ kind: "connection", key: `c-${link.username.toLowerCase()}`, at: link.lastAt, link });
+      }
+    }
     // Newest conversations first; groups (no time of their own here) after them.
     return list.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lists.data, filter, needle, me.id]);
+  }, [lists.data, connect.data, filter, needle, me.id]);
 
   const chatted = new Set((lists.data?.threads ?? []).map((thread) => thread.otherUserId));
   const others =
@@ -173,7 +187,11 @@ export function ChatList({ openKey = "" }: { openKey?: string }) {
       ? "You're not in a group yet. A group leader can add you."
       : filter === "offices"
         ? "No office conversations yet. Write to an office from the Offices tab."
-        : "No conversations yet. Tap the pen to message someone in your church.";
+        : filter === "connections"
+          ? connect.data?.why
+            ? connect.data.whyWords
+            : "No connections yet. Find someone by their username in Connections."
+          : "No conversations yet. Tap the pen to message someone in your church.";
 
   return (
     <div className="ch-list">
@@ -210,7 +228,39 @@ export function ChatList({ openKey = "" }: { openKey?: string }) {
       <Loaded state={lists} shapes={<CardShapes count={4} label="Opening your chats" />}>
         {() => (
           <nav className="ch-rows" aria-label="Your chats">
+            {filter === "connections" ? (
+              <Link to="/connections" search={(connect.data?.incoming.length ? { tab: "requests" } : {}) as never} className="ch-item cx-chat-link">
+                <Face name="Connections" id="connections" size={48} />
+                <RowWords
+                  title="Connections"
+                  tag={connect.data?.incoming.length ? <Tag tone="accent">{`${connect.data.incoming.length} waiting`}</Tag> : undefined}
+                  last={connect.data?.incoming.length ? "Requests are waiting for your answer" : "Requests, find people, privacy"}
+                  unread={Boolean(connect.data?.incoming.length)}
+                />
+              </Link>
+            ) : null}
             {rows.map((row) => {
+              if (row.kind === "connection") {
+                const link = row.link;
+                return (
+                  <Link key={row.key} to="/connections/$username" params={{ username: link.username }} className="ch-item" aria-current={openKey === row.key ? "page" : undefined}>
+                    <Face name={link.name.replace(/^@/, "")} id={`cx-${link.username}`} size={48} />
+                    <RowWords
+                      title={link.name}
+                      tag={<Tag tone="quiet">Connection</Tag>}
+                      last={link.available ? (link.lastBody ? `${link.lastMine ? "You: " : ""}${link.lastBody}` : link.church || "Say hello") : "Unavailable for now"}
+                      unread={link.unread > 0}
+                    />
+                    <When at={link.lastAt}>
+                      {link.unread > 0 ? (
+                        <span className="ch-count" aria-label={`${link.unread} unread`}>
+                          {link.unread > 9 ? "9+" : link.unread}
+                        </span>
+                      ) : null}
+                    </When>
+                  </Link>
+                );
+              }
               if (row.kind === "person") {
                 const thread = row.thread;
                 return (

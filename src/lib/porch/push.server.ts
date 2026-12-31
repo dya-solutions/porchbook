@@ -156,12 +156,36 @@ async function subscriptions(sql: Sql, userId: string, urgent = false) {
   );
 }
 
-async function personName(sql: Sql, userId: string): Promise<string> {
+async function personName(sql: Sql, userId: string, viewer = ""): Promise<string> {
+  // 31 Dec 2026 (Connections): someone outside the viewer's church shows as "@username" (or the full
+  // name they chose to share with connections), never the full name their church knows.
+  if (viewer) {
+    const named = await sql
+      .query<{ name: string | null }>("select connect_name($1, $2) as name", [viewer, userId])
+      .catch((error) => {
+        console.error("[push] couldn't work out a name:", error instanceof Error ? error.message : String(error));
+        return [] as { name: string | null }[];
+      });
+    if (named[0]?.name) return named[0].name;
+  }
   const people = await sql.query<{ display_name: string }>(
     "select display_name from profiles where user_id = $1",
     [userId],
   );
   return people[0]?.display_name?.trim() || "Someone";
+}
+
+/** 31 Dec 2026: Connections: a new request, an accepted request, or a message (never its words). */
+export async function notifyConnect(sql: Sql, recipientId: string, senderId: string, kind: "request" | "accepted" | "message"): Promise<void> {
+  try {
+    const name = await personName(sql, senderId, recipientId);
+    const rows = await subscriptions(sql, recipientId);
+    const body = kind === "request" ? `${name} would like to connect` : kind === "accepted" ? `${name} accepted your request` : `${name} sent you a message`;
+    await deliver(sql, rows, JSON.stringify({ title: "Porchbook Connections", body, url: "/connections" }));
+  } catch (error) {
+    // A failed alert must not stop the request or message itself.
+    console.error("[push] a Connections alert didn't go:", error instanceof Error ? error.message : String(error));
+  }
 }
 
 export async function notifyReaction(
@@ -259,14 +283,14 @@ export async function notifyCallOver(sql: Sql, recipientId: string, callerId: st
   if (!recipientId || recipientId === callerId) return;
   const rows = await subscriptions(sql, recipientId, true);
   if (!rows.length) return;
-  const name = await personName(sql, callerId);
+  const name = await personName(sql, callerId, recipientId);
   const body = word === "missed" ? "Missed call" : word === "answered" ? "Call answered" : "Call declined";
   await deliver(sql, rows, JSON.stringify({ title: name, body, url: "/calls", tag: "porch-line-call", callOver: true }));
 }
 
 export async function notifyLineCall(sql: Sql, recipientId: string, senderId: string, video = false): Promise<number> {
   if (!recipientId || recipientId === senderId) return 0;
-  const name = await personName(sql, senderId);
+  const name = await personName(sql, senderId, recipientId);
   const rows = await subscriptions(sql, recipientId, true);
   await deliver(
     sql,

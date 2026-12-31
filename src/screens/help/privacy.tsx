@@ -93,6 +93,15 @@ export function PrivacyPage() {
           </li>
           <li><strong>Your call history:</strong> only you (the person you called sees the same call in their own history).</li>
           <li>
+            <strong>Connections</strong> (members of other churches): only for approved members of a church who are 18 or over. Your
+            connections see your username and church, and your full name only if you choose to share it; never your phone or city, and never
+            anything inside your church (its posts, offices, members, groups or Market). Your messages with a connection are seen only by the
+            two of you. You choose who can send you requests (Your account → Privacy). To keep Connections for adults we ask your date of
+            birth once; nobody sees it. If you leave your church, your connections pause until you join a church again. You can block anyone:
+            it ends the connection and stops all contact. A report about someone goes only to Porchbook&apos;s owners, who see the reason you
+            give, never your messages.
+          </li>
+          <li>
             <strong>Who runs Porchbook:</strong> JT (John Traver Ssali), who runs Porchbook. Only he can reach the database, and only to
             keep it working and safe. You can write to him at <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>.
           </li>
@@ -119,10 +128,14 @@ export function PrivacyPage() {
       <Section title="Where it's kept">
         <p>Porchbook uses four companies to run. They keep or pass on the information for us and may not use it for anything else:</p>
         <ul className="hp-list">
-          <li><strong>Vercel</strong>: runs the site and keeps photos and uploads in its private file storage, in Frankfurt, Germany.</li>
+          <li><strong>Vercel</strong>: runs the site, in Frankfurt, Germany.</li>
           <li><strong>Neon</strong>: the database, in Frankfurt, Germany (Amazon Web Services, eu-central-1).</li>
           <li><strong>Brevo</strong>: sends the email codes.</li>
-          <li><strong>Cloudflare</strong>: relays calls when a direct connection isn't possible, without recording or hearing them.</li>
+          <li>
+            <strong>Cloudflare</strong>: keeps photos and uploads in its private file storage (Cloudflare R2), which only Porchbook can
+            open; and relays calls when a direct connection isn&apos;t possible, without recording or hearing them. Until the move to
+            Cloudflare is finished, copies of older photos and uploads are also still kept in Vercel&apos;s private file storage.
+          </li>
         </ul>
       </Section>
 

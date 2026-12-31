@@ -75,8 +75,11 @@ export function ensureLine(sql: Sql) {
 
 const yes = (value: unknown) => value === true || value === "t" || value === "true" || value === 1;
 
-/** May these two call each other? Same church, or both admins of the same ministry. */
-export async function mayCall(sql: Sql, a: string, b: string): Promise<boolean> {
+/**
+ * May these two call each other? Same church, or both admins of the same ministry, or (31 Dec 2026)
+ * connections who have both sent a message (video only if neither switched video off).
+ */
+export async function mayCall(sql: Sql, a: string, b: string, video = false): Promise<boolean> {
   if (!a || !b || a === b) return false;
   const rows = await sql.query<{ ok: unknown }>(
     `select (same_porch($1, $2) or exists (
@@ -86,7 +89,11 @@ export async function mayCall(sql: Sql, a: string, b: string): Promise<boolean> 
                where x.user_id = $1 and y.user_id = $2)) as ok`,
     [a, b],
   );
-  return yes(rows[0]?.ok);
+  if (yes(rows[0]?.ok)) return true;
+  const { ensureConnections } = await import("@/lib/porch/connections.server");
+  await ensureConnections(sql);
+  const linked = await sql.query<{ ok: unknown }>("select connect_may_call($1, $2, $3) as ok", [a, b, video]);
+  return yes(linked[0]?.ok);
 }
 
 /** The people this person may call who have Porchbook open now (from "On the porch now"). */
@@ -105,7 +112,14 @@ async function presenceFor(sql: Sql, userId: string) {
   return rows;
 }
 
-async function nameOf(sql: Sql, userId: string) {
+async function nameOf(sql: Sql, userId: string, viewer = "") {
+  // 31 Dec 2026 (Connections): the name the person called sees: "@username" outside their church.
+  if (viewer) {
+    const { ensureConnections } = await import("@/lib/porch/connections.server");
+    await ensureConnections(sql);
+    const rows = await sql.query<{ name: string | null }>("select connect_name($1, $2) as name", [viewer, userId]);
+    if (rows[0]?.name) return rows[0].name;
+  }
   const rows = await sql.query<{ name: string }>("select coalesce(display_name, 'Someone') as name from profiles where user_id = $1", [userId]);
   return rows[0]?.name ?? "Someone";
 }
@@ -278,16 +292,18 @@ export async function send(userId: string, session: string, list: unknown) {
   if (!seat || yes(seat.replaced)) return poll(userId, session);
   const messages = (Array.isArray(list) ? list : [list]).slice(0, 40) as Message[];
   const fromName = await nameOf(sql, userId);
+  const namesFor = new Map<string, string>(); // the name each person called sees (connections: "@username")
   for (const msg of messages) {
     if (!msg || typeof msg !== "object") continue;
     const type = String(msg.type ?? "");
     const to = String(msg.to ?? "").slice(0, 120);
     const callId = String(msg.callId ?? "").slice(0, 80);
     if (!PASS_ON.has(type) || !to || !callId) continue;
-    const out: Message = { ...msg, from: userId, fromName };
+    if (!namesFor.has(to)) namesFor.set(to, await nameOf(sql, userId, to).catch(() => fromName));
+    const out: Message = { ...msg, from: userId, fromName: namesFor.get(to) ?? fromName };
     delete out.to;
     if (type === "ring") {
-      if (!(await mayCall(sql, userId, to))) {
+      if (!(await mayCall(sql, userId, to, msg.video === true))) {
         const { noteAttempt } = await import("@/lib/porch/guard.server");
         noteAttempt(userId, "call", "Tried to call someone outside their church.");
         await mail(sql, userId, { type: "not-allowed", from: to, callId }, session);
@@ -411,13 +427,14 @@ export type CallRow = { id: string; withId: string; withName: string; outgoing: 
 export async function callHistory(userId: string, limit = 15): Promise<CallRow[]> {
   const sql = await getSql();
   await ensureLine(sql);
+  await (await import("@/lib/porch/connections.server")).ensureConnections(sql);
   const rows = await sql.query<{
     call_id: string; caller_id: string; callee_id: string; video: unknown; status: string; at: string; secs: number | string | null; other: string | null;
   }>(
     `select c.call_id, c.caller_id, c.callee_id, c.video, c.status,
             to_char(c.started_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at,
             extract(epoch from (c.ended_at - c.answered_at)) as secs,
-            p.display_name as other
+            connect_name($1, p.user_id) as other
        from line_calls c
        left join profiles p on p.user_id = case when c.caller_id = $1 then c.callee_id else c.caller_id end
       where c.caller_id = $1 or c.callee_id = $1

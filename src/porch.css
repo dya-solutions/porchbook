@@ -8654,3 +8654,207 @@ html.pb-dark .mk-pick.is-add {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* ===================== Connections (31 Dec 2026: screens/connections/, platform/connect-reports.tsx) ===================== */
+.cx-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3, 12px);
+}
+.cx-tabs {
+  flex-wrap: wrap;
+}
+.cx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+.cx-card > p {
+  margin: 0;
+}
+.cx-requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cx-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  color: var(--pb-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cx-who small,
+.cx-church {
+  color: var(--pb-quiet);
+}
+.cx-church {
+  margin: 0;
+}
+.cx-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--pb-main);
+  background: var(--pb-olive-tint);
+  border-radius: 6px;
+  color: var(--pb-text);
+  overflow-wrap: anywhere;
+}
+.cx-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cx-buttons .ui-btn {
+  min-height: var(--tap, 44px);
+}
+.ui-btn.is-quiet.is-danger,
+html.pb-dark .ui-btn.is-quiet.is-danger {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+.cx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--pb-text);
+}
+.cx-field input,
+.cx-field textarea {
+  width: 100%;
+  min-height: var(--tap, 44px);
+  padding: 10px 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
+  background: var(--pb-bg, transparent);
+  color: var(--pb-text);
+  font: inherit;
+  box-sizing: border-box;
+}
+.cx-count {
+  align-self: flex-end;
+  color: var(--pb-quiet);
+}
+.cx-choices {
+  border: 1px solid var(--pb-border);
+  margin: 0;
+}
+.cx-choices legend {
+  padding: 0 4px;
+  font-size: 1.05rem;
+}
+.cx-choice,
+.cx-switch,
+.cx-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--tap, 44px);
+  color: var(--pb-text);
+  cursor: pointer;
+}
+.cx-switch {
+  justify-content: space-between;
+}
+.cx-choice span,
+.cx-switch span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cx-choice small,
+.cx-switch small {
+  color: var(--pb-quiet);
+}
+.cx-choice input,
+.cx-switch input,
+.cx-check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  accent-color: var(--pb-main);
+}
+.cx-warn {
+  padding: 14px 16px;
+  border: 1px solid var(--danger);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cx-warn p {
+  margin: 0;
+}
+.cx-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cx-person {
+  align-items: center;
+  text-align: center;
+}
+.cx-person .cx-connect,
+.cx-person .cx-buttons {
+  width: 100%;
+  justify-content: center;
+}
+.cx-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.cx-name {
+  margin: 0;
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+.cx-small {
+  font-size: 0.85rem;
+}
+.cx-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+.cx-sheet p {
+  margin: 0;
+}
+.cx-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cx-search {
+  margin: 0;
+}
+.cx-name-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--pb-border);
+  text-underline-offset: 2px;
+}
+.cx-name-link:hover,
+.cx-name-link:focus-visible {
+  text-decoration-color: currentColor;
+}
+.cx-callwhy {
+  font-size: 0.85rem;
+}
+.cx-blocked {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.cx-report p {
+  overflow-wrap: anywhere;
+}

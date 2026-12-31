@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AudioLines, Bell, ChevronRight, CircleHelp, Eye, Landmark, MessageCircle, RefreshCw, Share2, UserRound, UsersRound } from "lucide-react";
+import { AudioLines, Bell, ChevronRight, CircleHelp, Eye, Landmark, MessageCircle, RefreshCw, Share2, UserRound, UsersRound, Handshake, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { signOut } from "@/lib/auth/client";
 import { reportProblem } from "@/lib/data/problems";
@@ -59,6 +59,7 @@ export function AccountCard() {
       <p className="ui-label pp-group">You</p>
       <div className="ui-card pp-menu">
         <Row to="/my-details" icon={<UserRound size={20} />} name="My details" hint="Name, phone, city, username" />
+        <Row to="/connections" search={{ tab: "privacy" }} icon={<ShieldCheck size={20} />} name="Privacy" hint="Who can send you connection requests" />
         {alerts === "unsupported" ? null : (
           <Row icon={<Bell size={20} />} name="Alerts" hint={alerts === "granted" ? "On" : "Off · tap to turn on"} onClick={() => void turnOnAlerts()} />
         )}
@@ -75,6 +76,7 @@ export function AccountCard() {
         <Row icon={<MessageCircle size={20} />} name="Feedback" hint="Tell your church what could be better" onClick={() => openFeedback("choose")} />
         <Row to="/faq" icon={<CircleHelp size={20} />} name="Help and FAQ" hint="Short answers about Porchbook" />
         <Row to="/people" icon={<UsersRound size={20} />} name="People" hint="Everyone in your church" />
+        <Row to="/connections" icon={<Handshake size={20} />} name="Connections" hint="Members of other churches" />
         <Row to="/presence" icon={<Eye size={20} />} name="Who is on the porch" hint="Who's here now" />
         <Row to="/start" icon={<Landmark size={20} />} name="Start a porch" hint="A church or a ministry porch" />
         {look?.owner ? <Row to="/platform" icon={<Landmark size={20} />} name="Platform" hint="Approve porches, Lead admins, owner tools" /> : null}
@@ -93,7 +95,7 @@ export function AccountCard() {
   );
 }
 
-function Row({ to, hash, icon, name, hint, onClick, danger = false }: { to?: string; hash?: string; icon: ReactNode; name: string; hint: string; onClick?: () => void; danger?: boolean }) {
+function Row({ to, hash, search, icon, name, hint, onClick, danger = false }: { to?: string; hash?: string; search?: Record<string, string>; icon: ReactNode; name: string; hint: string; onClick?: () => void; danger?: boolean }) {
   const inside = (
     <>
       <span className="pp-menu-icon" aria-hidden="true">
@@ -109,7 +111,7 @@ function Row({ to, hash, icon, name, hint, onClick, danger = false }: { to?: str
   const className = `pp-menu-row${danger ? " is-danger" : ""}`;
   if (to) {
     return (
-      <Link to={to as never} hash={hash} className={className}>
+      <Link to={to as never} hash={hash} search={search as never} className={className}>
         {inside}
       </Link>
     );

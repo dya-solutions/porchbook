@@ -27,7 +27,7 @@ const require = createRequire(join(ROOT, "package.json"));
 const { chromium } = require("playwright");
 
 /** Areas already made private (Stage 3 adds to this list, one area at a time). */
-const AREAS_DONE = ["dashboard", "market", "branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional"];
+const AREAS_DONE = ["dashboard", "market", "branches", "details", "accounts", "joining", "starting", "approval", "feed", "people", "chat", "groups", "presence", "calls", "offices", "events", "serve", "transport", "my20", "pray", "feedback", "read", "notifications", "settings", "notebook", "devotional", "connections"];
 
 const PORT = 8090;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -4406,6 +4406,296 @@ try {
   }
 
   // ---------------- 10 Dec 2026: the app without Phaneroo (set up like the live site) ----------------
+  // ---------------- 31 Dec 2026: Connections (members of other churches) ----------------
+  console.log("\nConnections (31 Dec 2026)");
+  {
+    const CX = "lib/porch/connections.ts";
+    const PUBX = "lib/porch/public-porch.ts";
+    const lineCx = (who, body) =>
+      who.page.evaluate(async (b) => {
+        const r = await fetch("/api/line-relay", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+        return r.ok ? r.json() : { status: r.status };
+      }, body);
+    const mk = async (label, email, username, porchId, born) => {
+      const p = await person(label, email);
+      await verify(p);
+      await p.call("lib/porch/membership.ts", "setUsername", { username });
+      if (porchId) {
+        await helper("joinPorch", { email, porchId });
+        await p.call("lib/porch/membership.ts", "saveMyDetails", { fullName: label, phone: "+256700000777", city: "Kabale" });
+      }
+      if (born) await p.call(CX, "saveConnectSettings", { bornOn: born });
+      return p;
+    };
+    const cyd = await mk("Cyd Alpha", "cyd.cx@two-church.test", "cx.cyd", porchA, "1990-01-01");
+    const bea = await mk("Bea Beta", "bea.cx@two-church.test", "cx.bea", porchB, "1991-02-02");
+    const bob = await mk("Bob Beta", "bob.cx@two-church.test", "cx.bob", porchB, "1985-03-03");
+    const bri = await mk("Bri Young", "bri.cx@two-church.test", "cx.bri", porchB, "2012-05-05");
+    const nat = await mk("Nat Nochurch", "nat.cx@two-church.test", "cx.nat", 0, "1992-04-04");
+    const lee = await mk("Lee Leaving", "lee.cx@two-church.test", "cx.lee", porchA, "1993-06-06");
+    const extra = [];
+    for (const n of [1, 2, 3, 4]) extra.push(await mk(`Pip Extra${n}`, `pip${n}.cx@two-church.test`, `cx.pip${n}`, porchB, "1980-01-01"));
+    for (const p of [bob, ...extra]) await p.call(CX, "saveConnectSettings", { allow: "everyone" });
+    const has = (list, username) => (list ?? []).some((x) => x.username === username);
+
+    // People without a church: can't send, can't receive, can't be found.
+    const natHome = await nat.call(CX, "connectHome");
+    const natFind = await nat.call(CX, "findPeople", { q: "cx.b" });
+    const natSend = await nat.call(CX, "sendRequest", { username: "cx.bob" });
+    const cydFindNat = await cyd.call(CX, "findPeople", { q: "cx.na" });
+    const cydToNat = await cyd.call(CX, "sendRequest", { username: "cx.nat" });
+    record(
+      "isolation",
+      "connections",
+      "Someone without a church can't send requests, receive them or be found (and is told \"Join a church to connect with others\")",
+      natHome?.why === "no-church" && natFind?.ok === false && natSend?.ok === false && cydFindNat?.ok === true && !has(cydFindNat.people, "cx.nat") && cydToNat?.ok === false,
+      JSON.stringify({ why: natHome?.why, natSend: natSend?.error, cydToNat: cydToNat?.error }),
+    );
+
+    // Under 18: fixed to Nobody, can't be found or sent a request.
+    await bri.call(CX, "saveConnectSettings", { allow: "everyone" });
+    const briHome = await bri.call(CX, "connectHome");
+    const cydFindBri = await cyd.call(CX, "findPeople", { q: "cx.br" });
+    const cydToBri = await cyd.call(CX, "sendRequest", { username: "cx.bri" });
+    const briOlder = await bri.call(CX, "saveConnectSettings", { bornOn: "1990-01-01" });
+    record(
+      "isolation",
+      "connections",
+      "Under 18: always \"Nobody\", can't be found or sent a request, and can't change their date of birth afterwards",
+      briHome?.why === "minor" && briHome?.settings?.allow === "nobody" && !has(cydFindBri?.people, "cx.bri") && cydToBri?.ok === false && briOlder?.ok === false,
+      JSON.stringify({ why: briHome?.why, allow: briHome?.settings?.allow, older: briOlder }),
+    );
+
+    // Who can send me requests: Bea keeps the usual "People in churches I follow".
+    const beaHome0 = await bea.call(CX, "connectHome");
+    const cydToBea0 = await cyd.call(CX, "sendRequest", { username: "cx.bea", note: "Hello from Porch A" });
+    await bea.call(PUBX, "setFollow", { porchId: porchA, follow: true });
+    const cydToBea1 = await cyd.call(CX, "sendRequest", { username: "cx.bea", note: "Hello from Porch A" });
+    await bob.call(CX, "saveConnectSettings", { allow: "nobody" });
+    const cydToBob0 = await cyd.call(CX, "sendRequest", { username: "cx.bob" });
+    await bob.call(CX, "saveConnectSettings", { allow: "everyone" });
+    record(
+      "sanity",
+      "connections",
+      "Settings are respected: \"People in churches I follow\" is the usual choice and refuses other churches; \"Nobody\" refuses everyone",
+      beaHome0?.settings?.allow === "followed" && cydToBea0?.ok === false && cydToBea1?.ok === true && cydToBob0?.ok === false,
+      JSON.stringify({ first: cydToBea0?.error, nobody: cydToBob0?.error }),
+    );
+
+    // What Bea sees of the request: username and church only (no full name, phone or city).
+    const beaHome1 = await bea.call(CX, "connectHome");
+    const fromCyd = (beaHome1?.incoming ?? []).find((r) => r.username === "cx.cyd");
+    const beaCard0 = await bea.call(CX, "personCard", { username: "cx.cyd" });
+    const beaSees0 = JSON.stringify([beaHome1, beaCard0]);
+    record(
+      "isolation",
+      "connections",
+      "A request shows the username, church and note only: never the full name, phone or city",
+      fromCyd?.name === "@cx.cyd" && fromCyd?.church === "Porch A" && fromCyd?.note === "Hello from Porch A" && beaCard0?.relation === "asked" && !beaSees0.includes("Cyd Alpha") && !beaSees0.includes("+256700000777") && !beaSees0.includes("Kabale"),
+      JSON.stringify(fromCyd),
+    );
+
+    // Declining is silent: Cyd still sees "Request sent".
+    await cyd.call(CX, "sendRequest", { username: "cx.bob" });
+    const bobDecline = await bob.call(CX, "answerRequest", { username: "cx.cyd", answer: "decline" });
+    const cydHomeAfterDecline = await cyd.call(CX, "connectHome");
+    const cydCardBob = await cyd.call(CX, "personCard", { username: "cx.bob" });
+    record(
+      "sanity",
+      "connections",
+      "Declining is silent: the sender still sees \"Request sent\"",
+      bobDecline?.ok === true && has(cydHomeAfterDecline?.outgoing, "cx.bob") && cydCardBob?.relation === "sent",
+    );
+
+    // Accepting connects them; messages; calls only once both have written.
+    const beaAccept = await bea.call(CX, "answerRequest", { username: "cx.cyd", answer: "accept" });
+    const cydCard1 = await cyd.call(CX, "personCard", { username: "cx.bea" });
+    await cyd.call(CX, "sendConnectMessage", { username: "cx.bea", body: "Hi Bea, nice to meet you" });
+    const cydCard2 = await cyd.call(CX, "personCard", { username: "cx.bea" });
+    const cydSess = await lineCx(cyd, { op: "register" });
+    const beaSess = await lineCx(bea, { op: "register" });
+    const cxId1 = `cx-${Date.now()}-1`;
+    const ringEarly = await lineCx(cyd, { op: "send", session: cydSess.session, message: [{ type: "ring", to: bea.userId, callId: cxId1, video: false, commit: "x" }] });
+    const beaUnread = await bea.call("lib/porch/api.ts", "inboxUnread");
+    await bea.call(CX, "sendConnectMessage", { username: "cx.cyd", body: "Hi Cyd" });
+    const cydCard3 = await cyd.call(CX, "personCard", { username: "cx.bea" });
+    const cxId2 = `cx-${Date.now()}-2`;
+    const ringLater = await lineCx(cyd, { op: "send", session: cydSess.session, message: [{ type: "ring", to: bea.userId, callId: cxId2, video: false, commit: "x" }] });
+    const beaRing = await lineCx(bea, { op: "poll", session: beaSess.session });
+    const ringMsg = (beaRing?.messages ?? []).find((m) => m.type === "ring" && m.callId === cxId2);
+    await lineCx(cyd, { op: "send", session: cydSess.session, message: [{ type: "hangup", to: bea.userId, callId: cxId2 }] });
+    record(
+      "sanity",
+      "connections",
+      "Accepting connects them; messages go both ways and count on the Chat tab",
+      beaAccept?.ok === true && cydCard1?.relation === "connected" && (cydCard3?.messages ?? []).length === 2 && Number(beaUnread?.unread ?? 0) >= 1,
+    );
+    record(
+      "sanity",
+      "connections",
+      "Calls between connections open only after both have sent a message (the call line refuses before), and the ring shows the @username",
+      cydCard2?.canCall === false && (ringEarly?.messages ?? []).some((m) => m.type === "not-allowed") && cydCard3?.canCall === true && ringMsg?.fromName === "@cx.cyd",
+      JSON.stringify({ early: (ringEarly?.messages ?? []).map((m) => m.type), name: ringMsg?.fromName }),
+    );
+    await bea.call(CX, "saveConnectSettings", { video: false });
+    const cydCard4 = await cyd.call(CX, "personCard", { username: "cx.bea" });
+    const cxId3 = `cx-${Date.now()}-3`;
+    const ringVideo = await lineCx(cyd, { op: "send", session: cydSess.session, message: [{ type: "ring", to: bea.userId, callId: cxId3, video: true, commit: "x" }] });
+    record(
+      "sanity",
+      "connections",
+      "Video can be switched off: then only voice calls go through",
+      cydCard4?.canCall === true && cydCard4?.canVideo === false && (ringVideo?.messages ?? []).some((m) => m.type === "not-allowed"),
+    );
+
+    // Nothing from inside a church reaches a connection.
+    await cyd.call("lib/porch/api.ts", "createPost", { body: "Porch A private news for members only", room: "inform" });
+    const beaCard5 = await bea.call(CX, "personCard", { username: "cx.cyd" });
+    const beaThread = await bea.call("lib/porch/api.ts", "getThread", { userId: cyd.userId });
+    const beaFeed = await bea.call("lib/porch/api.ts", "getFeed", { filter: "all" });
+    const beaPerson = await bea.call("lib/porch/api.ts", "getPerson", { userId: cyd.userId });
+    const leak = JSON.stringify([beaCard5, beaFeed, beaPerson]);
+    record(
+      "isolation",
+      "connections",
+      "Nothing from inside a church leaks to a connection: no posts, no church chat, no profile, no full name, phone or city",
+      beaThread?.profile === null && !leak.includes("Porch A private news") && !leak.includes("Cyd Alpha") && !leak.includes("+256700000777") && !leak.includes("Kabale") && beaCard5?.name === "@cx.cyd",
+      JSON.stringify({ name: beaCard5?.name, person: beaPerson && Object.keys(beaPerson) }),
+    );
+    // Sharing the full name is the person's choice.
+    await cyd.call(CX, "saveConnectSettings", { shareName: true });
+    const beaCard6 = await bea.call(CX, "personCard", { username: "cx.cyd" });
+    const bobCard6 = await bob.call(CX, "personCard", { username: "cx.cyd" });
+    await cyd.call(CX, "saveConnectSettings", { shareName: false });
+    record(
+      "isolation",
+      "connections",
+      "Full names stay hidden unless shared: once Cyd shares, her connection sees \"Cyd Alpha\"; someone not connected still sees @cx.cyd",
+      beaCard6?.name === "Cyd Alpha" && bobCard6?.name === "@cx.cyd",
+      JSON.stringify([beaCard6?.name, bobCard6?.name]),
+    );
+
+    // Leaving a church pauses connections; rejoining brings them back.
+    await lee.call(CX, "sendRequest", { username: "cx.bea" }).catch(() => null);
+    await bea.call(CX, "answerRequest", { username: "cx.lee", answer: "accept" });
+    await helper("removeMember", { email: lee.email, porchId: porchA });
+    const leeHome = await lee.call(CX, "connectHome");
+    const beaHomeLee = await bea.call(CX, "connectHome");
+    const leeRow = (beaHomeLee?.connections ?? []).find((r) => r.username === "cx.lee");
+    const beaToLee = await bea.call(CX, "sendConnectMessage", { username: "cx.lee", body: "Are you there?" });
+    const leeToBea = await lee.call(CX, "sendConnectMessage", { username: "cx.bea", body: "Hello" });
+    await helper("joinPorch", { email: lee.email, porchId: porchA });
+    const beaHomeLee2 = await bea.call(CX, "connectHome");
+    const leeRow2 = (beaHomeLee2?.connections ?? []).find((r) => r.username === "cx.lee");
+    const beaToLee2 = await bea.call(CX, "sendConnectMessage", { username: "cx.lee", body: "Welcome back" });
+    record(
+      "sanity",
+      "connections",
+      "Leaving a church pauses connections (\"Unavailable for now\", no messages either way); rejoining brings them back",
+      leeHome?.why === "no-church" && leeRow?.available === false && leeRow?.lastBody === "Unavailable for now" && beaToLee?.ok === false && leeToBea?.ok === false && leeRow2?.available === true && beaToLee2?.ok === true,
+      JSON.stringify({ leeWhy: leeHome?.why, row: leeRow, back: leeRow2?.available }),
+    );
+
+    // Limits: 3 waiting requests at most, 10 new requests a day.
+    const [p1, p2, p3, p4] = extra;
+    const r1 = await cyd.call(CX, "sendRequest", { username: "cx.pip1" });
+    const r2 = await cyd.call(CX, "sendRequest", { username: "cx.pip2" });
+    const r3 = await cyd.call(CX, "sendRequest", { username: "cx.pip3" });
+    // Bob declined earlier, so Cyd now has pip1–3 waiting: a fourth is refused.
+    const r4 = await cyd.call(CX, "sendRequest", { username: "cx.pip4" });
+    let dayLimit = null;
+    for (let i = 0; i < 12 && !dayLimit; i++) {
+      await cyd.call(CX, "cancelRequest", { username: "cx.pip3" });
+      const again = await cyd.call(CX, "sendRequest", { username: "cx.pip3" });
+      if (again?.ok === false) dayLimit = again.error;
+    }
+    record(
+      "sanity",
+      "connections",
+      "Limits: at most 3 requests waiting for an answer, and at most 10 new requests a day",
+      r1?.ok === true && r2?.ok === true && r3?.ok === true && r4?.ok === false && /3 requests waiting/.test(r4?.error ?? "") && /10 requests a day/.test(dayLimit ?? ""),
+      JSON.stringify({ fourth: r4?.error, day: dayLimit }),
+    );
+    void p1;
+    void p2;
+    void p3;
+    void p4;
+
+    // Reports reach the platform owner only, who can warn and block from Connections.
+    const rep = await bob.call(CX, "reportPerson", { username: "cx.cyd", reason: "money", note: "Asked me to send money", block: false });
+    const oliveReports = await olive.call(CX, "connectReports");
+    const annReports = await ann.call(CX, "connectReports");
+    const beaReports = await bea.call(CX, "connectReports");
+    const theReport = (oliveReports?.reports ?? []).find((r) => r.reported === "@cx.cyd" && r.status === "new");
+    record(
+      "isolation",
+      "connections",
+      "A report reaches the platform owner only (not a church's Lead admin, not the person reported or anyone else)",
+      rep?.ok === true && Boolean(theReport) && theReport.reason === "Scam or asking for money" && annReports?.ok === false && beaReports?.ok === false && !JSON.stringify(annReports).includes("cx.cyd"),
+    );
+    const warn = await olive.call(CX, "handleConnectReport", { id: theReport?.id, action: "warn" });
+    const cydWarned = await cyd.call(CX, "connectHome");
+    const annBan = await ann.call(CX, "handleConnectReport", { id: theReport?.id, action: "ban" });
+    const ban = await olive.call(CX, "handleConnectReport", { id: theReport?.id, action: "ban" });
+    const cydBanned = await cyd.call(CX, "connectHome");
+    const findBanned = await bob.call(CX, "findPeople", { q: "cx.cy" });
+    await olive.call(CX, "handleConnectReport", { id: theReport?.id, action: "unban" });
+    const cydBack = await cyd.call(CX, "connectHome");
+    record(
+      "sanity",
+      "connections",
+      "The owner can warn someone (they see it) and block them from Connections (they can't use it and can't be found); a Lead admin can't",
+      warn?.ok === true && Boolean(cydWarned?.warned) && annBan?.ok === false && ban?.ok === true && cydBanned?.why === "banned" && !has(findBanned?.people, "cx.cyd") && cydBack?.why === "",
+    );
+
+    // Blocking removes the connection and stops all contact and requests.
+    const beaBlock = await bea.call(CX, "blockPerson", { username: "cx.cyd" });
+    const cydAfterBlock = await cyd.call(CX, "connectHome");
+    const cydFindBea = await cyd.call(CX, "findPeople", { q: "cx.be" });
+    const cydCardBea = await cyd.call(CX, "personCard", { username: "cx.bea" });
+    const cydMsgBea = await cyd.call(CX, "sendConnectMessage", { username: "cx.bea", body: "Why?" });
+    const cydReqBea = await cyd.call(CX, "sendRequest", { username: "cx.bea" });
+    const cxId4 = `cx-${Date.now()}-4`;
+    const ringBlocked = await lineCx(cyd, { op: "send", session: cydSess.session, message: [{ type: "ring", to: bea.userId, callId: cxId4, video: false, commit: "x" }] });
+    record(
+      "isolation",
+      "connections",
+      "Blocking removes the connection and stops everything: no search, no card, no messages, no requests, no calls",
+      beaBlock?.ok === true && !has(cydAfterBlock?.connections, "cx.bea") && !has(cydFindBea?.people, "cx.bea") && cydCardBea?.found === false && cydMsgBea?.ok === false && cydReqBea?.ok === false && (ringBlocked?.messages ?? []).some((m) => m.type === "not-allowed"),
+    );
+
+    // Removing a connection is silent and either person can do it.
+    const leeRemove = await lee.call(CX, "removeConnection", { username: "cx.bea" });
+    const beaAfterRemove = await bea.call(CX, "connectHome");
+    record("sanity", "connections", "Either person can remove a connection, silently", leeRemove?.ok === true && !has(beaAfterRemove?.connections, "cx.lee"));
+
+    // The screens open: Connections, a person's page, and Chat's Connections filter.
+    // As Cyd (Porch A): Porch B's people are outside her church, so Connections finds them.
+    const cxPage = await cyd.context.newPage();
+    await cxPage.goto(`${BASE}/connections?tab=find`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await cxPage.waitForSelector(".cx-page", { timeout: 60000 }).catch(() => {});
+    await cxPage.fill(".cx-search input", "cx.pip").catch(() => {});
+    await cxPage.waitForFunction(() => document.body.innerText.includes("@cx.pip1"), null, { timeout: 30000 }).catch(() => {});
+    const findText = await cxPage.evaluate(() => document.body.innerText).catch(() => "");
+    await cxPage.goto(`${BASE}/connections/cx.pip4`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await cxPage.waitForSelector(".cx-person", { timeout: 60000 }).catch(() => {});
+    const cardText = await cxPage.locator(".cx-person").first().innerText().catch(() => "");
+    const noteBox = await cxPage.locator(".cx-connect textarea").count().catch(() => 0);
+    await cxPage.goto(`${BASE}/messages`, { waitUntil: "domcontentloaded", timeout: 120000 }).catch(() => {});
+    await cxPage.waitForSelector(".ch-list", { timeout: 60000 }).catch(() => {});
+    await cxPage.getByRole("button", { name: "Connections" }).first().click().catch(() => {});
+    await cxPage.waitForSelector(".cx-chat-link", { timeout: 30000 }).catch(() => {});
+    const chatText = await cxPage.evaluate(() => document.body.innerText).catch(() => "");
+    await cxPage.close().catch(() => {});
+    record(
+      "sanity",
+      "connections",
+      "The screens open: Find people finds @cx.pip1, a person's page offers Connect with a note, and Chat has a Connections filter",
+      findText.includes("@cx.pip1") && cardText.includes("@cx.pip4") && cardText.includes("Connect") && cardText.includes("Porch B") && noteBox === 1 && chatText.includes("Requests, find people, privacy"),
+      JSON.stringify({ find: findText.slice(0, 120), card: cardText.slice(0, 160), chat: chatText.slice(0, 120) }).replace(/\\n/g, " "),
+    );
+  }
+
   // ---------------- 31 Dec 2026: daily activity counting and the dashboards ----------------
   console.log("\nDashboards (31 Dec 2026)");
   {
